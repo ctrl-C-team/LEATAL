@@ -1,6 +1,7 @@
 import re
 import hashlib
 import secrets
+import random
 from datetime import date, datetime, timedelta
 from flask import render_template, request, redirect, url_for, flash, session
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -193,3 +194,101 @@ def logout():
     session.clear()
     flash('Bạn đã đăng xuất thành công.', 'info')
     return redirect(url_for('account.login'))
+@account_bp.route('/verify-email', methods=['GET', 'POST'])
+def verify_email():
+    if 'ma_nguoi_dung' not in session:
+        flash('Vui lòng đăng nhập để xác minh email.', 'warning')
+        return redirect(url_for('account.login'))
+
+    # Nếu chưa có mã OTP trong session hoặc người dùng bấm gửi lại mã
+    if request.method == 'GET' and ('otp_code' not in session or request.args.get('resend') == '1'):
+        otp = str(random.randint(100000, 999999))
+        session['otp_code'] = otp
+        print(f"=== [MOCK EMAIL] MA OTP XAC MINH CUA USER {session['ma_nguoi_dung']}: {otp} ===")
+        flash(f'[Mô phỏng gửi Email] Mã OTP của bạn là: {otp}', 'info')
+
+    if request.method == 'POST':
+        otp_nhap = request.form.get('otp', '').strip()
+        if otp_nhap != session.get('otp_code'):
+            flash('Mã OTP không chính xác. Vui lòng thử lại.', 'danger')
+            return render_template('account/verify_email.html')
+
+        conn = get_db_connection()
+        cur = conn.cursor()
+        try:
+            # 1. Cập nhật trạng thái tài khoản thành Hoạt động
+            cur.execute(
+                "UPDATE nguoi_dung SET trang_thai_tai_khoan = 'Hoạt động' WHERE ma_nguoi_dung = %s",
+                (session['ma_nguoi_dung'],)
+            )
+            # 2. Nâng cấp phiên đăng nhập hiện tại thành Đầy đủ
+            if session.get('ma_phien_dang_nhap'):
+                cur.execute(
+                    "UPDATE phien_dang_nhap SET loai_phien = 'Đầy đủ' WHERE ma_phien_dang_nhap = %s",
+                    (session['ma_phien_dang_nhap'],)
+                )
+            conn.commit()
+
+            session.pop('otp_code', None)
+            session['loai_phien'] = 'Đầy đủ'
+            flash('Xác minh email thành công! Tài khoản của bạn đã ở trạng thái Hoạt động.', 'success')
+            return redirect(url_for('account.profile'))
+        except Exception as e:
+            conn.rollback()
+            flash(f'Lỗi hệ thống khi xác minh: {e}', 'danger')
+        finally:
+            cur.close()
+            conn.close()
+
+    return render_template('account/verify_email.html')
+
+
+@account_bp.route('/profile', methods=['GET', 'POST'])
+def profile():
+    if 'ma_nguoi_dung' not in session:
+        flash('Vui lòng đăng nhập để xem hồ sơ.', 'warning')
+        return redirect(url_for('account.login'))
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        if request.method == 'POST':
+            ten_hien_thi = request.form.get('ten_hien_thi', '').strip()
+            ngay_sinh_str = request.form.get('ngay_sinh', '').strip()
+
+            if not ten_hien_thi or not ngay_sinh_str:
+                flash('Tên hiển thị và ngày sinh không được để trống.', 'danger')
+            else:
+                try:
+                    ngay_sinh = datetime.strptime(ngay_sinh_str, '%Y-%m-%d').date()
+                    if tinh_tuoi(ngay_sinh) < 18:
+                        flash('Ngày sinh không hợp lệ (yêu cầu đủ 18 tuổi).', 'warning')
+                    else:
+                        cur.execute(
+                            """
+                            UPDATE nguoi_dung
+                            SET ten_hien_thi = %s, ngay_sinh = %s
+                            WHERE ma_nguoi_dung = %s
+                            """,
+                            (ten_hien_thi, ngay_sinh, session['ma_nguoi_dung'])
+                        )
+                        conn.commit()
+                        session['ten_hien_thi'] = ten_hien_thi
+                        flash('Cập nhật hồ sơ thành công!', 'success')
+                except ValueError:
+                    flash('Định dạng ngày sinh không hợp lệ.', 'danger')
+
+        # Lấy thông tin mới nhất để hiển thị
+        cur.execute(
+            """
+            SELECT email, ten_hien_thi, ngay_sinh, trang_thai_tai_khoan
+            FROM nguoi_dung
+            WHERE ma_nguoi_dung = %s
+            """,
+            (session['ma_nguoi_dung'],)
+        )
+        user = cur.fetchone()
+        return render_template('account/profile.html', user=user)
+    finally:
+        cur.close()
+        conn.close()

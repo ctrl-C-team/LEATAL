@@ -1,0 +1,45 @@
+{% extends "base_user.html" %}
+
+{% block title %}Hồ sơ cá nhân - Leatal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="card-title fw-bold mb-0">Hồ sơ cá nhân</h4>
+                    {% if user['trang_thai_tai_khoan'] == 'Hoạt động' %}
+                        <span class="badge bg-success">Đã xác minh (Hoạt động)</span>
+                    {% else %}
+                        <span class="badge bg-warning text-dark">{{ user['trang_thai_tai_khoan'] }}</span>
+                    {% endif %}
+                </div>
+
+                {% if user['trang_thai_tai_khoan'] != 'Hoạt động' %}
+                    <div class="alert alert-warning d-flex justify-content-between align-items-center">
+                        <span>Tài khoản của bạn chưa xác minh email (Phiên: Hạn chế).</span>
+                        <a href="{{ url_for('account.verify_email') }}" class="btn btn-sm btn-warning fw-semibold">Xác minh ngay</a>
+                    </div>
+                {% endif %}
+
+                <form method="POST" action="{{ url_for('account.profile') }}">
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" value="{{ user['email'] }}" disabled>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tên hiển thị</label>
+                        <input type="text" name="ten_hien_thi" class="form-control" maxlength="30" value="{{ user['ten_hien_thi'] }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Ngày sinh</label>
+                        <input type="date" name="ngay_sinh" class="form-control" value="{{ user['ngay_sinh'] }}" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Lưu thay đổi</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

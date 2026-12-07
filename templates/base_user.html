@@ -13,7 +13,9 @@
             <a class="navbar-brand fw-bold" href="/">LEATAL</a>
                         <div class="navbar-nav ms-auto">
                             {% if session.get('ma_nguoi_dung') %}
-                                <span class="nav-link text-white fw-semibold">Xin chào, {{ session.get('ten_hien_thi') }}</span>
+                                <a class="nav-link text-white fw-semibold" href="{{ url_for('account.profile') }}">
+                                        Xin chào, {{ session.get('ten_hien_thi') }}
+                                    </a>
                                 <a class="nav-link text-white" href="{{ url_for('account.logout') }}">Đăng xuất</a>
                             {% else %}
                                 <a class="nav-link text-white" href="{{ url_for('account.login') }}">Đăng nhập</a>
