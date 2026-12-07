@@ -1,7 +1,9 @@
 import re
-from datetime import date, datetime
-from flask import render_template, request, redirect, url_for, flash
-from werkzeug.security import generate_password_hash
+import hashlib
+import secrets
+from datetime import date, datetime, timedelta
+from flask import render_template, request, redirect, url_for, flash, session
+from werkzeug.security import generate_password_hash, check_password_hash
 from core.database import get_db_connection
 from . import account_bp
 
@@ -96,3 +98,98 @@ def register():
             conn.close()
 
     return render_template('account/register.html')
+@account_bp.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        email = request.form.get('email', '').strip()
+        mat_khau = request.form.get('mat_khau', '')
+
+        if not email or not mat_khau:
+            flash('Vui lòng nhập đầy đủ email và mật khẩu.', 'danger')
+            return render_template('account/login.html')
+
+        email_chuan_hoa = email.lower()
+        conn = get_db_connection()
+        cur = conn.cursor()
+        try:
+            cur.execute(
+                """
+                SELECT ma_nguoi_dung, ten_hien_thi, mat_khau_da_bam, trang_thai_tai_khoan
+                FROM nguoi_dung
+                WHERE email_chuan_hoa = %s
+                """,
+                (email_chuan_hoa,)
+            )
+            user = cur.fetchone()
+
+            if not user or not user['mat_khau_da_bam'] or not check_password_hash(user['mat_khau_da_bam'], mat_khau):
+                flash('Email hoặc mật khẩu không chính xác.', 'danger')
+                return render_template('account/login.html')
+
+            if user['trang_thai_tai_khoan'] == 'Đã ẩn danh':
+                flash('Tài khoản này đã bị xóa.', 'danger')
+                return render_template('account/login.html')
+
+            # Tài khoản 'Hoạt động' được phiên Đầy đủ, còn lại (Chờ xác minh / Chờ xóa) là Hạn chế
+            loai_phien = 'Đầy đủ' if user['trang_thai_tai_khoan'] == 'Hoạt động' else 'Hạn chế'
+
+            # Tạo thông tin phiên đăng nhập theo đúng cấu trúc bảng phien_dang_nhap
+            ma_bam_ma_lam_moi = secrets.token_hex(32)  # 64 ký tự
+            dia_chi_ip = request.remote_addr or '127.0.0.1'
+            trinh_duyet = (request.headers.get('User-Agent') or 'Unknown')[:150]
+            dau_van_tay = hashlib.sha256(f"{dia_chi_ip}-{trinh_duyet}".encode()).hexdigest()
+            het_han = datetime.now() + timedelta(days=7)
+
+            cur.execute(
+                """
+                INSERT INTO phien_dang_nhap (
+                    ma_nguoi_dung, ma_bam_ma_lam_moi, loai_phien,
+                    dau_van_tay_thiet_bi, dia_chi_ip, trinh_duyet, het_han
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                RETURNING ma_phien_dang_nhap
+                """,
+                (user['ma_nguoi_dung'], ma_bam_ma_lam_moi, loai_phien, dau_van_tay, dia_chi_ip, trinh_duyet, het_han)
+            )
+            ma_phien = cur.fetchone()['ma_phien_dang_nhap']
+            conn.commit()
+
+            # Lưu vào Flask session
+            session['ma_nguoi_dung'] = user['ma_nguoi_dung']
+            session['ten_hien_thi'] = user['ten_hien_thi']
+            session['ma_phien_dang_nhap'] = ma_phien
+            session['loai_phien'] = loai_phien
+
+            flash(f"Chào mừng {user['ten_hien_thi']} đăng nhập thành công! (Phiên: {loai_phien})", 'success')
+            return redirect(url_for('account.login'))
+
+        except Exception as e:
+            conn.rollback()
+            flash(f'Lỗi hệ thống khi đăng nhập: {e}', 'danger')
+            return render_template('account/login.html')
+        finally:
+            cur.close()
+            conn.close()
+
+    return render_template('account/login.html')
+
+
+@account_bp.route('/logout')
+def logout():
+    ma_phien = session.get('ma_phien_dang_nhap')
+    if ma_phien:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        try:
+            cur.execute(
+                "UPDATE phien_dang_nhap SET thoi_diem_thu_hoi = CURRENT_TIMESTAMP WHERE ma_phien_dang_nhap = %s",
+                (ma_phien,)
+            )
+            conn.commit()
+        finally:
+            cur.close()
+            conn.close()
+
+    session.clear()
+    flash('Bạn đã đăng xuất thành công.', 'info')
+    return redirect(url_for('account.login'))
