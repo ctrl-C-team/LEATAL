@@ -1,0 +1,186 @@
+{% extends "matching_social/layout.html" %}
+{% block title %}Bạn bè &amp; Tìm người học — LEATAL{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <!-- KN-05-01: Search learners -->
+  <section class="card">
+    <h2>Tìm kiếm người học (KN-05-01)</h2>
+    <p class="muted">Tìm theo tên hiển thị hoặc mã người dùng, xem hồ sơ theo quyền riêng tư và gửi lời mời kết bạn.</p>
+
+    <form id="searchForm" style="display:flex; gap:8px; margin-bottom:16px;">
+      <input type="text" id="searchQuery" placeholder="Nhập tên hoặc mã người học (VD: Minh Anh hoặc 2)...">
+      <button type="submit" class="btn btn-primary">Tìm</button>
+    </form>
+
+    <div id="searchResults"></div>
+
+    <div id="profileDrawer" style="display:none; margin-top:16px; padding:14px; border:1px solid var(--border); border-radius:10px; background:#f8fafc;"></div>
+  </section>
+
+  <!-- KN-03-01..03: Requests & Friends -->
+  <section style="display:grid; gap:20px;">
+    <div class="card">
+      <h3>Lời mời kết bạn (KN-03-02)</h3>
+      <div id="requestAlert"></div>
+
+      <h4 style="margin: 10px 0 6px;">Lời mời nhận được</h4>
+      {% if incoming_requests %}
+        {% for req in incoming_requests %}
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border);">
+            <div>
+              <strong>{{ req.ten_hien_thi or ('Người học #' ~ req.ma_nguoi_gui) }}</strong>
+              <span class="badge badge-level">{{ req.ma_trinh_do or 'N/A' }}</span>
+              {% if req.loi_nhan_ngan %}<div class="muted">"{{ req.loi_nhan_ngan }}"</div>{% endif %}
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-success btn-sm" onclick="respondReq({{ req.ma_loi_moi }}, 'accept')">Chấp nhận</button>
+              <button class="btn btn-outline btn-sm" onclick="respondReq({{ req.ma_loi_moi }}, 'reject')">Từ chối</button>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted">Không có lời mời mới.</p>
+      {% endif %}
+
+      <h4 style="margin: 14px 0 6px;">Lời mời đã gửi</h4>
+      {% if outgoing_requests %}
+        {% for req in outgoing_requests %}
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border);">
+            <div>
+              <strong>{{ req.ten_hien_thi or ('Người học #' ~ req.ma_nguoi_nhan) }}</strong>
+              <span class="badge badge-level">{{ req.ma_trinh_do or 'N/A' }}</span>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="respondReq({{ req.ma_loi_moi }}, 'cancel')">Thu hồi</button>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted">Chưa có lời mời đang chờ.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h3>Danh sách bạn bè (KN-03-03)</h3>
+      {% if friends %}
+        {% for f in friends %}
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border);">
+            <div>
+              <strong>{{ f.ten_hien_thi or ('Người học #' ~ f.ma_nguoi_dung) }}</strong>
+              <span class="badge badge-level">{{ f.ma_trinh_do or 'N/A' }}</span>
+              {% if f.is_online %}
+                <span class="badge badge-online">Trực tuyến</span>
+              {% endif %}
+              {% if f.ten_muc_tieu %}<div class="muted">{{ f.ten_muc_tieu }}</div>{% endif %}
+            </div>
+            <div style="display:flex; gap:6px;">
+              {% if f.ma_cuoc_tro_chuyen %}
+                <a class="btn btn-primary btn-sm" href="{{ url_for('matching_social.chat_page', conversation_id=f.ma_cuoc_tro_chuyen) }}">Nhắn tin</a>
+              {% endif %}
+              <button class="btn btn-outline btn-sm" onclick="unfriend({{ f.ma_nguoi_dung }})">Hủy kết bạn</button>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted">Bạn chưa có bạn bè nào. Hãy tìm kiếm người học bên cạnh hoặc ghép cặp luyện nói!</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+async function respondReq(reqId, action) {
+  const res = await fetch(`/matching/api/friends/request/${reqId}/${action}`, { method: "POST" });
+  const data = await res.json();
+  if (!data.ok) {
+    document.getElementById("requestAlert").innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
+    return;
+  }
+  window.location.reload();
+}
+
+async function unfriend(friendId) {
+  if (!confirm("Bạn chắc chắn muốn hủy kết bạn với người này?")) return;
+  const res = await fetch(`/matching/api/friends/${friendId}`, { method: "DELETE" });
+  const data = await res.json();
+  if (data.ok) window.location.reload();
+}
+
+async function sendFriendRequest(targetId) {
+  const note = prompt("Lời nhắn ngắn (không bắt buộc, tối đa 100 ký tự):") || "";
+  const res = await fetch("/matching/api/friends/request", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ receiver_id: targetId, loi_nhan_ngan: note }),
+  });
+  const data = await res.json();
+  if (!data.ok) {
+    alert(data.error || "Không gửi được lời mời.");
+    return;
+  }
+  alert("Đã gửi lời mời kết bạn!");
+  window.location.reload();
+}
+
+async function viewProfile(targetId) {
+  const res = await fetch(`/matching/api/learners/${targetId}`);
+  const data = await res.json();
+  const drawer = document.getElementById("profileDrawer");
+  if (!data.ok) {
+    drawer.style.display = "block";
+    drawer.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
+    return;
+  }
+  const p = data.profile;
+  const topicsHtml = (p.chu_de || []).map(t => `<span class="badge">${escapeHtml(t.ten_tieng_viet)}</span>`).join(" ");
+  drawer.style.display = "block";
+  drawer.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:start;">
+      <div>
+        <h3 style="margin:0;">${escapeHtml(p.ten_hien_thi)} (#${Number(p.ma_nguoi_dung)})</h3>
+        <div class="muted" style="margin-top:4px;">
+          Trình độ: <strong>${escapeHtml(p.ten_trinh_do || p.ma_trinh_do || "Chưa rõ")}</strong>
+          ${p.ma_quoc_gia ? `• Khu vực: <strong>${escapeHtml(p.ma_quoc_gia)}</strong>` : ""}
+          ${p.nhom_tuoi ? `• Tuổi: <strong>${escapeHtml(p.nhom_tuoi)}</strong>` : ""}
+          ${p.is_online ? '• <span class="badge badge-online">Trực tuyến</span>' : ""}
+        </div>
+      </div>
+      ${p.relationship === "none" ? `<button class="btn btn-primary btn-sm" onclick="sendFriendRequest(${Number(p.ma_nguoi_dung)})">Kết bạn</button>` : `<span class="badge">${escapeHtml(p.relationship)}</span>`}
+    </div>
+    ${p.gioi_thieu ? `<p style="margin:10px 0 6px;">${escapeHtml(p.gioi_thieu)}</p>` : `<p class="muted" style="margin:10px 0 6px;">Giới thiệu đang ẩn theo quyền riêng tư.</p>`}
+    <div>${topicsHtml}</div>
+  `;
+}
+
+document.getElementById("searchForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = document.getElementById("searchQuery").value.trim();
+  const box = document.getElementById("searchResults");
+  if (!q) {
+    box.innerHTML = "";
+    return;
+  }
+  const res = await fetch(`/matching/api/learners/search?q=${encodeURIComponent(q)}`);
+  const data = await res.json();
+  if (!data.ok || !data.learners.length) {
+    box.innerHTML = `<p class="muted">Không tìm thấy người học phù hợp.</p>`;
+    return;
+  }
+  box.innerHTML = data.learners.map(u => `
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border);">
+      <div>
+        <strong>${escapeHtml(u.ten_hien_thi || ("Người học #" + u.ma_nguoi_dung))}</strong>
+        <span class="badge">#${Number(u.ma_nguoi_dung)}</span>
+        <span class="badge badge-level">${escapeHtml(u.ma_trinh_do || "N/A")}</span>
+        ${u.is_online ? '<span class="badge badge-online">Online</span>' : ''}
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-outline btn-sm" onclick="viewProfile(${Number(u.ma_nguoi_dung)})">Xem hồ sơ</button>
+        ${u.relationship === "none" ? `<button class="btn btn-primary btn-sm" onclick="sendFriendRequest(${Number(u.ma_nguoi_dung)})">Kết bạn</button>` : `<span class="badge">${escapeHtml(u.relationship)}</span>`}
+      </div>
+    </div>
+  `).join("");
+});
+</script>
+{% endblock %}
