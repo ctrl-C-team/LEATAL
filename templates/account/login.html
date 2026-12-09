@@ -19,7 +19,11 @@
                     </div>
                     <button type="submit" class="btn btn-primary w-100">Đăng nhập</button>
                 </form>
+
                 <div class="text-center mt-3">
+                    <div class="mb-2">
+                        <a href="{{ url_for('account.forgot_password') }}" class="small text-decoration-none">Quên mật khẩu?</a>
+                    </div>
                     <small>Chưa có tài khoản? <a href="{{ url_for('account.register') }}">Đăng ký ngay</a></small>
                 </div>
             </div>

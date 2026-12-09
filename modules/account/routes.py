@@ -1,3 +1,4 @@
+import os
 import re
 import hashlib
 import secrets
@@ -5,10 +6,13 @@ import random
 from datetime import date, datetime, timedelta
 from flask import render_template, request, redirect, url_for, flash, session
 from werkzeug.security import generate_password_hash, check_password_hash
-from core.database import get_db_connection
-from . import account_bp
-import os
 from werkzeug.utils import secure_filename
+from core.database import get_db_connection
+from core.mailer import send_email
+from . import account_bp
+
+ALLOWED_AVATAR_EXTS = {'jpg', 'jpeg', 'png', 'webp'}
+MAX_AVATAR_SIZE = 5 * 1024 * 1024  # 5MB
 
 
 def tinh_tuoi(ngay_sinh: date) -> int:
@@ -27,7 +31,6 @@ def register():
         mat_khau = request.form.get('mat_khau', '')
         xac_nhan_mk = request.form.get('xac_nhan_mk', '')
 
-        # 1. Kiểm tra dữ liệu đầu vào
         if not all([email, ten_hien_thi, ngay_sinh_str, mat_khau, xac_nhan_mk]):
             flash('Vui lòng điền đầy đủ các trường bắt buộc.', 'danger')
             return render_template('account/register.html')
@@ -44,7 +47,6 @@ def register():
             flash('Mật khẩu xác nhận không khớp.', 'danger')
             return render_template('account/register.html')
 
-        # 2. Kiểm tra đủ 18 tuổi
         try:
             ngay_sinh = datetime.strptime(ngay_sinh_str, '%Y-%m-%d').date()
         except ValueError:
@@ -55,14 +57,12 @@ def register():
             flash('Bạn phải đủ 18 tuổi trở lên để đăng ký tài khoản Leatal.', 'warning')
             return render_template('account/register.html')
 
-        # 3. Lưu vào PostgreSQL
         email_chuan_hoa = email.lower()
         mat_khau_da_bam = generate_password_hash(mat_khau)
 
         conn = get_db_connection()
         cur = conn.cursor()
         try:
-            # Kiểm tra email đã tồn tại chưa
             cur.execute(
                 "SELECT ma_nguoi_dung FROM nguoi_dung WHERE email_chuan_hoa = %s",
                 (email_chuan_hoa,)
@@ -71,7 +71,6 @@ def register():
                 flash('Email này đã được sử dụng. Vui lòng dùng email khác.', 'danger')
                 return render_template('account/register.html')
 
-            # Thêm người dùng mới
             cur.execute(
                 """
                 INSERT INTO nguoi_dung (email, email_chuan_hoa, mat_khau_da_bam, ten_hien_thi, ngay_sinh)
@@ -82,15 +81,14 @@ def register():
             )
             ma_nguoi_dung = cur.fetchone()['ma_nguoi_dung']
 
-            # Khởi tạo cài đặt riêng tư mặc định
             cur.execute(
                 "INSERT INTO cai_dat_rieng_tu (ma_nguoi_dung) VALUES (%s)",
                 (ma_nguoi_dung,)
             )
 
             conn.commit()
-            flash('Đăng ký thành công! Tài khoản đang ở trạng thái Chờ xác minh.', 'success')
-            return redirect(url_for('account.register'))
+            flash('Đăng ký thành công! Vui lòng đăng nhập để xác minh email.', 'success')
+            return redirect(url_for('account.login'))
 
         except Exception as e:
             conn.rollback()
@@ -101,6 +99,8 @@ def register():
             conn.close()
 
     return render_template('account/register.html')
+
+
 @account_bp.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
@@ -133,11 +133,9 @@ def login():
                 flash('Tài khoản này đã bị xóa.', 'danger')
                 return render_template('account/login.html')
 
-            # Tài khoản 'Hoạt động' được phiên Đầy đủ, còn lại (Chờ xác minh / Chờ xóa) là Hạn chế
             loai_phien = 'Đầy đủ' if user['trang_thai_tai_khoan'] == 'Hoạt động' else 'Hạn chế'
 
-            # Tạo thông tin phiên đăng nhập theo đúng cấu trúc bảng phien_dang_nhap
-            ma_bam_ma_lam_moi = secrets.token_hex(32)  # 64 ký tự
+            ma_bam_ma_lam_moi = secrets.token_hex(32)
             dia_chi_ip = request.remote_addr or '127.0.0.1'
             trinh_duyet = (request.headers.get('User-Agent') or 'Unknown')[:150]
             dau_van_tay = hashlib.sha256(f"{dia_chi_ip}-{trinh_duyet}".encode()).hexdigest()
@@ -157,14 +155,13 @@ def login():
             ma_phien = cur.fetchone()['ma_phien_dang_nhap']
             conn.commit()
 
-            # Lưu vào Flask session
             session['ma_nguoi_dung'] = user['ma_nguoi_dung']
             session['ten_hien_thi'] = user['ten_hien_thi']
             session['ma_phien_dang_nhap'] = ma_phien
             session['loai_phien'] = loai_phien
 
             flash(f"Chào mừng {user['ten_hien_thi']} đăng nhập thành công! (Phiên: {loai_phien})", 'success')
-            return redirect(url_for('account.login'))
+            return redirect(url_for('account.profile'))
 
         except Exception as e:
             conn.rollback()
@@ -196,18 +193,41 @@ def logout():
     session.clear()
     flash('Bạn đã đăng xuất thành công.', 'info')
     return redirect(url_for('account.login'))
+
+
 @account_bp.route('/verify-email', methods=['GET', 'POST'])
 def verify_email():
     if 'ma_nguoi_dung' not in session:
         flash('Vui lòng đăng nhập để xác minh email.', 'warning')
         return redirect(url_for('account.login'))
 
-    # Nếu chưa có mã OTP trong session hoặc người dùng bấm gửi lại mã
     if request.method == 'GET' and ('otp_code' not in session or request.args.get('resend') == '1'):
         otp = str(random.randint(100000, 999999))
         session['otp_code'] = otp
-        print(f"=== [MOCK EMAIL] MA OTP XAC MINH CUA USER {session['ma_nguoi_dung']}: {otp} ===")
-        flash(f'[Mô phỏng gửi Email] Mã OTP của bạn là: {otp}', 'info')
+
+        conn = get_db_connection()
+        cur = conn.cursor()
+        try:
+            cur.execute("SELECT email FROM nguoi_dung WHERE ma_nguoi_dung = %s", (session['ma_nguoi_dung'],))
+            row = cur.fetchone()
+            user_email = row['email'] if row else None
+        finally:
+            cur.close()
+            conn.close()
+
+        if user_email:
+            try:
+                da_gui = send_email(
+                    user_email,
+                    "[LEATAL] Mã OTP xác minh tài khoản",
+                    f"Xin chào,\n\nMã OTP xác minh email của bạn là: {otp}\nVui lòng không chia sẻ mã này cho bất kỳ ai."
+                )
+                if da_gui:
+                    flash(f'Mã OTP đã được gửi đến email {user_email}. Vui lòng kiểm tra hộp thư!', 'info')
+                else:
+                    flash(f'[Mô phỏng gửi Email] Mã OTP của bạn là: {otp}', 'info')
+            except Exception as e:
+                flash(f'Không gửi được email thật ({e}). Mã OTP tạm: {otp}', 'warning')
 
     if request.method == 'POST':
         otp_nhap = request.form.get('otp', '').strip()
@@ -218,12 +238,10 @@ def verify_email():
         conn = get_db_connection()
         cur = conn.cursor()
         try:
-            # 1. Cập nhật trạng thái tài khoản thành Hoạt động
             cur.execute(
                 "UPDATE nguoi_dung SET trang_thai_tai_khoan = 'Hoạt động' WHERE ma_nguoi_dung = %s",
                 (session['ma_nguoi_dung'],)
             )
-            # 2. Nâng cấp phiên đăng nhập hiện tại thành Đầy đủ
             if session.get('ma_phien_dang_nhap'):
                 cur.execute(
                     "UPDATE phien_dang_nhap SET loai_phien = 'Đầy đủ' WHERE ma_phien_dang_nhap = %s",
@@ -245,8 +263,58 @@ def verify_email():
     return render_template('account/verify_email.html')
 
 
-ALLOWED_AVATAR_EXTS = {'jpg', 'jpeg', 'png', 'webp'}
-MAX_AVATAR_SIZE = 5 * 1024 * 1024  # 5MB
+@account_bp.route('/terms', methods=['GET', 'POST'])
+def terms():
+    if 'ma_nguoi_dung' not in session:
+        flash('Vui lòng đăng nhập để tiếp tục.', 'warning')
+        return redirect(url_for('account.login'))
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            """
+            SELECT dk.ma_dieu_khoan, dk.loai_van_ban, dk.phien_ban, dk.noi_dung
+            FROM dieu_khoan dk
+            WHERE dk.trang_thai = 'Hiệu lực'
+              AND NOT EXISTS (
+                  SELECT 1 FROM dong_y dy
+                  WHERE dy.ma_nguoi_dung = %s AND dy.ma_dieu_khoan = dk.ma_dieu_khoan
+              )
+            ORDER BY dk.ma_dieu_khoan
+            """,
+            (session['ma_nguoi_dung'],)
+        )
+        chua_dong_y = cur.fetchall()
+
+        if request.method == 'POST':
+            if request.form.get('dong_y_tat_ca') != 'on':
+                flash('Bạn cần tích chọn đồng ý với tất cả văn bản để tiếp tục sử dụng Leatal.', 'warning')
+                return render_template('account/terms.html', danh_sach_dk=chua_dong_y)
+
+            dia_chi_ip = request.remote_addr or '127.0.0.1'
+            for dk in chua_dong_y:
+                cur.execute(
+                    """
+                    INSERT INTO dong_y (ma_nguoi_dung, ma_dieu_khoan, dia_chi_ip)
+                    VALUES (%s, %s, %s)
+                    ON CONFLICT (ma_nguoi_dung, ma_dieu_khoan) DO NOTHING
+                    """,
+                    (session['ma_nguoi_dung'], dk['ma_dieu_khoan'], dia_chi_ip)
+                )
+            conn.commit()
+            flash('Cảm ơn bạn đã xác nhận Điều khoản & Chính sách!', 'success')
+            return redirect(url_for('account.profile'))
+
+        return render_template('account/terms.html', danh_sach_dk=chua_dong_y)
+    except Exception as e:
+        conn.rollback()
+        flash(f'Lỗi hệ thống: {e}', 'danger')
+        return redirect(url_for('account.profile'))
+    finally:
+        cur.close()
+        conn.close()
+
 
 @account_bp.route('/profile', methods=['GET', 'POST'])
 def profile():
@@ -281,7 +349,6 @@ def profile():
                     flash('Định dạng ngày sinh không hợp lệ.', 'danger')
                     return redirect(url_for('account.profile'))
 
-                # Xử lý upload ảnh đại diện (TK-02-03)
                 anh_dai_dien_path = None
                 file_anh = request.files.get('anh_dai_dien')
                 if file_anh and file_anh.filename:
@@ -303,7 +370,6 @@ def profile():
                     file_anh.save(os.path.join(upload_dir, filename))
                     anh_dai_dien_path = f"/static/uploads/avatars/{filename}"
 
-                # Cập nhật bảng nguoi_dung
                 if anh_dai_dien_path:
                     cur.execute(
                         """
@@ -329,7 +395,6 @@ def profile():
                          ma_quoc_gia, gioi_thieu, session['ma_nguoi_dung'])
                     )
 
-                # Cập nhật bảng quan_tam (TK-02-02)
                 cur.execute("DELETE FROM quan_tam WHERE ma_nguoi_dung = %s", (session['ma_nguoi_dung'],))
                 for idx, ma_cd in enumerate(chu_de_ids, start=1):
                     cur.execute(
@@ -342,7 +407,6 @@ def profile():
                 flash('Cập nhật hồ sơ thành công!', 'success')
                 return redirect(url_for('account.profile'))
 
-        # Lấy thông tin người dùng
         cur.execute(
             """
             SELECT email, ten_hien_thi, gioi_tinh, ngay_sinh, ma_trinh_do,
@@ -354,7 +418,6 @@ def profile():
         )
         user = cur.fetchone()
 
-        # Tính nhóm tuổi từ ngày sinh (không lưu lặp trong bảng nguoi_dung)
         nhom_tuoi_hien_tai = None
         if user and user['ngay_sinh']:
             tuoi = tinh_tuoi(user['ngay_sinh'])
@@ -369,13 +432,11 @@ def profile():
             row_nt = cur.fetchone()
             nhom_tuoi_hien_tai = row_nt['ten_nhom'] if row_nt else f"{tuoi} tuổi"
 
-        # Kiểm tra đủ hồ sơ bắt buộc để được ghép cặp (TK-02-01)
         ho_so_day_du = all([
             user['ten_hien_thi'], user['gioi_tinh'], user['ngay_sinh'],
             user['ma_trinh_do'], user['ma_muc_tieu']
         ])
 
-        # Lấy danh mục trình độ, mục tiêu, chủ đề
         cur.execute("SELECT ma_trinh_do, ten_trinh_do FROM trinh_do WHERE trang_thai = 'Hiện' ORDER BY thu_tu")
         ds_trinh_do = cur.fetchall()
 
@@ -402,6 +463,374 @@ def profile():
         conn.rollback()
         flash(f'Lỗi hệ thống: {e}', 'danger')
         return redirect(url_for('account.login'))
+    finally:
+        cur.close()
+        conn.close()
+
+
+@account_bp.route('/forgot-password', methods=['GET', 'POST'])
+def forgot_password():
+    step = request.args.get('step', 'request')
+
+    if request.method == 'POST':
+        action = request.form.get('action')
+
+        if action == 'send_otp':
+            email = request.form.get('email', '').strip().lower()
+            conn = get_db_connection()
+            cur = conn.cursor()
+            try:
+                cur.execute(
+                    "SELECT ma_nguoi_dung FROM nguoi_dung WHERE email_chuan_hoa = %s AND trang_thai_tai_khoan != 'Đã ẩn danh'",
+                    (email,)
+                )
+                user = cur.fetchone()
+                if user:
+                    otp = str(random.randint(100000, 999999))
+                    ma_bam = hashlib.sha256(otp.encode()).hexdigest()
+                    het_han = datetime.now() + timedelta(minutes=15)
+                    cur.execute(
+                        """
+                        INSERT INTO ma_xac_thuc (ma_nguoi_dung, loai_xac_thuc, ma_bam, het_han)
+                        VALUES (%s, 'Đặt lại mật khẩu', %s, %s)
+                        """,
+                        (user['ma_nguoi_dung'], ma_bam, het_han)
+                    )
+                    conn.commit()
+                    session['reset_email'] = email
+
+                    try:
+                        da_gui = send_email(
+                            email,
+                            "[LEATAL] Mã xác nhận đặt lại mật khẩu",
+                            f"Xin chào,\n\nMã OTP đặt lại mật khẩu của bạn là: {otp}\nMã có hiệu lực trong 15 phút."
+                        )
+                        if da_gui:
+                            flash('Nếu email tồn tại trong hệ thống, mã xác nhận đã được gửi đến hộp thư của bạn.', 'info')
+                        else:
+                            flash(f'[Mô phỏng gửi Email] Mã đặt lại mật khẩu (hạn 15 phút): {otp}', 'info')
+                    except Exception as e:
+                        flash(f'Lỗi gửi email ({e}). Mã OTP tạm: {otp}', 'warning')
+                else:
+                    flash('Nếu email tồn tại trong hệ thống, mã xác nhận đã được gửi.', 'info')
+                return redirect(url_for('account.forgot_password', step='reset'))
+            except Exception as e:
+                conn.rollback()
+                flash(f'Lỗi hệ thống: {e}', 'danger')
+            finally:
+                cur.close()
+                conn.close()
+
+        elif action == 'reset_password':
+            email = request.form.get('email', '').strip().lower()
+            otp = request.form.get('otp', '').strip()
+            mat_khau_moi = request.form.get('mat_khau_moi', '')
+            xac_nhan_mk = request.form.get('xac_nhan_mk', '')
+
+            if len(mat_khau_moi) < 6:
+                flash('Mật khẩu mới phải có ít nhất 6 ký tự.', 'danger')
+                return render_template('account/forgot_password.html', step='reset', email=email)
+            if mat_khau_moi != xac_nhan_mk:
+                flash('Xác nhận mật khẩu mới không khớp.', 'danger')
+                return render_template('account/forgot_password.html', step='reset', email=email)
+
+            conn = get_db_connection()
+            cur = conn.cursor()
+            try:
+                cur.execute("SELECT ma_nguoi_dung FROM nguoi_dung WHERE email_chuan_hoa = %s", (email,))
+                user = cur.fetchone()
+                if not user:
+                    flash('Mã xác nhận không hợp lệ hoặc đã hết hạn.', 'danger')
+                    return render_template('account/forgot_password.html', step='reset', email=email)
+
+                ma_bam = hashlib.sha256(otp.encode()).hexdigest()
+                cur.execute(
+                    """
+                    SELECT ma_xac_thuc FROM ma_xac_thuc
+                    WHERE ma_nguoi_dung = %s
+                      AND loai_xac_thuc = 'Đặt lại mật khẩu'
+                      AND ma_bam = %s
+                      AND thoi_diem_dung IS NULL
+                      AND het_han > CURRENT_TIMESTAMP
+                    ORDER BY ngay_tao DESC LIMIT 1
+                    """,
+                    (user['ma_nguoi_dung'], ma_bam)
+                )
+                token_row = cur.fetchone()
+                if not token_row:
+                    flash('Mã xác nhận không đúng hoặc đã hết hạn.', 'danger')
+                    return render_template('account/forgot_password.html', step='reset', email=email)
+
+                cur.execute(
+                    "UPDATE nguoi_dung SET mat_khau_da_bam = %s WHERE ma_nguoi_dung = %s",
+                    (generate_password_hash(mat_khau_moi), user['ma_nguoi_dung'])
+                )
+                cur.execute(
+                    "UPDATE ma_xac_thuc SET thoi_diem_dung = CURRENT_TIMESTAMP WHERE ma_xac_thuc = %s",
+                    (token_row['ma_xac_thuc'],)
+                )
+                cur.execute(
+                    "UPDATE phien_dang_nhap SET thoi_diem_thu_hoi = CURRENT_TIMESTAMP WHERE ma_nguoi_dung = %s AND thoi_diem_thu_hoi IS NULL",
+                    (user['ma_nguoi_dung'],)
+                )
+                conn.commit()
+                session.pop('reset_email', None)
+                flash('Đặt lại mật khẩu thành công! Vui lòng đăng nhập lại.', 'success')
+                return redirect(url_for('account.login'))
+            except Exception as e:
+                conn.rollback()
+                flash(f'Lỗi hệ thống: {e}', 'danger')
+            finally:
+                cur.close()
+                conn.close()
+
+    return render_template('account/forgot_password.html', step=step, email=session.get('reset_email', ''))
+
+
+@account_bp.route('/change-password', methods=['GET', 'POST'])
+def change_password():
+    if 'ma_nguoi_dung' not in session:
+        flash('Vui lòng đăng nhập để đổi mật khẩu.', 'warning')
+        return redirect(url_for('account.login'))
+
+    if request.method == 'POST':
+        mk_hien_tai = request.form.get('mk_hien_tai', '')
+        mk_moi = request.form.get('mk_moi', '')
+        xac_nhan_mk = request.form.get('xac_nhan_mk', '')
+
+        if len(mk_moi) < 6:
+            flash('Mật khẩu mới phải có ít nhất 6 ký tự.', 'danger')
+            return render_template('account/change_password.html')
+        if mk_moi != xac_nhan_mk:
+            flash('Xác nhận mật khẩu mới không khớp.', 'danger')
+            return render_template('account/change_password.html')
+        if mk_moi == mk_hien_tai:
+            flash('Mật khẩu mới phải khác mật khẩu hiện tại.', 'warning')
+            return render_template('account/change_password.html')
+
+        conn = get_db_connection()
+        cur = conn.cursor()
+        try:
+            cur.execute("SELECT mat_khau_da_bam FROM nguoi_dung WHERE ma_nguoi_dung = %s", (session['ma_nguoi_dung'],))
+            user = cur.fetchone()
+            if not user or not user['mat_khau_da_bam'] or not check_password_hash(user['mat_khau_da_bam'], mk_hien_tai):
+                flash('Mật khẩu hiện tại không chính xác.', 'danger')
+                return render_template('account/change_password.html')
+
+            cur.execute(
+                "UPDATE nguoi_dung SET mat_khau_da_bam = %s WHERE ma_nguoi_dung = %s",
+                (generate_password_hash(mk_moi), session['ma_nguoi_dung'])
+            )
+            cur.execute(
+                """
+                UPDATE phien_dang_nhap
+                SET thoi_diem_thu_hoi = CURRENT_TIMESTAMP
+                WHERE ma_nguoi_dung = %s
+                  AND ma_phien_dang_nhap != %s
+                  AND thoi_diem_thu_hoi IS NULL
+                """,
+                (session['ma_nguoi_dung'], session.get('ma_phien_dang_nhap', 0))
+            )
+            conn.commit()
+            flash('Đổi mật khẩu thành công!', 'success')
+            return redirect(url_for('account.profile'))
+        except Exception as e:
+            conn.rollback()
+            flash(f'Lỗi hệ thống: {e}', 'danger')
+        finally:
+            cur.close()
+            conn.close()
+
+    return render_template('account/change_password.html')
+@account_bp.route('/change-email', methods=['GET', 'POST'])
+def change_email():
+    if 'ma_nguoi_dung' not in session:
+        flash('Vui lòng đăng nhập để đổi email.', 'warning')
+        return redirect(url_for('account.login'))
+
+    step = request.args.get('step', 'request')
+
+    if request.method == 'POST':
+        action = request.form.get('action')
+
+        # Bước 1: Kiểm tra mật khẩu hiện tại, email mới & gửi OTP
+        if action == 'request_otp':
+            email_moi = request.form.get('email_moi', '').strip()
+            mat_khau = request.form.get('mat_khau', '')
+
+            if not email_moi or not mat_khau:
+                flash('Vui lòng nhập đầy đủ email mới và mật khẩu hiện tại.', 'danger')
+                return render_template('account/change_email.html', step='request')
+
+            if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email_moi):
+                flash('Định dạng email mới không hợp lệ.', 'danger')
+                return render_template('account/change_email.html', step='request')
+
+            email_chuan_hoa = email_moi.lower()
+            conn = get_db_connection()
+            cur = conn.cursor()
+            try:
+                cur.execute(
+                    "SELECT email_chuan_hoa, mat_khau_da_bam FROM nguoi_dung WHERE ma_nguoi_dung = %s",
+                    (session['ma_nguoi_dung'],)
+                )
+                user = cur.fetchone()
+                if not user or not user['mat_khau_da_bam'] or not check_password_hash(user['mat_khau_da_bam'], mat_khau):
+                    flash('Mật khẩu hiện tại không chính xác.', 'danger')
+                    return render_template('account/change_email.html', step='request')
+
+                if user['email_chuan_hoa'] == email_chuan_hoa:
+                    flash('Email mới trùng với email hiện tại của bạn.', 'warning')
+                    return render_template('account/change_email.html', step='request')
+
+                cur.execute(
+                    "SELECT ma_nguoi_dung FROM nguoi_dung WHERE email_chuan_hoa = %s",
+                    (email_chuan_hoa,)
+                )
+                if cur.fetchone():
+                    flash('Email mới này đã được tài khoản khác sử dụng.', 'danger')
+                    return render_template('account/change_email.html', step='request')
+
+                otp = str(random.randint(100000, 999999))
+                session['pending_new_email'] = email_moi
+                session['change_email_otp'] = otp
+                session['change_email_exp'] = (datetime.now() + timedelta(minutes=15)).timestamp()
+
+                try:
+                    da_gui = send_email(
+                        email_moi,
+                        "[LEATAL] Mã OTP xác nhận đổi email",
+                        f"Xin chào,\n\nMã OTP xác nhận đổi email mới của bạn là: {otp}\nMã có hiệu lực trong 15 phút."
+                    )
+                    if da_gui:
+                        flash(f'Mã OTP đã được gửi đến {email_moi}. Vui lòng kiểm tra hộp thư!', 'info')
+                    else:
+                        flash(f'[Mô phỏng gửi Email] Mã OTP đổi email ({email_moi}): {otp}', 'info')
+                except Exception as e:
+                    flash(f'Không gửi được email thật ({e}). Mã OTP tạm: {otp}', 'warning')
+
+                return redirect(url_for('account.change_email', step='confirm'))
+            except Exception as e:
+                flash(f'Lỗi hệ thống: {e}', 'danger')
+            finally:
+                cur.close()
+                conn.close()
+
+        # Bước 2: Xác nhận OTP và cập nhật email mới vào CSDL
+        elif action == 'confirm_otp':
+            otp_nhap = request.form.get('otp', '').strip()
+            email_moi = session.get('pending_new_email')
+            otp_dung = session.get('change_email_otp')
+            exp = session.get('change_email_exp', 0)
+
+            if not email_moi or not otp_dung:
+                flash('Phiên đổi email không tồn tại. Vui lòng thực hiện lại.', 'warning')
+                return redirect(url_for('account.change_email'))
+
+            if datetime.now().timestamp() > exp:
+                flash('Mã OTP đã hết hạn. Vui lòng yêu cầu mã mới.', 'danger')
+                return redirect(url_for('account.change_email'))
+
+            if otp_nhap != otp_dung:
+                flash('Mã OTP không chính xác. Vui lòng thử lại.', 'danger')
+                return render_template('account/change_email.html', step='confirm', email_moi=email_moi)
+
+            conn = get_db_connection()
+            cur = conn.cursor()
+            try:
+                cur.execute(
+                    """
+                    UPDATE nguoi_dung
+                    SET email = %s, email_chuan_hoa = %s
+                    WHERE ma_nguoi_dung = %s
+                    """,
+                    (email_moi, email_moi.lower(), session['ma_nguoi_dung'])
+                )
+                conn.commit()
+                session.pop('pending_new_email', None)
+                session.pop('change_email_otp', None)
+                session.pop('change_email_exp', None)
+
+                flash('Đổi địa chỉ email thành công!', 'success')
+                return redirect(url_for('account.profile'))
+            except Exception as e:
+                conn.rollback()
+                flash(f'Lỗi hệ thống khi cập nhật email: {e}', 'danger')
+            finally:
+                cur.close()
+                conn.close()
+
+    return render_template(
+        'account/change_email.html',
+        step=step,
+        email_moi=session.get('pending_new_email', '')
+    )
+@account_bp.route('/privacy', methods=['GET', 'POST'])
+def privacy():
+    if 'ma_nguoi_dung' not in session:
+        flash('Vui lòng đăng nhập để cài đặt quyền riêng tư.', 'warning')
+        return redirect(url_for('account.login'))
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        if request.method == 'POST':
+            hien_anh_dai_dien = request.form.get('hien_anh_dai_dien') == 'on'
+            hien_gioi_thieu = request.form.get('hien_gioi_thieu') == 'on'
+            hien_quoc_gia = request.form.get('hien_quoc_gia') == 'on'
+            hien_nhom_tuoi = request.form.get('hien_nhom_tuoi') == 'on'
+            hien_chu_de = request.form.get('hien_chu_de') == 'on'
+            hien_trang_thai_truc_tuyen = request.form.get('hien_trang_thai_truc_tuyen') == 'on'
+
+            cur.execute(
+                """
+                INSERT INTO cai_dat_rieng_tu (
+                    ma_nguoi_dung, hien_anh_dai_dien, hien_gioi_thieu,
+                    hien_quoc_gia, hien_nhom_tuoi, hien_chu_de, hien_trang_thai_truc_tuyen
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (ma_nguoi_dung) DO UPDATE SET
+                    hien_anh_dai_dien = EXCLUDED.hien_anh_dai_dien,
+                    hien_gioi_thieu = EXCLUDED.hien_gioi_thieu,
+                    hien_quoc_gia = EXCLUDED.hien_quoc_gia,
+                    hien_nhom_tuoi = EXCLUDED.hien_nhom_tuoi,
+                    hien_chu_de = EXCLUDED.hien_chu_de,
+                    hien_trang_thai_truc_tuyen = EXCLUDED.hien_trang_thai_truc_tuyen
+                """,
+                (
+                    session['ma_nguoi_dung'], hien_anh_dai_dien, hien_gioi_thieu,
+                    hien_quoc_gia, hien_nhom_tuoi, hien_chu_de, hien_trang_thai_truc_tuyen
+                )
+            )
+            conn.commit()
+            flash('Đã lưu cài đặt quyền riêng tư!', 'success')
+            return redirect(url_for('account.privacy'))
+
+        cur.execute(
+            """
+            SELECT hien_anh_dai_dien, hien_gioi_thieu, hien_quoc_gia,
+                   hien_nhom_tuoi, hien_chu_de, hien_trang_thai_truc_tuyen
+            FROM cai_dat_rieng_tu
+            WHERE ma_nguoi_dung = %s
+            """,
+            (session['ma_nguoi_dung'],)
+        )
+        settings = cur.fetchone()
+        if not settings:
+            settings = {
+                'hien_anh_dai_dien': False,
+                'hien_gioi_thieu': False,
+                'hien_quoc_gia': False,
+                'hien_nhom_tuoi': True,
+                'hien_chu_de': True,
+                'hien_trang_thai_truc_tuyen': False,
+            }
+
+        return render_template('account/privacy.html', settings=settings)
+    except Exception as e:
+        conn.rollback()
+        flash(f'Lỗi hệ thống: {e}', 'danger')
+        return redirect(url_for('account.profile'))
     finally:
         cur.close()
         conn.close()

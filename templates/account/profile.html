@@ -134,6 +134,12 @@
 
                     <button type="submit" class="btn btn-primary w-100">Lưu toàn bộ hồ sơ</button>
                 </form>
+
+                <div class="d-flex justify-content-center gap-2 mt-3 flex-wrap">
+                    <a href="{{ url_for('account.change_password') }}" class="btn btn-outline-secondary btn-sm">Đổi mật khẩu</a>
+                    <a href="{{ url_for('account.change_email') }}" class="btn btn-outline-secondary btn-sm">Đổi Email</a>
+                    <a href="{{ url_for('account.privacy') }}" class="btn btn-outline-secondary btn-sm">Quyền riêng tư</a>
+                </div>
             </div>
         </div>
     </div>
