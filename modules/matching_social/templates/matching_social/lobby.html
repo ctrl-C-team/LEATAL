@@ -3,15 +3,14 @@
 
 {% block content %}
 <div class="grid-2">
-  <!-- KN-01-01 & KN-02-01..03 -->
   <section class="card">
     <h2>Thiết lập tiêu chí &amp; Tìm đối tác</h2>
-    <p class="muted">Lưu bộ lọc ưu tiên (KN-01-01), sau đó bấm tìm kiếm để vào hàng chờ ghép cặp (KN-02-01..03).</p>
+    <p class="muted">Chọn trình độ và chủ đề bạn muốn luyện tập, sau đó bắt đầu ghép cặp.</p>
 
-    <div id="criteriaAlert"></div>
+    <div id="criteriaAlert" role="status" aria-live="polite"></div>
 
     <form id="criteriaForm">
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+      <div class="form-row-2">
         <div class="form-group">
           <label class="field-label" for="levelFrom">Trình độ từ</label>
           <select id="levelFrom" name="ma_trinh_do_tu">
@@ -42,8 +41,8 @@
         <input type="text" id="countryCode" maxlength="2" placeholder="VD: VN" value="{{ criteria.ma_quoc_gia or '' }}">
       </div>
 
-      <div class="form-group">
-        <label class="field-label">Nhóm tuổi ưu tiên</label>
+      <fieldset class="chip-fieldset">
+        <legend class="field-label">Nhóm tuổi ưu tiên</legend>
         <div class="chip-list">
           {% for ag in catalogs.age_groups %}
             <label class="chip">
@@ -53,10 +52,10 @@
             </label>
           {% endfor %}
         </div>
-      </div>
+      </fieldset>
 
-      <div class="form-group">
-        <label class="field-label">Chủ đề muốn luyện tập</label>
+      <fieldset class="chip-fieldset">
+        <legend class="field-label">Chủ đề muốn luyện tập</legend>
         <div class="chip-list">
           {% for tp in catalogs.topics %}
             <label class="chip">
@@ -66,34 +65,33 @@
             </label>
           {% endfor %}
         </div>
-      </div>
+      </fieldset>
 
       <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px;">
-        <button type="submit" class="btn btn-outline">Lưu tiêu chí</button>
+        <button type="submit" id="btnSaveCriteria" class="btn btn-outline">Lưu tiêu chí</button>
         <button type="button" id="btnStartQueue" class="btn btn-primary">Bắt đầu tìm đối tác</button>
         <button type="button" id="btnCancelQueue" class="btn btn-danger" style="display:none;">Hủy tìm kiếm</button>
       </div>
     </form>
 
-    <div id="queueBox" style="display:none; margin-top: 18px; padding: 16px; border-radius: 10px; background: #eff6ff; border: 1px solid #bfdbfe;">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
+    <div id="queueBox" class="alert alert-info" style="display:none; margin-top: 18px;" aria-live="polite">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap: 12px;">
         <strong>Đang tìm đối tác phù hợp...</strong>
-        <span id="queueTimer" class="badge badge-level">00:00</span>
+        <span id="queueTimer" class="badge badge-level tabular">00:00</span>
       </div>
       <p id="queueMeta" class="muted" style="margin: 8px 0 0;"></p>
       <div id="expandPrompt" style="display:none; margin-top: 12px;" class="alert alert-warning">
         Đã chờ hơn {{ expand_seconds }} giây chưa có đối tác khớp tuyệt đối. Bạn có muốn mở rộng tiêu chí để ghép nhanh hơn?
         <div style="margin-top: 8px;">
-          <button type="button" id="btnExpand" class="btn btn-warning btn-sm">Mở rộng tiêu chí ngay (KN-02-02)</button>
+          <button type="button" id="btnExpand" class="btn btn-warning btn-sm">Mở rộng tiêu chí ngay</button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- KN-01-02: Camera & Mic preview -->
   <section class="card">
-    <h2>Kiểm tra Camera &amp; Microphone (KN-01-02)</h2>
-    <p class="muted">Kiểm tra thiết bị trước khi vào phòng gọi trực tuyến WebRTC.</p>
+    <h2>Kiểm tra Camera &amp; Microphone</h2>
+    <p class="muted">Kiểm tra thiết bị trước khi vào phòng gọi trực tuyến.</p>
 
     <video id="previewVideo" autoplay muted playsinline
            style="width: 100%; aspect-ratio: 16/10; background: #0f172a; border-radius: 10px; object-fit: cover;"></video>
@@ -101,10 +99,10 @@
     <div style="margin-top: 12px;">
       <div style="display:flex; justify-content:space-between; font-size:0.86rem; margin-bottom:4px;">
         <span>Mức âm thanh Microphone</span>
-        <span id="deviceStatus" class="muted">Chưa bật kiểm tra</span>
+        <span id="deviceStatus" class="muted" aria-live="polite">Chưa bật kiểm tra</span>
       </div>
-      <div style="height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
-        <div id="micLevelBar" style="height: 100%; width: 0%; background: #16a34a; transition: width 0.08s linear;"></div>
+      <div class="mic-meter-track" role="progressbar" aria-label="Mức âm thanh Microphone" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="micLevelBar" class="mic-meter-fill"></div>
       </div>
     </div>
 
@@ -117,10 +115,12 @@
 {% endblock %}
 
 {% block extra_scripts %}
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous" defer></script>
 <script>
 (() => {
   const criteriaForm = document.getElementById("criteriaForm");
   const criteriaAlert = document.getElementById("criteriaAlert");
+  const btnSave = document.getElementById("btnSaveCriteria");
   const btnStart = document.getElementById("btnStartQueue");
   const btnCancel = document.getElementById("btnCancelQueue");
   const btnExpand = document.getElementById("btnExpand");
@@ -135,7 +135,7 @@
   let rafId = null;
 
   function showAlert(msg, type = "info") {
-    criteriaAlert.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+    criteriaAlert.innerHTML = `<div class="alert alert-${type}">${escapeHtml(msg)}</div>`;
   }
 
   function formatTime(sec) {
@@ -156,24 +156,34 @@
     };
   }
 
-  async function saveCriteria() {
-    const res = await fetch("/matching/api/criteria", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(gatherCriteria()),
-    });
-    const data = await res.json();
-    if (!data.ok) {
-      showAlert(data.error || "Không thể lưu tiêu chí.", "danger");
+  async function saveCriteria(silentSuccess = false) {
+    btnSave.disabled = true;
+    try {
+      const res = await fetch("/matching/api/criteria", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(gatherCriteria()),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        showAlert(data.error || "Không thể lưu tiêu chí. Vui lòng thử lại.", "danger");
+        return false;
+      }
+      if (!silentSuccess) {
+        showAlert("Đã lưu tiêu chí ghép cặp.", "success");
+      }
+      return true;
+    } catch (_) {
+      showAlert("Không kết nối được tới máy chủ khi lưu tiêu chí. Kiểm tra mạng và thử lại.", "danger");
       return false;
+    } finally {
+      btnSave.disabled = false;
     }
-    showAlert("Đã lưu tiêu chí ghép cặp!", "success");
-    return true;
   }
 
   criteriaForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    await saveCriteria();
+    await saveCriteria(false);
   });
 
   function setSearchingUI(isSearching) {
@@ -205,52 +215,87 @@
   }
 
   async function pollQueue() {
-    const res = await fetch("/matching/api/queue/status");
-    const data = await res.json();
-    if (data.ok) handleQueueState(data);
+    try {
+      const res = await fetch("/matching/api/queue/status");
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.ok) handleQueueState(data);
+    } catch (_) {
+      queueMeta.textContent = "Mất kết nối tạm thời, đang tự động thử lại...";
+    }
   }
 
   btnStart.addEventListener("click", async () => {
-    await saveCriteria();
-    const res = await fetch("/matching/api/queue/start", { method: "POST" });
-    const data = await res.json();
-    if (!data.ok) {
-      showAlert(data.error || "Không thể tham gia hàng chờ.", "danger");
-      return;
-    }
-    handleQueueState(data);
-    if (data.status === "searching" && !pollTimer) {
-      pollTimer = setInterval(pollQueue, 2000);
+    btnStart.disabled = true;
+    try {
+      const saved = await saveCriteria(true);
+      if (!saved) return;
+
+      const res = await fetch("/matching/api/queue/start", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        showAlert(data.error || "Không thể tham gia hàng chờ.", "danger");
+        return;
+      }
+      criteriaAlert.innerHTML = "";
+      handleQueueState(data);
+      if (data.status === "searching" && !pollTimer) {
+        pollTimer = setInterval(pollQueue, 2000);
+      }
+    } catch (_) {
+      showAlert("Lỗi kết nối khi bắt đầu tìm đối tác. Vui lòng thử lại.", "danger");
+    } finally {
+      btnStart.disabled = false;
     }
   });
 
   btnCancel.addEventListener("click", async () => {
+    btnCancel.disabled = true;
     if (pollTimer) {
       clearInterval(pollTimer);
       pollTimer = null;
     }
-    await fetch("/matching/api/queue/cancel", { method: "POST" });
-    setSearchingUI(false);
+    try {
+      await fetch("/matching/api/queue/cancel", { method: "POST" });
+      setSearchingUI(false);
+    } catch (_) {
+      showAlert("Không thể hủy tìm kiếm do lỗi kết nối. Vui lòng thử lại.", "danger");
+    } finally {
+      btnCancel.disabled = false;
+    }
   });
 
   btnExpand.addEventListener("click", async () => {
-    const res = await fetch("/matching/api/queue/expand", { method: "POST" });
-    const data = await res.json();
-    if (data.ok) handleQueueState(data);
+    btnExpand.disabled = true;
+    try {
+      const res = await fetch("/matching/api/queue/expand", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        showAlert(data.error || "Không thể mở rộng tiêu chí lúc này.", "danger");
+        return;
+      }
+      handleQueueState(data);
+    } catch (_) {
+      showAlert("Lỗi kết nối khi mở rộng tiêu chí.", "danger");
+    } finally {
+      btnExpand.disabled = false;
+    }
   });
 
-  if (typeof io !== "undefined") {
-    const socket = io();
-    socket.on("match_found", (payload) => {
-      if (payload && payload.redirect_url) {
-        window.location.href = payload.redirect_url;
-      }
-    });
-  }
+  window.addEventListener("load", () => {
+    if (typeof io !== "undefined") {
+      const socket = io();
+      socket.on("match_found", (payload) => {
+        if (payload && payload.redirect_url) {
+          window.location.href = payload.redirect_url;
+        }
+      });
+    }
+  });
 
-  // Camera & Mic Test (KN-01-02)
   const previewVideo = document.getElementById("previewVideo");
   const micLevelBar = document.getElementById("micLevelBar");
+  const micMeterTrack = micLevelBar.parentElement;
   const deviceStatus = document.getElementById("deviceStatus");
   const btnTestDevices = document.getElementById("btnTestDevices");
   const btnStopDevices = document.getElementById("btnStopDevices");
@@ -273,7 +318,9 @@
       const updateMeter = () => {
         analyser.getByteFrequencyData(buffer);
         const avg = buffer.reduce((a, b) => a + b, 0) / buffer.length;
-        micLevelBar.style.width = `${Math.min(100, Math.round(avg * 1.8))}%`;
+        const pct = Math.min(100, Math.round(avg * 1.8));
+        micLevelBar.style.transform = `scaleX(${pct / 100})`;
+        micMeterTrack.setAttribute("aria-valuenow", String(pct));
         rafId = requestAnimationFrame(updateMeter);
       };
       updateMeter();
@@ -290,7 +337,8 @@
       mediaStream = null;
     }
     previewVideo.srcObject = null;
-    micLevelBar.style.width = "0%";
+    micLevelBar.style.transform = "scaleX(0)";
+    micMeterTrack.setAttribute("aria-valuenow", "0");
     deviceStatus.textContent = "Đã tắt xem trước";
     btnTestDevices.disabled = false;
     btnStopDevices.disabled = true;
