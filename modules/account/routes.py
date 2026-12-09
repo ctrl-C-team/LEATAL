@@ -7,6 +7,8 @@ from flask import render_template, request, redirect, url_for, flash, session
 from werkzeug.security import generate_password_hash, check_password_hash
 from core.database import get_db_connection
 from . import account_bp
+import os
+from werkzeug.utils import secure_filename
 
 
 def tinh_tuoi(ngay_sinh: date) -> int:
@@ -243,6 +245,9 @@ def verify_email():
     return render_template('account/verify_email.html')
 
 
+ALLOWED_AVATAR_EXTS = {'jpg', 'jpeg', 'png', 'webp'}
+MAX_AVATAR_SIZE = 5 * 1024 * 1024  # 5MB
+
 @account_bp.route('/profile', methods=['GET', 'POST'])
 def profile():
     if 'ma_nguoi_dung' not in session:
@@ -254,41 +259,149 @@ def profile():
     try:
         if request.method == 'POST':
             ten_hien_thi = request.form.get('ten_hien_thi', '').strip()
+            gioi_tinh = request.form.get('gioi_tinh', '').strip() or None
             ngay_sinh_str = request.form.get('ngay_sinh', '').strip()
+            ma_trinh_do = request.form.get('ma_trinh_do', '').strip() or None
+            ma_muc_tieu = request.form.get('ma_muc_tieu', '').strip() or None
+            ma_quoc_gia = request.form.get('ma_quoc_gia', '').strip().upper() or None
+            gioi_thieu = request.form.get('gioi_thieu', '').strip() or None
+            chu_de_ids = request.form.getlist('chu_de')
 
             if not ten_hien_thi or not ngay_sinh_str:
                 flash('Tên hiển thị và ngày sinh không được để trống.', 'danger')
+            elif gioi_thieu and len(gioi_thieu) > 300:
+                flash('Đoạn giới thiệu (Bio) tối đa 300 ký tự.', 'danger')
             else:
                 try:
                     ngay_sinh = datetime.strptime(ngay_sinh_str, '%Y-%m-%d').date()
                     if tinh_tuoi(ngay_sinh) < 18:
                         flash('Ngày sinh không hợp lệ (yêu cầu đủ 18 tuổi).', 'warning')
-                    else:
-                        cur.execute(
-                            """
-                            UPDATE nguoi_dung
-                            SET ten_hien_thi = %s, ngay_sinh = %s
-                            WHERE ma_nguoi_dung = %s
-                            """,
-                            (ten_hien_thi, ngay_sinh, session['ma_nguoi_dung'])
-                        )
-                        conn.commit()
-                        session['ten_hien_thi'] = ten_hien_thi
-                        flash('Cập nhật hồ sơ thành công!', 'success')
+                        return redirect(url_for('account.profile'))
                 except ValueError:
                     flash('Định dạng ngày sinh không hợp lệ.', 'danger')
+                    return redirect(url_for('account.profile'))
 
-        # Lấy thông tin mới nhất để hiển thị
+                # Xử lý upload ảnh đại diện (TK-02-03)
+                anh_dai_dien_path = None
+                file_anh = request.files.get('anh_dai_dien')
+                if file_anh and file_anh.filename:
+                    ext = file_anh.filename.rsplit('.', 1)[-1].lower() if '.' in file_anh.filename else ''
+                    if ext not in ALLOWED_AVATAR_EXTS:
+                        flash('Ảnh đại diện chỉ hỗ trợ định dạng JPG, PNG hoặc WebP.', 'danger')
+                        return redirect(url_for('account.profile'))
+
+                    file_anh.seek(0, os.SEEK_END)
+                    size = file_anh.tell()
+                    file_anh.seek(0)
+                    if size > MAX_AVATAR_SIZE:
+                        flash('Dung lượng ảnh đại diện tối đa 5MB.', 'danger')
+                        return redirect(url_for('account.profile'))
+
+                    upload_dir = os.path.join('static', 'uploads', 'avatars')
+                    os.makedirs(upload_dir, exist_ok=True)
+                    filename = secure_filename(f"user_{session['ma_nguoi_dung']}.{ext}")
+                    file_anh.save(os.path.join(upload_dir, filename))
+                    anh_dai_dien_path = f"/static/uploads/avatars/{filename}"
+
+                # Cập nhật bảng nguoi_dung
+                if anh_dai_dien_path:
+                    cur.execute(
+                        """
+                        UPDATE nguoi_dung
+                        SET ten_hien_thi = %s, gioi_tinh = %s, ngay_sinh = %s,
+                            ma_trinh_do = %s, ma_muc_tieu = %s, ma_quoc_gia = %s,
+                            gioi_thieu = %s, anh_dai_dien = %s
+                        WHERE ma_nguoi_dung = %s
+                        """,
+                        (ten_hien_thi, gioi_tinh, ngay_sinh, ma_trinh_do, ma_muc_tieu,
+                         ma_quoc_gia, gioi_thieu, anh_dai_dien_path, session['ma_nguoi_dung'])
+                    )
+                else:
+                    cur.execute(
+                        """
+                        UPDATE nguoi_dung
+                        SET ten_hien_thi = %s, gioi_tinh = %s, ngay_sinh = %s,
+                            ma_trinh_do = %s, ma_muc_tieu = %s, ma_quoc_gia = %s,
+                            gioi_thieu = %s
+                        WHERE ma_nguoi_dung = %s
+                        """,
+                        (ten_hien_thi, gioi_tinh, ngay_sinh, ma_trinh_do, ma_muc_tieu,
+                         ma_quoc_gia, gioi_thieu, session['ma_nguoi_dung'])
+                    )
+
+                # Cập nhật bảng quan_tam (TK-02-02)
+                cur.execute("DELETE FROM quan_tam WHERE ma_nguoi_dung = %s", (session['ma_nguoi_dung'],))
+                for idx, ma_cd in enumerate(chu_de_ids, start=1):
+                    cur.execute(
+                        "INSERT INTO quan_tam (ma_nguoi_dung, ma_chu_de, muc_do_uu_tien) VALUES (%s, %s, %s)",
+                        (session['ma_nguoi_dung'], ma_cd, idx)
+                    )
+
+                conn.commit()
+                session['ten_hien_thi'] = ten_hien_thi
+                flash('Cập nhật hồ sơ thành công!', 'success')
+                return redirect(url_for('account.profile'))
+
+        # Lấy thông tin người dùng
         cur.execute(
             """
-            SELECT email, ten_hien_thi, ngay_sinh, trang_thai_tai_khoan
+            SELECT email, ten_hien_thi, gioi_tinh, ngay_sinh, ma_trinh_do,
+                   ma_muc_tieu, ma_quoc_gia, anh_dai_dien, gioi_thieu, trang_thai_tai_khoan
             FROM nguoi_dung
             WHERE ma_nguoi_dung = %s
             """,
             (session['ma_nguoi_dung'],)
         )
         user = cur.fetchone()
-        return render_template('account/profile.html', user=user)
+
+        # Tính nhóm tuổi từ ngày sinh (không lưu lặp trong bảng nguoi_dung)
+        nhom_tuoi_hien_tai = None
+        if user and user['ngay_sinh']:
+            tuoi = tinh_tuoi(user['ngay_sinh'])
+            cur.execute(
+                """
+                SELECT ten_nhom FROM nhom_tuoi
+                WHERE trang_thai = 'Hiện' AND tu_tuoi <= %s AND (den_tuoi IS NULL OR den_tuoi >= %s)
+                LIMIT 1
+                """,
+                (tuoi, tuoi)
+            )
+            row_nt = cur.fetchone()
+            nhom_tuoi_hien_tai = row_nt['ten_nhom'] if row_nt else f"{tuoi} tuổi"
+
+        # Kiểm tra đủ hồ sơ bắt buộc để được ghép cặp (TK-02-01)
+        ho_so_day_du = all([
+            user['ten_hien_thi'], user['gioi_tinh'], user['ngay_sinh'],
+            user['ma_trinh_do'], user['ma_muc_tieu']
+        ])
+
+        # Lấy danh mục trình độ, mục tiêu, chủ đề
+        cur.execute("SELECT ma_trinh_do, ten_trinh_do FROM trinh_do WHERE trang_thai = 'Hiện' ORDER BY thu_tu")
+        ds_trinh_do = cur.fetchall()
+
+        cur.execute("SELECT ma_muc_tieu, ten_muc_tieu FROM muc_tieu WHERE trang_thai = 'Hiện'")
+        ds_muc_tieu = cur.fetchall()
+
+        cur.execute("SELECT ma_chu_de, ten_tieng_viet, ten_tieng_anh FROM chu_de WHERE trang_thai = 'Hiện'")
+        ds_chu_de = cur.fetchall()
+
+        cur.execute("SELECT ma_chu_de FROM quan_tam WHERE ma_nguoi_dung = %s", (session['ma_nguoi_dung'],))
+        chu_de_da_chon = {row['ma_chu_de'] for row in cur.fetchall()}
+
+        return render_template(
+            'account/profile.html',
+            user=user,
+            nhom_tuoi=nhom_tuoi_hien_tai,
+            ho_so_day_du=ho_so_day_du,
+            ds_trinh_do=ds_trinh_do,
+            ds_muc_tieu=ds_muc_tieu,
+            ds_chu_de=ds_chu_de,
+            chu_de_da_chon=chu_de_da_chon
+        )
+    except Exception as e:
+        conn.rollback()
+        flash(f'Lỗi hệ thống: {e}', 'danger')
+        return redirect(url_for('account.login'))
     finally:
         cur.close()
         conn.close()

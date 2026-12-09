@@ -1,0 +1,46 @@
+{% extends "base_user.html" %}
+
+{% block title %}Điều khoản & Chính sách - Leatal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="card-title fw-bold mb-3">Điều khoản & Chính sách</h4>
+
+                {% if danh_sach_dk %}
+                    <p class="text-muted small">
+                        Vui lòng đọc và xác nhận đồng ý với các văn bản đang hiệu lực dưới đây để tiếp tục sử dụng hệ thống.
+                    </p>
+
+                    {% for dk in danh_sach_dk %}
+                        <div class="border rounded p-3 mb-3 bg-light" style="max-height: 180px; overflow-y: auto;">
+                            <h6 class="fw-bold">{{ dk['loai_van_ban'] }} (Phiên bản {{ dk['phien_ban'] }})</h6>
+                            <p class="mb-0 small" style="white-space: pre-line;">{{ dk['noi_dung'] }}</p>
+                        </div>
+                    {% endfor %}
+
+                    <form method="POST" action="{{ url_for('account.terms') }}">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="dong_y_tat_ca" id="chkDongY" required>
+                            <label class="form-check-label" for="chkDongY">
+                                Tôi đã đọc và đồng ý với các Điều khoản sử dụng, Chính sách quyền riêng tư và Quy tắc cộng đồng nêu trên.
+                            </label>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">Xác nhận đồng ý</button>
+                            <a href="{{ url_for('account.logout') }}" class="btn btn-outline-secondary">Từ chối & Đăng xuất</a>
+                        </div>
+                    </form>
+                {% else %}
+                    <div class="alert alert-success mb-3">
+                        Bạn đã đồng ý với tất cả phiên bản Điều khoản & Chính sách hiện hành.
+                    </div>
+                    <a href="{{ url_for('account.profile') }}" class="btn btn-primary">Quay lại Hồ sơ</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
