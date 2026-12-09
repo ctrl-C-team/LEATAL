@@ -834,3 +834,233 @@ def privacy():
     finally:
         cur.close()
         conn.close()
+# ============================================================================
+# 1. CÀI ĐẶT THÔNG BÁO (TK-04-02)
+# ============================================================================
+@account_bp.route('/notifications', methods=['GET', 'POST'])
+def notifications():
+    if 'ma_nguoi_dung' not in session:
+        flash('Vui lòng đăng nhập để cài đặt thông báo.', 'warning')
+        return redirect(url_for('account.login'))
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT ma_nhom_thong_bao, ten_nhom, bat_buoc FROM nhom_thong_bao ORDER BY bat_buoc DESC, ma_nhom_thong_bao")
+        ds_nhom = cur.fetchall()
+
+        if request.method == 'POST':
+            for nhom in ds_nhom:
+                ma = nhom['ma_nhom_thong_bao']
+                # Nhóm bắt buộc (VD: SECURITY) luôn bật
+                bat = True if nhom['bat_buoc'] else (request.form.get(f'nhom_{ma}') == 'on')
+                cur.execute(
+                    """
+                    INSERT INTO cai_dat_thong_bao (ma_nguoi_dung, ma_nhom_thong_bao, bat)
+                    VALUES (%s, %s, %s)
+                    ON CONFLICT (ma_nguoi_dung, ma_nhom_thong_bao) DO UPDATE SET bat = EXCLUDED.bat
+                    """,
+                    (session['ma_nguoi_dung'], ma, bat)
+                )
+            conn.commit()
+            flash('Đã lưu cài đặt thông báo!', 'success')
+            return redirect(url_for('account.notifications'))
+
+        cur.execute(
+            "SELECT ma_nhom_thong_bao, bat FROM cai_dat_thong_bao WHERE ma_nguoi_dung = %s",
+            (session['ma_nguoi_dung'],)
+        )
+        cai_dat_map = {row['ma_nhom_thong_bao']: row['bat'] for row in cur.fetchall()}
+
+        return render_template('account/notifications.html', ds_nhom=ds_nhom, cai_dat_map=cai_dat_map)
+    except Exception as e:
+        conn.rollback()
+        flash(f'Lỗi hệ thống: {e}', 'danger')
+        return redirect(url_for('account.profile'))
+    finally:
+        cur.close()
+        conn.close()
+
+
+# ============================================================================
+# 2. ĐỔI NGÔN NGỮ GIAO DIỆN (TK-04-03)
+# ============================================================================
+@account_bp.route('/language', methods=['GET', 'POST'])
+def language():
+    if 'ma_nguoi_dung' not in session:
+        flash('Vui lòng đăng nhập để đổi ngôn ngữ.', 'warning')
+        return redirect(url_for('account.login'))
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        if request.method == 'POST':
+            ngon_ngu = request.form.get('ngon_ngu_giao_dien', 'Tiếng Việt')
+            if ngon_ngu not in ('Tiếng Việt', 'Tiếng Anh'):
+                flash('Ngôn ngữ không hợp lệ.', 'danger')
+                return redirect(url_for('account.language'))
+
+            cur.execute(
+                "UPDATE nguoi_dung SET ngon_ngu_giao_dien = %s WHERE ma_nguoi_dung = %s",
+                (ngon_ngu, session['ma_nguoi_dung'])
+            )
+            conn.commit()
+            session['ngon_ngu_giao_dien'] = ngon_ngu
+            flash(f'Đã chuyển ngôn ngữ giao diện sang {ngon_ngu}!', 'success')
+            return redirect(url_for('account.language'))
+
+        cur.execute("SELECT ngon_ngu_giao_dien FROM nguoi_dung WHERE ma_nguoi_dung = %s", (session['ma_nguoi_dung'],))
+        row = cur.fetchone()
+        ngon_ngu_hien_tai = row['ngon_ngu_giao_dien'] if row else 'Tiếng Việt'
+        return render_template('account/language.html', ngon_ngu_hien_tai=ngon_ngu_hien_tai)
+    except Exception as e:
+        conn.rollback()
+        flash(f'Lỗi hệ thống: {e}', 'danger')
+        return redirect(url_for('account.profile'))
+    finally:
+        cur.close()
+        conn.close()
+
+
+# ============================================================================
+# 3. QUẢN LÝ PHIÊN ĐĂNG NHẬP (TK-03-01)
+# ============================================================================
+@account_bp.route('/sessions', methods=['GET', 'POST'])
+def sessions():
+    if 'ma_nguoi_dung' not in session:
+        flash('Vui lòng đăng nhập để quản lý phiên đăng nhập.', 'warning')
+        return redirect(url_for('account.login'))
+
+    ma_phien_hien_tai = session.get('ma_phien_dang_nhap')
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        if request.method == 'POST':
+            action = request.form.get('action')
+            if action == 'revoke_one':
+                ma_phien_xoa = request.form.get('ma_phien')
+                if ma_phien_xoa and str(ma_phien_xoa) != str(ma_phien_hien_tai):
+                    cur.execute(
+                        """
+                        UPDATE phien_dang_nhap
+                        SET thoi_diem_thu_hoi = CURRENT_TIMESTAMP
+                        WHERE ma_phien_dang_nhap = %s AND ma_nguoi_dung = %s
+                        """,
+                        (ma_phien_xoa, session['ma_nguoi_dung'])
+                    )
+                    conn.commit()
+                    flash('Đã đăng xuất thiết bị được chọn.', 'success')
+            elif action == 'revoke_others':
+                cur.execute(
+                    """
+                    UPDATE phien_dang_nhap
+                    SET thoi_diem_thu_hoi = CURRENT_TIMESTAMP
+                    WHERE ma_nguoi_dung = %s
+                      AND ma_phien_dang_nhap != %s
+                      AND thoi_diem_thu_hoi IS NULL
+                    """,
+                    (session['ma_nguoi_dung'], ma_phien_hien_tai or 0)
+                )
+                conn.commit()
+                flash('Đã đăng xuất tất cả các thiết bị khác.', 'success')
+            return redirect(url_for('account.sessions'))
+
+        cur.execute(
+            """
+            SELECT ma_phien_dang_nhap, loai_phien, dia_chi_ip, trinh_duyet, ngay_tao, het_han
+            FROM phien_dang_nhap
+            WHERE ma_nguoi_dung = %s
+              AND thoi_diem_thu_hoi IS NULL
+              AND het_han > CURRENT_TIMESTAMP
+            ORDER BY ngay_tao DESC
+            """,
+            (session['ma_nguoi_dung'],)
+        )
+        ds_phien = cur.fetchall()
+        return render_template('account/sessions.html', ds_phien=ds_phien, ma_phien_hien_tai=ma_phien_hien_tai)
+    except Exception as e:
+        conn.rollback()
+        flash(f'Lỗi hệ thống: {e}', 'danger')
+        return redirect(url_for('account.profile'))
+    finally:
+        cur.close()
+        conn.close()
+
+
+# ============================================================================
+# 4. YÊU CẦU XÓA / HỦY XÓA TÀI KHOẢN (TK-03-06)
+# ============================================================================
+@account_bp.route('/delete-account', methods=['GET', 'POST'])
+def delete_account():
+    if 'ma_nguoi_dung' not in session:
+        flash('Vui lòng đăng nhập để thực hiện thao tác này.', 'warning')
+        return redirect(url_for('account.login'))
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        # Lấy số ngày chờ xóa từ bảng tham_so (mặc định 90 ngày)
+        cur.execute("SELECT gia_tri FROM tham_so WHERE ma_tham_so = 'ACCOUNT_DELETE_GRACE_DAYS'")
+        row_ts = cur.fetchone()
+        so_ngay_cho = int(row_ts['gia_tri']) if row_ts else 90
+
+        cur.execute(
+            "SELECT trang_thai_tai_khoan, ngay_yeu_cau_xoa, mat_khau_da_bam FROM nguoi_dung WHERE ma_nguoi_dung = %s",
+            (session['ma_nguoi_dung'],)
+        )
+        user = cur.fetchone()
+
+        if request.method == 'POST':
+            action = request.form.get('action')
+
+            if action == 'request_delete':
+                mat_khau = request.form.get('mat_khau', '')
+                if not user['mat_khau_da_bam'] or not check_password_hash(user['mat_khau_da_bam'], mat_khau):
+                    flash('Mật khẩu xác nhận không chính xác.', 'danger')
+                    return redirect(url_for('account.delete_account'))
+
+                cur.execute(
+                    """
+                    UPDATE nguoi_dung
+                    SET trang_thai_tai_khoan = 'Chờ xóa', ngay_yeu_cau_xoa = CURRENT_TIMESTAMP
+                    WHERE ma_nguoi_dung = %s
+                    """,
+                    (session['ma_nguoi_dung'],)
+                )
+                # Thu hồi toàn bộ phiên đăng nhập
+                cur.execute(
+                    "UPDATE phien_dang_nhap SET thoi_diem_thu_hoi = CURRENT_TIMESTAMP WHERE ma_nguoi_dung = %s AND thoi_diem_thu_hoi IS NULL",
+                    (session['ma_nguoi_dung'],)
+                )
+                conn.commit()
+                session.clear()
+                flash(f'Tài khoản đã chuyển sang trạng thái Chờ xóa ({so_ngay_cho} ngày). Bạn có thể đăng nhập lại trong thời gian này để hủy yêu cầu.', 'warning')
+                return redirect(url_for('account.login'))
+
+            elif action == 'cancel_delete':
+                cur.execute(
+                    """
+                    UPDATE nguoi_dung
+                    SET trang_thai_tai_khoan = 'Hoạt động', ngay_yeu_cau_xoa = NULL
+                    WHERE ma_nguoi_dung = %s
+                    """,
+                    (session['ma_nguoi_dung'],)
+                )
+                if session.get('ma_phien_dang_nhap'):
+                    cur.execute(
+                        "UPDATE phien_dang_nhap SET loai_phien = 'Đầy đủ' WHERE ma_phien_dang_nhap = %s",
+                        (session['ma_phien_dang_nhap'],)
+                    )
+                conn.commit()
+                session['loai_phien'] = 'Đầy đủ'
+                flash('Đã hủy yêu cầu xóa tài khoản. Tài khoản hoạt động trở lại bình thường!', 'success')
+                return redirect(url_for('account.profile'))
+
+        return render_template('account/delete_account.html', user=user, so_ngay_cho=so_ngay_cho)
+    except Exception as e:
+        conn.rollback()
+        flash(f'Lỗi hệ thống: {e}', 'danger')
+        return redirect(url_for('account.profile'))
+    finally:
+        cur.close()
+        conn.close()
