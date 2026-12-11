@@ -4,7 +4,7 @@ from modules.support_desk.services import require_support_agent
 
 
 class SupportHelpCenterController:
-    """Xu ly nghiep vu cho MOD-08: Quan tri danh muc huong dan va bai viet FAQ."""
+    """[MOD-08][HT-04-01] Xu ly nghiep vu: Quan tri danh muc huong dan va bai viet FAQ."""
 
     # =========================================================================
     # DANH MUC HUONG DAN (danh_muc_huong_dan)

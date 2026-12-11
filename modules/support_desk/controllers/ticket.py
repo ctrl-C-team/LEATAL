@@ -4,10 +4,11 @@ from modules.support_desk.services import notify_user_safe, require_support_agen
 
 
 class SupportTicketController:
-    """Xu ly nghiep vu cho MOD-08: Hang doi phieu ho tro, trao doi, cap nhat trang thai va chuyen kiem duyet."""
+    """[MOD-08][HT-01-01][HT-02-01] Xu ly nghiep vu cho MOD-08: Hang doi phieu ho tro, trao doi, cap nhat trang thai va chuyen kiem duyet."""
 
     @staticmethod
     def get_ticket_queue():
+        """[MOD-08][HT-01-01] Tra cuu hang doi phieu ho tro (co loc theo phan hoi moi tu nguoi dung)."""
         admin, error_response = require_support_agent()
         if error_response:
             return error_response
@@ -52,6 +53,12 @@ class SupportTicketController:
         if isinstance(raw_unassigned, str) and raw_unassigned.strip().lower() in ("1", "true", "yes"):
             unassigned_only = True
 
+        raw_new_reply = request.args.get("has_new_reply", request.args.get("co_phan_hoi_moi"))
+        has_new_reply = (
+            isinstance(raw_new_reply, str)
+            and raw_new_reply.strip().lower() in ("1", "true", "yes")
+        )
+
         raw_keyword = request.args.get(
             "keyword",
             request.args.get("q", request.args.get("tieu_de")),
@@ -74,6 +81,7 @@ class SupportTicketController:
                 category=category,
                 assigned_admin_id=assigned_admin_id,
                 unassigned_only=unassigned_only,
+                has_new_reply=has_new_reply,
                 keyword=keyword,
                 limit=limit,
                 offset=offset,
@@ -84,7 +92,42 @@ class SupportTicketController:
         return jsonify({"tickets": tickets, "total": len(tickets)}), 200
 
     @staticmethod
+    def get_new_reply_notifications():
+        """[MOD-08][HT-01-01] Nhan danh sach thong bao phan hoi moi tu nguoi dung."""
+        admin, error_response = require_support_agent()
+        if error_response:
+            return error_response
+
+        scope = (request.args.get("scope") or "me").strip().lower()
+        if scope == "all":
+            assigned_admin_id = None
+            include_unassigned = True
+        elif scope == "mine_only":
+            assigned_admin_id = admin["ma_quan_tri_vien"]
+            include_unassigned = False
+        elif scope == "me":
+            assigned_admin_id = admin["ma_quan_tri_vien"]
+            include_unassigned = True
+        else:
+            return jsonify({"error": "scope chi chap nhan: me, mine_only, all."}), 400
+
+        try:
+            limit = min(max(int(request.args.get("limit", 50)), 1), 100)
+            offset = max(int(request.args.get("offset", 0)), 0)
+        except ValueError:
+            return jsonify({"error": "limit hoac offset khong hop le."}), 400
+
+        result = SupportTicketModel.get_new_reply_notifications(
+            assigned_admin_id=assigned_admin_id,
+            include_unassigned=include_unassigned,
+            limit=limit,
+            offset=offset,
+        )
+        return jsonify(result), 200
+
+    @staticmethod
     def get_ticket_detail(ticket_id: int):
+        """[MOD-08][HT-01-01] get_ticket_detail."""
         _, error_response = require_support_agent()
         if error_response:
             return error_response
@@ -97,6 +140,7 @@ class SupportTicketController:
 
     @staticmethod
     def claim_ticket(ticket_id: int):
+        """[MOD-08][HT-02-01] claim_ticket."""
         admin, error_response = require_support_agent()
         if error_response:
             return error_response
@@ -118,6 +162,7 @@ class SupportTicketController:
 
     @staticmethod
     def reply_ticket(ticket_id: int):
+        """[MOD-08][HT-02-01] reply_ticket."""
         admin, error_response = require_support_agent()
         if error_response:
             return error_response
@@ -171,6 +216,7 @@ class SupportTicketController:
 
     @staticmethod
     def update_ticket_status(ticket_id: int):
+        """[MOD-08][HT-02-01] update_ticket_status."""
         admin, error_response = require_support_agent()
         if error_response:
             return error_response
@@ -216,6 +262,7 @@ class SupportTicketController:
 
     @staticmethod
     def escalate_to_moderation(ticket_id: int):
+        """[MOD-08][HT-02-01] escalate_to_moderation."""
         admin, error_response = require_support_agent()
         if error_response:
             return error_response

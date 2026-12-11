@@ -3,7 +3,7 @@ from core.database import get_db_connection
 
 
 class SupportTicketModel:
-    """Xu ly CSDL cho MOD-08: Hang doi phieu ho tro, trao doi, dong phieu va chuyen kiem duyet."""
+    """[MOD-08][HT-01-01][HT-02-01] Xu ly CSDL cho MOD-08: Hang doi phieu ho tro, trao doi, dong phieu va chuyen kiem duyet."""
 
     VALID_STATUSES = (
         "Mới",
@@ -89,11 +89,12 @@ class SupportTicketModel:
         category: str | None = None,
         assigned_admin_id: int | None = None,
         unassigned_only: bool = False,
+        has_new_reply: bool = False,
         keyword: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> list[dict]:
-        """Lay hang doi phieu ho tro, uu tien trang thai Moi -> Dang xu ly -> Cho nguoi dung."""
+        """[MOD-08][HT-01-01] Lay hang doi phieu ho tro, uu tien trang thai va phieu co phan hoi moi tu nguoi dung."""
         if status is not None and status not in SupportTicketModel.VALID_STATUSES:
             raise ValueError(f"Trang thai phieu ho tro khong hop le: {status}")
         if category is not None and category not in SupportTicketModel.VALID_CATEGORIES:
@@ -116,6 +117,11 @@ class SupportTicketModel:
                     params.append(assigned_admin_id)
                 elif unassigned_only:
                     conditions.append("pt.ma_quan_tri_vien_phu_trach IS NULL")
+                if has_new_reply:
+                    conditions.append(
+                        "pt.trang_thai IN ('Mới', 'Đang xử lý', 'Chờ người dùng') "
+                        "AND last_msg.ma_nguoi_dung IS NOT NULL"
+                    )
                 if keyword is not None and keyword.strip():
                     conditions.append("pt.tieu_de ILIKE %s")
                     params.append(f"%{keyword.strip()}%")
@@ -144,7 +150,19 @@ class SupportTicketModel:
                             SELECT COUNT(*)
                             FROM trao_doi_phieu td
                             WHERE td.ma_phieu = pt.ma_phieu
-                        ) AS so_trao_doi
+                        ) AS so_trao_doi,
+                        last_msg.ma_trao_doi AS ma_trao_doi_cuoi,
+                        last_msg.ngay_gui AS ngay_trao_doi_cuoi,
+                        CASE
+                            WHEN last_msg.ma_nguoi_dung IS NOT NULL THEN 'nguoi_dung'
+                            WHEN last_msg.ma_quan_tri_vien IS NOT NULL THEN 'quan_tri_vien'
+                            ELSE NULL
+                        END AS nguoi_gui_cuoi,
+                        LEFT(last_msg.noi_dung, 200) AS noi_dung_trao_doi_cuoi,
+                        (
+                            pt.trang_thai IN ('Mới', 'Đang xử lý', 'Chờ người dùng')
+                            AND last_msg.ma_nguoi_dung IS NOT NULL
+                        ) AS co_phan_hoi_moi
                     FROM phieu_ho_tro pt
                     JOIN nguoi_dung u
                       ON u.ma_nguoi_dung = pt.ma_nguoi_dung
@@ -152,6 +170,18 @@ class SupportTicketModel:
                       ON qtv.ma_quan_tri_vien = pt.ma_quan_tri_vien_phu_trach
                     LEFT JOIN khieu_nai kn
                       ON kn.ma_phieu_ho_tro_chuyen_tu = pt.ma_phieu
+                    LEFT JOIN LATERAL (
+                        SELECT
+                            td.ma_trao_doi,
+                            td.ma_nguoi_dung,
+                            td.ma_quan_tri_vien,
+                            td.noi_dung,
+                            td.ngay_gui
+                        FROM trao_doi_phieu td
+                        WHERE td.ma_phieu = pt.ma_phieu
+                        ORDER BY td.ngay_gui DESC, td.ma_trao_doi DESC
+                        LIMIT 1
+                    ) last_msg ON TRUE
                     {where_clause}
                     ORDER BY
                         CASE pt.trang_thai
@@ -161,6 +191,10 @@ class SupportTicketModel:
                             WHEN 'Chuyển kiểm duyệt' THEN 4
                             ELSE 5
                         END ASC,
+                        (
+                            pt.trang_thai IN ('Mới', 'Đang xử lý', 'Chờ người dùng')
+                            AND last_msg.ma_nguoi_dung IS NOT NULL
+                        ) DESC,
                         pt.ngay_tao ASC
                     LIMIT %s OFFSET %s;
                     """,
@@ -171,8 +205,101 @@ class SupportTicketModel:
             conn.close()
 
     @staticmethod
+    def get_new_reply_notifications(
+        assigned_admin_id: int | None = None,
+        include_unassigned: bool = True,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> dict:
+        """[MOD-08][HT-01-01] Lay danh sach phieu dang mo co phan hoi moi nhat tu nguoi dung cho nhan vien ho tro."""
+        conditions = [
+            "pt.trang_thai IN ('Mới', 'Đang xử lý', 'Chờ người dùng')",
+            "last_msg.ma_nguoi_dung IS NOT NULL",
+        ]
+        params: list = []
+
+        if assigned_admin_id is not None:
+            if include_unassigned:
+                conditions.append(
+                    "(pt.ma_quan_tri_vien_phu_trach = %s OR pt.ma_quan_tri_vien_phu_trach IS NULL)"
+                )
+            else:
+                conditions.append("pt.ma_quan_tri_vien_phu_trach = %s")
+            params.append(assigned_admin_id)
+
+        where_clause = f"WHERE {' AND '.join(conditions)}"
+
+        conn = get_db_connection()
+        try:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(
+                    f"""
+                    SELECT COUNT(*) AS total_count
+                    FROM phieu_ho_tro pt
+                    JOIN LATERAL (
+                        SELECT td.ma_trao_doi, td.ma_nguoi_dung, td.ngay_gui
+                        FROM trao_doi_phieu td
+                        WHERE td.ma_phieu = pt.ma_phieu
+                        ORDER BY td.ngay_gui DESC, td.ma_trao_doi DESC
+                        LIMIT 1
+                    ) last_msg ON TRUE
+                    {where_clause};
+                    """,
+                    tuple(params),
+                )
+                total_count = int(cur.fetchone()["total_count"] or 0)
+
+                cur.execute(
+                    f"""
+                    SELECT
+                        pt.ma_phieu,
+                        pt.ma_nguoi_dung,
+                        u.ten_hien_thi AS ten_nguoi_dung,
+                        u.email AS email_nguoi_dung,
+                        pt.phan_loai,
+                        pt.tieu_de,
+                        pt.trang_thai,
+                        pt.ma_quan_tri_vien_phu_trach,
+                        qtv.ten_hien_thi AS ten_quan_tri_vien_phu_trach,
+                        pt.ngay_tao,
+                        last_msg.ma_trao_doi AS ma_trao_doi_cuoi,
+                        last_msg.ngay_gui AS ngay_phan_hoi_moi,
+                        LEFT(last_msg.noi_dung, 200) AS noi_dung_phan_hoi_moi
+                    FROM phieu_ho_tro pt
+                    JOIN nguoi_dung u
+                      ON u.ma_nguoi_dung = pt.ma_nguoi_dung
+                    LEFT JOIN quan_tri_vien qtv
+                      ON qtv.ma_quan_tri_vien = pt.ma_quan_tri_vien_phu_trach
+                    JOIN LATERAL (
+                        SELECT
+                            td.ma_trao_doi,
+                            td.ma_nguoi_dung,
+                            td.noi_dung,
+                            td.ngay_gui
+                        FROM trao_doi_phieu td
+                        WHERE td.ma_phieu = pt.ma_phieu
+                        ORDER BY td.ngay_gui DESC, td.ma_trao_doi DESC
+                        LIMIT 1
+                    ) last_msg ON TRUE
+                    {where_clause}
+                    ORDER BY last_msg.ngay_gui DESC, pt.ma_phieu DESC
+                    LIMIT %s OFFSET %s;
+                    """,
+                    tuple(params + [limit, offset]),
+                )
+                items = [dict(row) for row in cur.fetchall()]
+                return {
+                    "items": items,
+                    "total_new_replies": total_count,
+                    "limit": limit,
+                    "offset": offset,
+                }
+        finally:
+            conn.close()
+
+    @staticmethod
     def get_ticket_detail(ticket_id: int) -> dict | None:
-        """Xem chi tiet 1 phieu ho tro kem lich su trao doi, tep dinh kem va che tai gan day cua nguoi dung."""
+        """[MOD-08][HT-01-01] Xem chi tiet 1 phieu ho tro kem lich su trao doi, tep dinh kem va che tai gan day cua nguoi dung."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -286,7 +413,7 @@ class SupportTicketModel:
 
     @staticmethod
     def claim_ticket(ticket_id: int, admin_id: int, is_super_admin: bool = False) -> dict:
-        """Nhan phu trach phieu ho tro ('Mới' -> 'Đang xử lý')."""
+        """[MOD-08][HT-02-01] Nhan phu trach phieu ho tro ('Mới' -> 'Đang xử lý')."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -362,7 +489,7 @@ class SupportTicketModel:
         next_status: str = "Chờ người dùng",
         attachments: list[dict] | None = None,
     ) -> dict:
-        """Phan hoi phieu ho tro, luu tep dinh kem (neu co) va cap nhat trang thai phieu."""
+        """[MOD-08][HT-02-01] Phan hoi phieu ho tro, luu tep dinh kem (neu co) va cap nhat trang thai phieu."""
         clean_content = (content or "").strip()
         if not clean_content or len(clean_content) > 2000:
             raise ValueError("Noi dung phan hoi khong hop le (bat buoc, toi da 2000 ky tu).")
@@ -520,7 +647,7 @@ class SupportTicketModel:
         new_status: str,
         note: str | None = None,
     ) -> dict:
-        """Cap nhat trang thai phieu ('Đang xử lý', 'Chờ người dùng', 'Đã đóng') hoac mo lai phieu."""
+        """[MOD-08][HT-02-01] Cap nhat trang thai phieu ('Đang xử lý', 'Chờ người dùng', 'Đã đóng') hoac mo lai phieu."""
         if new_status not in SupportTicketModel.MANUAL_UPDATE_STATUSES:
             raise ValueError(
                 "Trang thai cap nhat khong hop le (chon 'Đang xử lý', 'Chờ người dùng' hoac 'Đã đóng'). "
@@ -646,7 +773,7 @@ class SupportTicketModel:
         appeal_content: str,
         note: str | None = None,
     ) -> dict:
-        """
+        """[MOD-08][HT-02-01] 
         Chuyen phieu ho tro sang phan he kiem duyet (MOD-06):
         - Tao ban ghi trong bang khieu_nai lien ket toi ma_nhat_ky_bi_khieu_nai va ma_phieu.
         - Cap nhat phieu_ho_tro sang trang_thai = 'Chuyển kiểm duyệt', phan_loai = 'Khiếu nại chế tài'.

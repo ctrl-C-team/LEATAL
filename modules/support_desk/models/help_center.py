@@ -4,7 +4,7 @@ from core.database import get_db_connection
 
 
 class SupportHelpCenterModel:
-    """Xu ly CSDL cho MOD-08: Quan tri danh muc huong dan va bai viet FAQ."""
+    """[MOD-08][HT-04-01] Xu ly CSDL: Quan tri danh muc huong dan va bai viet FAQ."""
 
     VALID_STATUSES = (
         "Ẩn",
