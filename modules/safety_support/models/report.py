@@ -5,7 +5,7 @@ from core.database import get_db_connection
 
 
 class ReportModel:
-    """Xu ly CSDL cho BV-01-01 (Bao cao vi pham) va BV-01-02 (Theo doi lich su bao cao)."""
+    """[MOD-05][BV-01-01][BV-01-02] Xu ly CSDL cho BV-01-01 (Bao cao vi pham) va BV-01-02 (Theo doi lich su bao cao)."""
 
     VALID_EVIDENCE_TYPES = (
         "Ảnh người dùng",
@@ -20,7 +20,7 @@ class ReportModel:
 
     @staticmethod
     def get_active_reasons() -> list[dict]:
-        """Lay danh sach ly do bao cao dang hien thi."""
+        """[MOD-05][BV-01-01] Lay danh sach ly do bao cao dang hien thi."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -54,7 +54,7 @@ class ReportModel:
         evidences: list[dict] | None = None,
     ) -> dict:
         """
-        Tao bao cao vi pham (khong ngat phien goi) va tu dong luu bang chung kem ma bam SHA-256.
+        [MOD-05][BV-01-01] Tao bao cao vi pham (khong ngat phien goi) va tu dong luu bang chung kem ma bam SHA-256.
         Rang buoc CSDL: chi truyen ma_phien HOAC ma_cuoc_tro_chuyen (XOR).
         """
         if not reporter_id or not target_id:
@@ -267,7 +267,7 @@ class ReportModel:
 
     @staticmethod
     def get_user_reports(reporter_id: int, limit: int = 50, offset: int = 0) -> list[dict]:
-        """BV-01-02: Lay lich su bao cao vi pham do nguoi dung da gui."""
+        """[MOD-05][BV-01-02] Lay lich su bao cao vi pham do nguoi dung da gui."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -305,7 +305,7 @@ class ReportModel:
 
     @staticmethod
     def get_report_detail(reporter_id: int, report_id: int) -> dict | None:
-        """BV-01-02: Xem chi tiet 1 bao cao do chinh nguoi dung gui kem danh sach bang chung."""
+        """[MOD-05][BV-01-02] Xem chi tiet 1 bao cao do chinh nguoi dung gui kem danh sach bang chung."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:

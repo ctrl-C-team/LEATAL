@@ -3,7 +3,7 @@ from core.database import get_db_connection
 
 
 class HelpCenterModel:
-    """Xu ly CSDL cho BV-05: Trung tam huong dan (FAQ) va xem dieu khoan/chinh sach hien hanh."""
+    """[MOD-05][BV-05-01] Xu ly CSDL cho BV-05: Trung tam huong dan (FAQ) va xem dieu khoan/chinh sach hien hanh."""
 
     VALID_POLICY_TYPES = (
         "Điều khoản",
@@ -13,7 +13,7 @@ class HelpCenterModel:
 
     @staticmethod
     def get_categories() -> list[dict]:
-        """Lay danh sach danh muc huong dan kem so bai dang hien thi."""
+        """[MOD-05][BV-05-01] Lay danh sach danh muc huong dan kem so bai dang hien thi."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -43,7 +43,7 @@ class HelpCenterModel:
         limit: int = 50,
         offset: int = 0,
     ) -> list[dict]:
-        """Lay danh sach bai huong dan dang hien thi (ho tro loc theo danh muc va tu khoa)."""
+        """[MOD-05][BV-05-01] Lay danh sach bai huong dan dang hien thi (ho tro loc theo danh muc va tu khoa)."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -87,7 +87,7 @@ class HelpCenterModel:
 
     @staticmethod
     def get_guide_detail(guide_id: int) -> dict | None:
-        """Xem chi tiet 1 bai huong dan dang hien thi."""
+        """[MOD-05][BV-05-01] Xem chi tiet 1 bai huong dan dang hien thi."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -116,7 +116,7 @@ class HelpCenterModel:
 
     @staticmethod
     def get_active_policies(policy_type: str | None = None) -> list[dict]:
-        """Lay danh sach dieu khoan/chinh sach dang co hieu luc (co the loc theo loai_van_ban)."""
+        """[MOD-05][BV-05-01] Lay danh sach dieu khoan/chinh sach dang co hieu luc (co the loc theo loai_van_ban)."""
         if policy_type is not None and policy_type not in HelpCenterModel.VALID_POLICY_TYPES:
             raise ValueError(f"Loai van ban khong hop le: {policy_type}")
 
@@ -151,7 +151,7 @@ class HelpCenterModel:
 
     @staticmethod
     def get_policy_detail(policy_id: int) -> dict | None:
-        """Xem chi tiet 1 van ban dieu khoan/chinh sach dang co hieu luc."""
+        """[MOD-05][BV-05-01] Xem chi tiet 1 van ban dieu khoan/chinh sach dang co hieu luc."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:

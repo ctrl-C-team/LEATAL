@@ -3,7 +3,7 @@ from core.database import get_db_connection
 
 
 class TicketModel:
-    """Xu ly CSDL cho BV-04-01: Tao, theo doi va phan hoi phieu ho tro."""
+    """[MOD-05][BV-04-01] Xu ly CSDL cho BV-04-01: Tao, theo doi va phan hoi phieu ho tro."""
 
     VALID_CATEGORIES = (
         "Hỗ trợ kỹ thuật",
@@ -56,7 +56,7 @@ class TicketModel:
         content: str,
         attachments: list[dict] | None = None,
     ) -> dict:
-        """Tao phieu ho tro moi kem tin nhan dau tien va tep dinh kem (neu co)."""
+        """[MOD-05][BV-04-01] Tao phieu ho tro moi kem tin nhan dau tien va tep dinh kem (neu co)."""
         if not user_id:
             raise ValueError("Thieu ma nguoi dung.")
         if category not in TicketModel.VALID_CATEGORIES:
@@ -166,7 +166,7 @@ class TicketModel:
         limit: int = 50,
         offset: int = 0,
     ) -> list[dict]:
-        """Lay danh sach phieu ho tro cua nguoi dung (co the loc theo trang_thai)."""
+        """[MOD-05][BV-04-01] Lay danh sach phieu ho tro cua nguoi dung (co the loc theo trang_thai)."""
         if status is not None and status not in TicketModel.VALID_STATUSES:
             raise ValueError(f"Trang thai phieu khong hop le: {status}")
 
@@ -209,7 +209,7 @@ class TicketModel:
 
     @staticmethod
     def get_ticket_detail(user_id: int, ticket_id: int) -> dict | None:
-        """Xem chi tiet 1 phieu ho tro cua chinh nguoi dung kem lich su trao doi va tep dinh kem."""
+        """[MOD-05][BV-04-01] Xem chi tiet 1 phieu ho tro cua chinh nguoi dung kem lich su trao doi va tep dinh kem."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -285,7 +285,7 @@ class TicketModel:
         content: str,
         attachments: list[dict] | None = None,
     ) -> dict:
-        """Nguoi dung gui them phan hoi trong phieu ho tro dang mo."""
+        """[MOD-05][BV-04-01] Nguoi dung gui them phan hoi trong phieu ho tro dang mo."""
         clean_content = (content or "").strip()
         if not clean_content or len(clean_content) > 2000:
             raise ValueError("Noi dung phan hoi khong hop le (bat buoc, toi da 2000 ky tu).")

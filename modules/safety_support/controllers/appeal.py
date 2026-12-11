@@ -5,10 +5,11 @@ from modules.safety_support.services import push_notification
 
 
 class AppealController:
-    """Xu ly nghiep vu cho BV-04-02: Xem che tai, gui va theo doi khieu nai che tai."""
+    """[MOD-05][BV-04-01] Xu ly nghiep vu cho BV-04-02: Xem che tai, gui va theo doi khieu nai che tai."""
 
     @staticmethod
     def get_user_sanctions():
+        """[MOD-05][BV-04-01] get_user_sanctions."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401
@@ -28,6 +29,7 @@ class AppealController:
 
     @staticmethod
     def create_appeal():
+        """[MOD-05][BV-04-01] create_appeal."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401
@@ -94,6 +96,7 @@ class AppealController:
 
     @staticmethod
     def get_user_appeals():
+        """[MOD-05][BV-04-01] get_user_appeals."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401
@@ -121,6 +124,7 @@ class AppealController:
 
     @staticmethod
     def get_appeal_detail(appeal_id: int):
+        """[MOD-05][BV-04-01] get_appeal_detail."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401

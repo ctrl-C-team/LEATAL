@@ -3,7 +3,7 @@ from core.database import get_db_connection
 
 
 class AppealModel:
-    """Xu ly CSDL cho BV-04-02: Xem che tai, gui va theo doi khieu nai che tai."""
+    """[MOD-05][BV-04-01] Xu ly CSDL cho BV-04-02: Xem che tai, gui va theo doi khieu nai che tai."""
 
     APPEALABLE_MEASURES = (
         "Nhắc nhở",
@@ -50,7 +50,7 @@ class AppealModel:
 
     @staticmethod
     def get_user_sanctions(user_id: int, limit: int = 50, offset: int = 0) -> list[dict]:
-        """Lay danh sach cac quyet dinh che tai co the khieu nai cua nguoi dung."""
+        """[MOD-05][BV-04-01] Lay danh sach cac quyet dinh che tai co the khieu nai cua nguoi dung."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -90,7 +90,7 @@ class AppealModel:
         attachments: list[dict] | None = None,
     ) -> dict:
         """
-        Tao khieu nai che tai:
+        [MOD-05][BV-04-01] Tao khieu nai che tai:
         - Neu truyen ticket_id: dung phieu ho tro 'Khiếu nại chế tài' co san cua nguoi dung va chuyen sang 'Chuyển kiểm duyệt'.
         - Neu khong truyen ticket_id: tu dong tao phieu ho tro 'Khiếu nại chế tài' o trang thai 'Chuyển kiểm duyệt'.
         - Tep dinh kem (neu co) luu vao tep_dinh_kem voi ma_khieu_nai (ma_trao_doi = NULL).
@@ -276,7 +276,7 @@ class AppealModel:
         limit: int = 50,
         offset: int = 0,
     ) -> list[dict]:
-        """Lay danh sach khieu nai che tai cua nguoi dung."""
+        """[MOD-05][BV-04-01] Lay danh sach khieu nai che tai cua nguoi dung."""
         if status is not None and status not in AppealModel.VALID_APPEAL_STATUSES:
             raise ValueError(f"Trang thai khieu nai khong hop le: {status}")
 
@@ -329,7 +329,7 @@ class AppealModel:
 
     @staticmethod
     def get_appeal_detail(user_id: int, appeal_id: int) -> dict | None:
-        """Xem chi tiet 1 khieu nai che tai cua nguoi dung kem tep dinh kem."""
+        """[MOD-05][BV-04-01] Xem chi tiet 1 khieu nai che tai cua nguoi dung kem tep dinh kem."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:

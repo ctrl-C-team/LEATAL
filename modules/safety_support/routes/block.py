@@ -4,17 +4,17 @@ from modules.safety_support.controllers.block import BlockController
 
 @safety_support_bp.route("/api/blocks", methods=["GET"])
 def api_get_blocked_users():
-    """BV-02-01: Lay danh sach nguoi dung dang bi chan."""
+    """[MOD-05][BV-02-01] Lay danh sach nguoi dung dang bi chan."""
     return BlockController.get_blocked_users()
 
 
 @safety_support_bp.route("/api/blocks", methods=["POST"])
 def api_block_user():
-    """BV-02-01: Chan nguoi dung (ngat phien goi ngay & bao auto_next neu dang goi ghep)."""
+    """[MOD-05][BV-02-01] Chan nguoi dung (ngat phien goi ngay & bao auto_next neu dang goi ghep)."""
     return BlockController.block_user()
 
 
 @safety_support_bp.route("/api/blocks/<int:target_id>", methods=["DELETE"])
 def api_unblock_user(target_id: int):
-    """BV-02-01: Bo chan nguoi dung."""
+    """[MOD-05][BV-02-01] Bo chan nguoi dung."""
     return BlockController.unblock_user(target_id)

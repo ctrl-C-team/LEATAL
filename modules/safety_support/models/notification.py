@@ -3,12 +3,13 @@ from core.database import get_db_connection
 
 
 class NotificationModel:
-    """Xu ly CSDL cho BV-03-01: Thong bao & Cau hinh bat/tat nhom thong bao."""
+    """[MOD-05][BV-03-01] Xu ly CSDL cho BV-03-01: Thong bao & Cau hinh bat/tat nhom thong bao."""
 
     @staticmethod
     def get_notifications(
         user_id: int, unread_only: bool = False, limit: int = 50, offset: int = 0
     ) -> dict:
+        """[MOD-05][BV-03-01] get_notifications."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -51,7 +52,7 @@ class NotificationModel:
 
     @staticmethod
     def mark_as_read(user_id: int, notification_id: int | None = None) -> int:
-        """Danh dau 1 thong bao hoac tat ca thong bao cua nguoi dung la da doc."""
+        """[MOD-05][BV-03-01] Danh dau 1 thong bao hoac tat ca thong bao cua nguoi dung la da doc."""
         conn = get_db_connection()
         try:
             with conn.cursor() as cur:
@@ -87,7 +88,7 @@ class NotificationModel:
 
     @staticmethod
     def delete_notification(user_id: int, notification_id: int) -> bool:
-        """Xoa 1 thong bao thuoc ve nguoi dung."""
+        """[MOD-05][BV-03-01] Xoa 1 thong bao thuoc ve nguoi dung."""
         conn = get_db_connection()
         try:
             with conn.cursor() as cur:
@@ -110,7 +111,7 @@ class NotificationModel:
 
     @staticmethod
     def get_settings(user_id: int) -> list[dict]:
-        """Lay cau hinh bat/tat cac nhom thong bao (nhom bat_buoc luon la True)."""
+        """[MOD-05][BV-03-01] Lay cau hinh bat/tat cac nhom thong bao (nhom bat_buoc luon la True)."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -138,7 +139,7 @@ class NotificationModel:
 
     @staticmethod
     def update_setting(user_id: int, group_code: str, enabled: bool) -> dict:
-        """Cap nhat bat/tat 1 nhom thong bao; cam tat nhom bat_buoc (vd: SECURITY)."""
+        """[MOD-05][BV-03-01] Cap nhat bat/tat 1 nhom thong bao; cam tat nhom bat_buoc (vd: SECURITY)."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:

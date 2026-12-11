@@ -3,12 +3,13 @@ from core.database import get_db_connection
 
 
 class BlockModel:
-    """Xu ly CSDL cho BV-02-01: Chan nguoi dung & Quan ly bo chan."""
+    """[MOD-05][BV-02-01] Xu ly CSDL cho BV-02-01: Chan nguoi dung & Quan ly bo chan."""
 
     @staticmethod
     def block_user(
         blocker_id: int, target_id: int, active_session_id: int | None = None
     ) -> dict:
+        """[MOD-05][BV-02-01] block_user."""
         if not blocker_id or not target_id:
             raise ValueError("Thieu ma nguoi chan hoac nguoi bi chan.")
         if blocker_id == target_id:
@@ -158,7 +159,7 @@ class BlockModel:
 
     @staticmethod
     def unblock_user(blocker_id: int, target_id: int) -> bool:
-        """Bo chan nguoi dung (cap nhat ngay_bo_chan, giu lai lich su)."""
+        """[MOD-05][BV-02-01] Bo chan nguoi dung (cap nhat ngay_bo_chan, giu lai lich su)."""
         conn = get_db_connection()
         try:
             with conn.cursor() as cur:
@@ -184,7 +185,7 @@ class BlockModel:
 
     @staticmethod
     def get_blocked_users(blocker_id: int) -> list[dict]:
-        """Lay danh sach nguoi dung dang bi chan."""
+        """[MOD-05][BV-02-01] Lay danh sach nguoi dung dang bi chan."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:

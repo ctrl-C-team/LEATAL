@@ -4,10 +4,11 @@ from modules.safety_support.models.notification import NotificationModel
 
 
 class NotificationController:
-    """Xu ly nghiep vu cho BV-03-01: Thong bao & Cau hinh bat/tat nhom thong bao."""
+    """[MOD-05][BV-03-01] Xu ly nghiep vu cho BV-03-01: Thong bao & Cau hinh bat/tat nhom thong bao."""
 
     @staticmethod
     def get_notifications():
+        """[MOD-05][BV-03-01] get_notifications."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401
@@ -29,6 +30,7 @@ class NotificationController:
 
     @staticmethod
     def mark_as_read(notification_id: int):
+        """[MOD-05][BV-03-01] mark_as_read."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401
@@ -41,6 +43,7 @@ class NotificationController:
 
     @staticmethod
     def mark_all_as_read():
+        """[MOD-05][BV-03-01] mark_all_as_read."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401
@@ -50,6 +53,7 @@ class NotificationController:
 
     @staticmethod
     def delete_notification(notification_id: int):
+        """[MOD-05][BV-03-01] delete_notification."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401
@@ -65,6 +69,7 @@ class NotificationController:
 
     @staticmethod
     def get_settings():
+        """[MOD-05][BV-03-01] get_settings."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401
@@ -74,6 +79,7 @@ class NotificationController:
 
     @staticmethod
     def update_setting(group_code: str):
+        """[MOD-05][BV-03-01] update_setting."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401

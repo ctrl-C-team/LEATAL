@@ -5,10 +5,11 @@ from modules.safety_support.services import push_notification
 
 
 class TicketController:
-    """Xu ly nghiep vu cho BV-04-01: Tao, theo doi va phan hoi phieu ho tro."""
+    """[MOD-05][BV-04-01] Xu ly nghiep vu cho BV-04-01: Tao, theo doi va phan hoi phieu ho tro."""
 
     @staticmethod
     def create_ticket():
+        """[MOD-05][BV-04-01] create_ticket."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401
@@ -56,6 +57,7 @@ class TicketController:
 
     @staticmethod
     def get_user_tickets():
+        """[MOD-05][BV-04-01] get_user_tickets."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401
@@ -83,6 +85,7 @@ class TicketController:
 
     @staticmethod
     def get_ticket_detail(ticket_id: int):
+        """[MOD-05][BV-04-01] get_ticket_detail."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401
@@ -98,6 +101,7 @@ class TicketController:
 
     @staticmethod
     def add_reply(ticket_id: int):
+        """[MOD-05][BV-04-01] add_reply."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401

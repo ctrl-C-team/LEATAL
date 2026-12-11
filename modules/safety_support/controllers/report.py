@@ -5,10 +5,11 @@ from modules.safety_support.services import push_notification
 
 
 class ReportController:
-    """Xu ly nghiep vu cho BV-01-01 (Bao cao vi pham) va BV-01-02 (Lich su bao cao)."""
+    """[MOD-05][BV-01-01][BV-01-02] Xu ly nghiep vu cho BV-01-01 (Bao cao vi pham) va BV-01-02 (Lich su bao cao)."""
 
     @staticmethod
     def get_reasons():
+        """[MOD-05][BV-01-01] get_reasons."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401
@@ -18,6 +19,7 @@ class ReportController:
 
     @staticmethod
     def create_report():
+        """[MOD-05][BV-01-01] create_report."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401
@@ -100,6 +102,7 @@ class ReportController:
 
     @staticmethod
     def get_user_reports():
+        """[MOD-05][BV-01-02] get_user_reports."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401
@@ -119,6 +122,7 @@ class ReportController:
 
     @staticmethod
     def get_report_detail(report_id: int):
+        """[MOD-05][BV-01-02] get_report_detail."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401

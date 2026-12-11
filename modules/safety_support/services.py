@@ -4,7 +4,7 @@ from core.database import get_db_connection
 
 def is_blocked(user_a_id: int, user_b_id: int) -> bool:
     """
-    Kiem tra 2 chieu xem user_a va user_b co dang chan nhau hay khong.
+    [MOD-05][BV-02-01] Kiem tra 2 chieu xem user_a va user_b co dang chan nhau hay khong.
     Dung cho luong ghep cap (KN-02-03), nhan tin (KN-04-01) va goi ban be (TT-02-01).
     """
     if not user_a_id or not user_b_id or user_a_id == user_b_id:
@@ -33,7 +33,7 @@ def is_blocked(user_a_id: int, user_b_id: int) -> bool:
 
 def get_active_sanction(user_id: int) -> dict | None:
     """
-    Lay che tai co hieu luc cao nhat cua nguoi dung (Khoa vinh vien > Tam khoa > Han che ghep).
+    [MOD-05][MOD-06][KD-04-01] Lay che tai co hieu luc cao nhat cua nguoi dung (Khoa vinh vien > Tam khoa > Han che ghep).
     Tra ve dict thong tin che tai hoac None neu tai khoan binh thuong.
     """
     if not user_id:
@@ -95,7 +95,7 @@ def get_active_sanction(user_id: int) -> dict | None:
 
 def push_notification(user_id: int, group_code: str, content: str) -> dict | None:
     """
-    Gui thong bao cho nguoi dung.
+    [MOD-05][BV-03-01] Gui thong bao cho nguoi dung.
     - Nhom bat_buoc = TRUE (vd: SECURITY) luon gui, khong phu thuoc cai dat nguoi dung.
     - Nhom khac (CALL, FRIEND, MESSAGE, REPORT) chi gui neu nguoi dung khong tat.
     """

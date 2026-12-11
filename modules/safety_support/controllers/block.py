@@ -4,10 +4,11 @@ from modules.safety_support.models.block import BlockModel
 
 
 class BlockController:
-    """Xu ly nghiep vu cho BV-02-01: Chan nguoi dung & Quan ly bo chan."""
+    """[MOD-05][BV-02-01] Xu ly nghiep vu cho BV-02-01: Chan nguoi dung & Quan ly bo chan."""
 
     @staticmethod
     def get_blocked_users():
+        """[MOD-05][BV-02-01] get_blocked_users."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401
@@ -17,6 +18,7 @@ class BlockController:
 
     @staticmethod
     def block_user():
+        """[MOD-05][BV-02-01] block_user."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401
@@ -46,6 +48,7 @@ class BlockController:
 
     @staticmethod
     def unblock_user(target_id: int):
+        """[MOD-05][BV-02-01] unblock_user."""
         user_id = get_current_user_id()
         if not user_id:
             return jsonify({"error": "Vui long dang nhap."}), 401
