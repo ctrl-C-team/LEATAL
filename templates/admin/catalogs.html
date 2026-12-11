@@ -1,0 +1,129 @@
+{% extends "base_admin.html" %}
+{% block title %}Quản lý Danh mục - Leatal{% endblock %}
+
+{% block content %}
+<h4 class="fw-bold mb-4">Quản lý Danh mục Luyện tập & An toàn</h4>
+
+<div class="row g-4">
+    <!-- Chủ đề -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Chủ đề luyện tập (PQ-04-01)</div>
+            <div class="card-body">
+                <form method="POST" class="row g-2 mb-3">
+                    <input type="hidden" name="action" value="add_topic">
+                    <div class="col-4"><input name="ma_chu_de" class="form-control form-control-sm" placeholder="Mã (VD: TOP-05)" required></div>
+                    <div class="col-4"><input name="ten_tieng_anh" class="form-control form-control-sm" placeholder="Tên tiếng Anh" required></div>
+                    <div class="col-4"><input name="ten_tieng_viet" class="form-control form-control-sm" placeholder="Tên tiếng Việt" required></div>
+                    <div class="col-4">
+                        <select name="ma_trinh_do_tu" class="form-select form-select-sm">
+                            {% for td in ds_trinh_do %}<option value="{{ td['ma_trinh_do'] }}">Từ {{ td['ma_trinh_do'] }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <select name="ma_trinh_do_den" class="form-select form-select-sm">
+                            {% for td in ds_trinh_do %}<option value="{{ td['ma_trinh_do'] }}" {% if td['ma_trinh_do']=='C2' %}selected{% endif %}>Đến {{ td['ma_trinh_do'] }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-4"><button class="btn btn-primary btn-sm w-100" type="submit">Thêm chủ đề</button></div>
+                </form>
+
+                <table class="table table-sm small mb-0">
+                    <tbody>
+                        {% for cd in ds_chu_de %}
+                        <tr>
+                            <td><code>{{ cd['ma_chu_de'] }}</code></td>
+                            <td>{{ cd['ten_tieng_viet'] }} ({{ cd['ma_trinh_do_tu'] }}-{{ cd['ma_trinh_do_den'] }})</td>
+                            <td class="text-end">
+                                <form method="POST" class="d-inline">
+                                    <input type="hidden" name="action" value="toggle_topic">
+                                    <input type="hidden" name="ma_chu_de" value="{{ cd['ma_chu_de'] }}">
+                                    <button class="btn btn-sm {% if cd['trang_thai']=='Hiện' %}btn-outline-secondary{% else %}btn-outline-success{% endif %}">
+                                        {{ 'Ẩn' if cd['trang_thai']=='Hiện' else 'Hiện' }}
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Câu hỏi mở đầu -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Câu hỏi mở đầu (Ice-breaker)</div>
+            <div class="card-body">
+                <form method="POST" class="row g-2 mb-3">
+                    <input type="hidden" name="action" value="add_icebreaker">
+                    <div class="col-4">
+                        <select name="ma_chu_de" class="form-select form-select-sm">
+                            {% for cd in ds_chu_de %}<option value="{{ cd['ma_chu_de'] }}">{{ cd['ten_tieng_viet'] }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-6"><input name="noi_dung" class="form-control form-control-sm" placeholder="Nội dung câu hỏi tiếng Anh..." required></div>
+                    <div class="col-2"><button class="btn btn-primary btn-sm w-100" type="submit">Thêm</button></div>
+                </form>
+                <ul class="list-group list-group-flush small">
+                    {% for ch in ds_cau_hoi %}
+                        <li class="list-group-item px-0"><strong>[{{ ch['ten_tieng_viet'] }}]</strong> {{ ch['noi_dung'] }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lý do báo cáo -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold">Lý do báo cáo vi phạm (PQ-04-02)</div>
+            <div class="card-body">
+                <form method="POST" class="row g-2 mb-3">
+                    <input type="hidden" name="action" value="add_reason">
+                    <div class="col-3"><input name="ma_ly_do" class="form-control form-control-sm" placeholder="RPT-04" required></div>
+                    <div class="col-4"><input name="ten_ly_do" class="form-control form-control-sm" placeholder="Tên lý do" required></div>
+                    <div class="col-3">
+                        <select name="muc_do" class="form-select form-select-sm">
+                            <option value="Nhẹ">Nhẹ</option>
+                            <option value="Nặng">Nặng</option>
+                            <option value="Khẩn cấp">Khẩn cấp</option>
+                        </select>
+                    </div>
+                    <div class="col-2"><button class="btn btn-primary btn-sm w-100" type="submit">Thêm</button></div>
+                </form>
+                <ul class="list-group list-group-flush small">
+                    {% for ld in ds_ly_do %}
+                        <li class="list-group-item px-0 d-flex justify-content-between">
+                            <span><code>{{ ld['ma_ly_do'] }}</code> - {{ ld['ten_ly_do'] }}</span>
+                            <span class="badge bg-danger">{{ ld['muc_do'] }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Từ khóa cấm -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold">Từ khóa cấm (PQ-04-02)</div>
+            <div class="card-body">
+                <form method="POST" class="d-flex gap-2 mb-3">
+                    <input type="hidden" name="action" value="add_keyword">
+                    <input name="tu_khoa" class="form-control form-control-sm" placeholder="Nhập cụm từ cần cảnh báo..." required>
+                    <button class="btn btn-primary btn-sm" type="submit">Thêm</button>
+                </form>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for tk in ds_tu_khoa %}
+                        <span class="badge bg-secondary">{{ tk['tu_khoa'] }}</span>
+                    {% else %}
+                        <span class="text-muted small">Chưa có từ khóa cấm nào.</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

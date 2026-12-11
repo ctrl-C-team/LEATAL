@@ -1,0 +1,56 @@
+{% extends "base_admin.html" %}
+{% block title %}Tổng quan Quản trị - Leatal{% endblock %}
+
+{% block content %}
+<h4 class="fw-bold mb-4">Tổng quan hệ thống</h4>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card shadow-sm border-primary">
+            <div class="card-body">
+                <div class="text-muted small">Tổng người dùng</div>
+                <div class="fs-2 fw-bold text-primary">{{ tong_user }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm border-dark">
+            <div class="card-body">
+                <div class="text-muted small">Tài khoản Quản trị</div>
+                <div class="fs-2 fw-bold text-dark">{{ tong_admin }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm border-success">
+            <div class="card-body">
+                <div class="text-muted small">Chủ đề đang hiện</div>
+                <div class="fs-2 fw-bold text-success">{{ tong_chu_de }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm border-warning">
+            <div class="card-body">
+                <div class="text-muted small">Tham số hệ thống</div>
+                <div class="fs-2 fw-bold text-warning">{{ tong_tham_so }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h6 class="fw-bold mb-2">Phạm vi quyền của bạn</h6>
+        {% if session.get('la_super_admin') %}
+            <span class="badge bg-warning text-dark">Super Admin (Toàn quyền quản trị hệ thống)</span>
+        {% elif session.get('admin_phan_he') %}
+            {% for ph in session.get('admin_phan_he') %}
+                <span class="badge bg-info text-dark me-1">{{ ph }}</span>
+            {% endfor %}
+        {% else %}
+            <span class="text-muted small">Chưa được phân công phân hệ nghiệp vụ nào.</span>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

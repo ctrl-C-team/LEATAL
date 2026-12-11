@@ -1064,3 +1064,98 @@ def delete_account():
     finally:
         cur.close()
         conn.close()
+# ============================================================================
+# 5. LỊCH SỬ PHIÊN LUYỆN TẬP (TK-06-01)
+# ============================================================================
+@account_bp.route('/history')
+def history():
+    if 'ma_nguoi_dung' not in session:
+        flash('Vui lòng đăng nhập để xem lịch sử luyện tập.', 'warning')
+        return redirect(url_for('account.login'))
+
+    loai_phien = request.args.get('loai_phien', 'all')
+    page = max(1, request.args.get('page', 1, type=int))
+    per_page = 10
+    offset = (page - 1) * per_page
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        where_clause = "WHERE tg_me.ma_nguoi_dung = %s"
+        params = [session['ma_nguoi_dung']]
+
+        if loai_phien in ('Ghép cặp', 'Gọi bạn bè'):
+            where_clause += " AND p.loai_phien = %s"
+            params.append(loai_phien)
+
+        # Đếm tổng số phiên để phân trang
+        cur.execute(
+            f"""
+            SELECT COUNT(*) AS tong
+            FROM tham_gia tg_me
+            JOIN phien_luyen_tap p ON tg_me.ma_phien = p.ma_phien
+            {where_clause}
+            """,
+            params
+        )
+        tong = cur.fetchone()['tong']
+        tong_trang = max(1, (tong + per_page - 1) // per_page)
+
+        # Lấy danh sách phiên + thông tin đối tác + chủ đề
+        cur.execute(
+            f"""
+            SELECT p.ma_phien, p.loai_phien, p.thoi_diem_bat_dau,
+                   p.thoi_diem_ket_noi, p.thoi_diem_ket_thuc,
+                   p.ly_do_ket_thuc, p.trang_thai,
+                   cd.ten_tieng_viet AS ten_chu_de,
+                   nd.ma_nguoi_dung AS ma_doi_tac,
+                   nd.ten_hien_thi AS ten_doi_tac,
+                   nd.ma_trinh_do AS trinh_do_doi_tac
+            FROM tham_gia tg_me
+            JOIN phien_luyen_tap p ON tg_me.ma_phien = p.ma_phien
+            LEFT JOIN tham_gia tg_other
+                   ON tg_other.ma_phien = p.ma_phien
+                  AND tg_other.ma_nguoi_dung != tg_me.ma_nguoi_dung
+            LEFT JOIN nguoi_dung nd ON tg_other.ma_nguoi_dung = nd.ma_nguoi_dung
+            LEFT JOIN chu_de cd ON p.ma_chu_de = cd.ma_chu_de
+            {where_clause}
+            ORDER BY p.thoi_diem_bat_dau DESC
+            LIMIT %s OFFSET %s
+            """,
+            params + [per_page, offset]
+        )
+        rows = cur.fetchall()
+
+        now = datetime.now()
+        ds_phien = []
+        for r in rows:
+            item = dict(r)
+            # Tính thời lượng (chỉ tính từ lúc kết nối đến lúc kết thúc)
+            if r['thoi_diem_ket_noi'] and r['thoi_diem_ket_thuc']:
+                giay = int((r['thoi_diem_ket_thuc'] - r['thoi_diem_ket_noi']).total_seconds())
+                phut, giay_du = divmod(max(0, giay), 60)
+                item['thoi_luong'] = f"{phut}p {giay_du}s"
+            else:
+                item['thoi_luong'] = "0p 0s"
+
+            # Chỉ cho phép báo cáo trong vòng 72 giờ kể từ khi kết thúc phiên
+            if r['thoi_diem_ket_thuc']:
+                item['co_the_bao_cao'] = (now - r['thoi_diem_ket_thuc']) <= timedelta(hours=72)
+            else:
+                item['co_the_bao_cao'] = False
+
+            ds_phien.append(item)
+
+        return render_template(
+            'account/history.html',
+            ds_phien=ds_phien,
+            loai_phien=loai_phien,
+            page=page,
+            tong_trang=tong_trang
+        )
+    except Exception as e:
+        flash(f'Lỗi tải lịch sử luyện tập: {e}', 'danger')
+        return redirect(url_for('account.profile'))
+    finally:
+        cur.close()
+        conn.close()

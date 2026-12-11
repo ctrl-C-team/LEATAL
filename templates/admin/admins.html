@@ -1,0 +1,112 @@
+{% extends "base_admin.html" %}
+{% block title %}Quản lý Admin & Phân quyền - Leatal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="fw-bold mb-0">Quản lý Tài khoản Admin & Phân quyền</h4>
+    <form class="d-flex gap-2" method="GET" action="{{ url_for('admin_rbac.manage_admins') }}">
+        <input type="text" name="q" class="form-control form-control-sm" placeholder="Tìm tên hoặc email..." value="{{ q }}">
+        <button class="btn btn-sm btn-outline-dark" type="submit">Tìm</button>
+    </form>
+</div>
+
+<!-- Tạo mới Admin -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white fw-bold">Tạo tài khoản Admin mới (PQ-01-02)</div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('admin_rbac.manage_admins') }}" class="row g-2 align-items-end">
+            <input type="hidden" name="action" value="create">
+            <div class="col-md-4">
+                <label class="form-label small">Email</label>
+                <input type="email" name="email" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small">Tên hiển thị</label>
+                <input type="text" name="ten_hien_thi" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-md-2">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="la_super_admin" id="chk_sa">
+                    <label class="form-check-label small" for="chk_sa">Super Admin</label>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Tạo Admin</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Danh sách & Ma trận phân quyền -->
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Quản trị viên</th>
+                        <th>Trạng thái</th>
+                        <th>Phân công phân hệ (PQ-02-01)</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in ds_admin %}
+                    <tr>
+                        <td>#{{ a['ma_quan_tri_vien'] }}</td>
+                        <td>
+                            <div class="fw-semibold">
+                                {{ a['ten_hien_thi'] }}
+                                {% if a['la_super_admin'] %}<span class="badge bg-warning text-dark">SA</span>{% endif %}
+                            </div>
+                            <div class="text-muted">{{ a['email'] }}</div>
+                        </td>
+                        <td>
+                            {% if a['trang_thai'] == 'Hoạt động' %}
+                                <span class="badge bg-success">Hoạt động</span>
+                            {% elif a['trang_thai'] == 'Chờ kích hoạt' %}
+                                <span class="badge bg-secondary">Chờ kích hoạt</span>
+                            {% else %}
+                                <span class="badge bg-danger">Khóa</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ url_for('admin_rbac.manage_admins') }}" class="d-flex align-items-center gap-2 flex-wrap">
+                                <input type="hidden" name="action" value="update_roles">
+                                <input type="hidden" name="ma_quan_tri_vien" value="{{ a['ma_quan_tri_vien'] }}">
+                                {% for ph in ds_phan_he %}
+                                    <div class="form-check form-check-inline m-0">
+                                        <input class="form-check-input" type="checkbox" name="phan_he"
+                                               value="{{ ph['ma_phan_he'] }}"
+                                               id="r_{{ a['ma_quan_tri_vien'] }}_{{ ph['ma_phan_he'] }}"
+                                               {% if ph['ma_phan_he'] in quyen_map.get(a['ma_quan_tri_vien'], []) %}checked{% endif %}>
+                                        <label class="form-check-label" for="r_{{ a['ma_quan_tri_vien'] }}_{{ ph['ma_phan_he'] }}">
+                                            {{ ph['ma_phan_he'] }}
+                                        </label>
+                                    </div>
+                                {% endfor %}
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Lưu quyền</button>
+                            </form>
+                        </td>
+                        <td class="text-end">
+                            {% if a['ma_quan_tri_vien'] != session['ma_quan_tri_vien'] %}
+                                <form method="POST" action="{{ url_for('admin_rbac.manage_admins') }}" class="d-inline">
+                                    <input type="hidden" name="action" value="toggle_lock">
+                                    <input type="hidden" name="ma_quan_tri_vien" value="{{ a['ma_quan_tri_vien'] }}">
+                                    <button type="submit" class="btn btn-sm {% if a['trang_thai'] == 'Khóa' %}btn-success{% else %}btn-outline-danger{% endif %}">
+                                        {% if a['trang_thai'] == 'Khóa' %}Mở khóa{% else %}Khóa{% endif %}
+                                    </button>
+                                </form>
+                            {% else %}
+                                <span class="text-muted">Bạn</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

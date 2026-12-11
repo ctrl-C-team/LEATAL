@@ -3,11 +3,14 @@ from flask import Flask, jsonify
 from dotenv import load_dotenv
 from core.database import get_db_connection
 from modules.account import account_bp
+
 load_dotenv()
 
 app = Flask(__name__)
 app.secret_key = os.getenv("204206", "204206")
 app.register_blueprint(account_bp)
+from modules.admin_rbac.routes import admin_bp
+app.register_blueprint(admin_bp)
 @app.route("/")
 def index():
     try:

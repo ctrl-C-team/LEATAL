@@ -1,0 +1,84 @@
+{% extends "base_admin.html" %}
+{% block title %}Nhật ký hệ thống (Audit Logs) - Leatal{% endblock %}
+
+{% block content %}
+<h4 class="fw-bold mb-3">Nhật ký kiểm toán (Chỉ xem - Bất biến)</h4>
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <a class="nav-link {% if tab == 'rbac' %}active{% endif %}" href="{{ url_for('admin_rbac.audit_logs', tab='rbac') }}">Nhật ký Phân quyền (PQ-03-01)</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if tab == 'config' %}active{% endif %}" href="{{ url_for('admin_rbac.audit_logs', tab='config') }}">Nhật ký Cấu hình (PQ-03-02)</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if tab == 'access' %}active{% endif %}" href="{{ url_for('admin_rbac.audit_logs', tab='access') }}">Nhật ký Truy cập dữ liệu nhạy cảm</a>
+    </li>
+</ul>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            {% if tab == 'rbac' %}
+                <table class="table table-sm table-striped mb-0 small">
+                    <thead class="table-light">
+                        <tr><th>Thời gian</th><th>Người thực hiện</th><th>Thao tác</th><th>Admin đích</th><th>Phân hệ</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for r in nk_phan_quyen %}
+                        <tr>
+                            <td>{{ r['ngay_thuc_hien'].strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td>{{ r['ten_thuc_hien'] }}</td>
+                            <td><span class="badge bg-info text-dark">{{ r['loai_thao_tac'] }}</span></td>
+                            <td>{{ r['ten_dich'] }}</td>
+                            <td>{{ r['ma_phan_he'] or '—' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">Chưa có nhật ký phân quyền.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% elif tab == 'config' %}
+                <table class="table table-sm table-striped mb-0 small">
+                    <thead class="table-light">
+                        <tr><th>Thời gian</th><th>Admin</th><th>Loại</th><th>Mã đối tượng</th><th>Giá trị cũ</th><th>Giá trị mới</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for r in nk_cau_hinh %}
+                        <tr>
+                            <td>{{ r['thoi_diem'].strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td>{{ r['ten_hien_thi'] }}</td>
+                            <td>{{ r['loai_doi_tuong'] }}</td>
+                            <td><code>{{ r['ma_doi_tuong'] }}</code></td>
+                            <td>{{ r['gia_tri_cu'] or '—' }}</td>
+                            <td>{{ r['gia_tri_moi'] or '—' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="text-center text-muted py-3">Chưa có nhật ký cấu hình.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <table class="table table-sm table-striped mb-0 small">
+                    <thead class="table-light">
+                        <tr><th>Thời gian</th><th>Admin</th><th>Loại đối tượng</th><th>Mã đối tượng</th><th>Hành động</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for r in nk_truy_cap %}
+                        <tr>
+                            <td>{{ r['thoi_diem'].strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td>{{ r['ten_hien_thi'] }}</td>
+                            <td>{{ r['loai_doi_tuong'] }}</td>
+                            <td>#{{ r['ma_doi_tuong'] }}</td>
+                            <td>{{ r['hanh_dong'] }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">Chưa có nhật ký truy cập.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
