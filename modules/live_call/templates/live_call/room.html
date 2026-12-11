@@ -1,0 +1,509 @@
+{% extends "live_call/layout.html" %}
+{% block title %}Phòng gọi #{{ session_info.ma_phien }} — LEATAL{% endblock %}
+
+{% block content %}
+<div id="callBanner" role="status" aria-live="polite"></div>
+
+<div id="reconnectBanner" class="alert alert-warning" style="display:none;" role="alert" aria-live="assertive">
+  Đối tác đang gặp sự cố mạng. Hệ thống đang chờ kết nối lại trong
+  <strong id="reconnectCountdown" class="tabular">{{ reconnect_timeout }}</strong> giây...
+</div>
+
+<div id="ringingBanner" class="alert alert-info" style="{% if session_info.trang_thai != 'Đổ chuông' %}display:none;{% endif %}" role="status" aria-live="polite">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <span>Đang đổ chuông tới bạn bè... Tự động ngắt sau <strong id="ringCountdown" class="tabular">{{ ring_timeout }}</strong> giây.</span>
+    <button type="button" id="btnCancelRing" class="btn btn-danger btn-sm">Hủy cuộc gọi</button>
+  </div>
+</div>
+
+<div id="postCallCard" class="card" style="display:none; margin-bottom:16px;" aria-live="polite">
+  <h3>Phiên luyện tập đã kết thúc</h3>
+  <p id="postCallReason" class="muted"></p>
+  <p class="muted">
+    Thẻ hậu cuộc gọi sẽ đóng sau <strong id="postCallCountdown" class="tabular">{{ post_call_seconds }}</strong> giây.
+  </p>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <a class="btn btn-primary" href="/matching/">Tìm đối tác mới</a>
+    <a class="btn btn-outline" href="{{ url_for('live_call.lobby_page') }}">Quay lại phòng gọi</a>
+  </div>
+</div>
+
+<div class="room-layout">
+  <section class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+      <div>
+        <strong id="callTitle">Phiên #{{ session_info.ma_phien }}</strong>
+        <span class="badge">{{ session_info.loai_phien }}</span>
+        <span id="callStatusBadge" class="badge {% if session_info.trang_thai == 'Đang gọi' %}badge-live{% endif %}">{{ session_info.trang_thai }}</span>
+      </div>
+      <div class="tabular" style="font-weight:700;" aria-label="Thời lượng cuộc gọi">
+        Thời lượng: <span id="callDuration">00:00</span>
+      </div>
+    </div>
+
+    <div class="video-stage">
+      <video id="remoteVideo" autoplay playsinline></video>
+      <video id="localVideo" class="video-pip filter-none" autoplay muted playsinline></video>
+    </div>
+
+    <div class="controls-bar">
+      <div class="controls-group">
+        <button type="button" id="btnToggleMic" class="btn btn-outline btn-sm" aria-pressed="true">Tắt Mic</button>
+        <button type="button" id="btnToggleCam" class="btn btn-outline btn-sm" aria-pressed="true">Tắt Camera</button>
+        <button type="button" id="btnScreenShare" class="btn btn-outline btn-sm" aria-pressed="false">Chia sẻ màn hình</button>
+        <label class="sr-only" for="bgFilterSelect">Hiệu ứng nền và bộ lọc</label>
+        <select id="bgFilterSelect" style="width:auto; min-height:32px; padding:5px 10px; font-size:0.86rem;">
+          <option value="none">Bộ lọc: Mặc định</option>
+          <option value="blur">Làm dịu nền</option>
+          <option value="warm">Tông ấm</option>
+          <option value="cool">Tông lạnh</option>
+          <option value="grayscale">Đen trắng</option>
+        </select>
+      </div>
+      <div class="controls-group">
+        {% if can_next %}
+          <button type="button" id="btnNextPartner" class="btn btn-warning btn-sm">Chuyển đối tác (Next)</button>
+        {% endif %}
+        <button type="button" id="btnEndCall" class="btn btn-danger btn-sm">Kết thúc cuộc gọi</button>
+      </div>
+    </div>
+  </section>
+
+  <aside style="display:grid; gap:16px;">
+    <section class="card">
+      <h3>Đối tác luyện nói</h3>
+      {% if session_info.partner %}
+        <div>
+          <strong>{{ session_info.partner.ten_hien_thi or ('Người học #' ~ session_info.partner.ma_nguoi_dung) }}</strong>
+          <span class="badge badge-level">{{ session_info.partner.ma_trinh_do or 'Chưa đặt' }}</span>
+        </div>
+        <div class="muted" style="margin-top:4px;">
+          {% if session_info.partner.ten_muc_tieu %}{{ session_info.partner.ten_muc_tieu }}{% endif %}
+          {% if session_info.partner.ma_quoc_gia %} · {{ session_info.partner.ma_quoc_gia }}{% endif %}
+        </div>
+        {% if session_info.partner.gioi_thieu %}
+          <p style="margin:8px 0 0; font-size:0.9rem;">{{ session_info.partner.gioi_thieu }}</p>
+        {% endif %}
+      {% else %}
+        <p class="muted">Đang chờ đối tác tham gia phòng.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <h3 style="margin-bottom:0;">Câu hỏi mở đầu</h3>
+        {% if session_info.ten_tieng_viet %}
+          <span class="badge badge-level">{{ session_info.ten_tieng_viet }}</span>
+        {% endif %}
+      </div>
+      {% if icebreakers %}
+        <ol style="padding-left: 18px; margin: 10px 0 0; font-size: 0.92rem;">
+          {% for q in icebreakers %}
+            <li style="margin-bottom: 6px;">{{ q.noi_dung }}</li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="muted" style="margin-bottom:0;">Chủ đề tự do — hãy giới thiệu bản thân bằng tiếng Anh.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h3>Chat tạm trong phiên</h3>
+      <p class="muted" style="margin-top:0; font-size:0.82rem;">Tối đa 50 tin nhắn tạm thời trong cuộc gọi.</p>
+      <div id="tempChatBox" class="temp-chat-box" aria-live="polite">
+        {% for m in temp_messages %}
+          <div><strong>{{ m.sender_name }}:</strong> {{ m.content }}</div>
+        {% endfor %}
+      </div>
+      <form id="tempChatForm" class="temp-chat-form">
+        <label class="sr-only" for="tempChatInput">Nhập tin nhắn tạm trong cuộc gọi</label>
+        <input type="text" id="tempChatInput" maxlength="500" placeholder="Gửi ghi chú, từ vựng..." autocomplete="off">
+        <button type="submit" class="btn btn-primary btn-sm">Gửi</button>
+      </form>
+    </section>
+  </aside>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous" defer></script>
+<script>
+(() => {
+  const maPhien = {{ session_info.ma_phien }};
+  const currentUserId = {{ current_user.ma_nguoi_dung }};
+  const initialStatus = {{ session_info.trang_thai | tojson }};
+  const reconnectTimeout = {{ reconnect_timeout }};
+  const ringTimeout = {{ ring_timeout }};
+  const postCallSeconds = {{ post_call_seconds }};
+
+  const localVideo = document.getElementById("localVideo");
+  const remoteVideo = document.getElementById("remoteVideo");
+  const callDurationEl = document.getElementById("callDuration");
+  const callStatusBadge = document.getElementById("callStatusBadge");
+  const callBanner = document.getElementById("callBanner");
+  const reconnectBanner = document.getElementById("reconnectBanner");
+  const reconnectCountdownEl = document.getElementById("reconnectCountdown");
+  const ringingBanner = document.getElementById("ringingBanner");
+  const ringCountdownEl = document.getElementById("ringCountdown");
+  const postCallCard = document.getElementById("postCallCard");
+  const postCallReason = document.getElementById("postCallReason");
+  const postCallCountdown = document.getElementById("postCallCountdown");
+  const tempChatBox = document.getElementById("tempChatBox");
+  const tempChatForm = document.getElementById("tempChatForm");
+  const tempChatInput = document.getElementById("tempChatInput");
+
+  let socket = null;
+  let peerConnection = null;
+  let localStream = null;
+  let screenStream = null;
+  let micOn = true;
+  let camOn = true;
+  let screenSharing = false;
+  let callSeconds = 0;
+  let durationTimer = null;
+  let reconnectTimer = null;
+  let ringTimer = null;
+  let callEnded = (initialStatus === "Đã kết thúc" || initialStatus === "Không kết nối");
+
+  function showBanner(msg, type = "info") {
+    callBanner.innerHTML = `<div class="alert alert-${type}">${escapeHtml(msg)}</div>`;
+  }
+
+  function formatDuration(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, "0");
+    const s = String(sec % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
+  function startDurationClock() {
+    if (durationTimer || callEnded) return;
+    callStatusBadge.textContent = "Đang gọi";
+    callStatusBadge.classList.add("badge-live");
+    ringingBanner.style.display = "none";
+    if (ringTimer) { clearInterval(ringTimer); ringTimer = null; }
+    durationTimer = setInterval(() => {
+      callSeconds += 1;
+      callDurationEl.textContent = formatDuration(callSeconds);
+    }, 1000);
+  }
+
+  function stopMedia() {
+    if (durationTimer) { clearInterval(durationTimer); durationTimer = null; }
+    if (reconnectTimer) { clearInterval(reconnectTimer); reconnectTimer = null; }
+    if (ringTimer) { clearInterval(ringTimer); ringTimer = null; }
+    if (peerConnection) { peerConnection.close(); peerConnection = null; }
+    if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
+    if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+  }
+
+  function showPostCall(reason, seconds) {
+    callEnded = true;
+    stopMedia();
+    callStatusBadge.textContent = "Đã kết thúc";
+    callStatusBadge.classList.remove("badge-live");
+    reconnectBanner.style.display = "none";
+    ringingBanner.style.display = "none";
+    postCallReason.textContent = `Lý do kết thúc: ${reason} · Thời lượng ghi nhận: ${formatDuration(callSeconds)}.`;
+    postCallCard.style.display = "block";
+    let left = Number(seconds || postCallSeconds);
+    postCallCountdown.textContent = String(left);
+    const cd = setInterval(() => {
+      left -= 1;
+      postCallCountdown.textContent = String(Math.max(0, left));
+      if (left <= 0) {
+        clearInterval(cd);
+      }
+    }, 1000);
+  }
+
+  async function logFeature(feature, detail = "") {
+    try {
+      await fetch(`/call/api/sessions/${maPhien}/feature`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ feature, detail }),
+      });
+    } catch (_) {}
+  }
+
+  function emitMediaState() {
+    if (socket && socket.connected) {
+      socket.emit("call_media_state", {
+        ma_phien: maPhien,
+        mic_on: micOn,
+        cam_on: camOn,
+        bg_filter: document.getElementById("bgFilterSelect").value,
+        screen_sharing: screenSharing,
+      });
+    }
+  }
+
+  async function initLocalMedia() {
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      localVideo.srcObject = localStream;
+    } catch (err) {
+      showBanner("Không truy cập được Camera/Microphone: " + err.message, "warning");
+    }
+  }
+
+  function ensurePeerConnection() {
+    if (peerConnection) return peerConnection;
+    peerConnection = new RTCPeerConnection({
+      iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+    });
+    if (localStream) {
+      localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+    }
+    peerConnection.ontrack = (event) => {
+      if (event.streams && event.streams[0]) {
+        remoteVideo.srcObject = event.streams[0];
+        startDurationClock();
+      }
+    };
+    peerConnection.onicecandidate = (event) => {
+      if (event.candidate && socket && socket.connected) {
+        socket.emit("webrtc_ice_candidate", { ma_phien: maPhien, candidate: event.candidate });
+      }
+    };
+    return peerConnection;
+  }
+
+  async function createAndSendOffer() {
+    const pc = ensurePeerConnection();
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    if (socket && socket.connected) {
+      socket.emit("webrtc_offer", { ma_phien: maPhien, sdp: offer });
+    }
+  }
+
+  function appendTempMessage(msg) {
+    const row = document.createElement("div");
+    row.innerHTML = `<strong>${escapeHtml(msg.sender_name)}:</strong> ${escapeHtml(msg.content)}`;
+    tempChatBox.appendChild(row);
+    tempChatBox.scrollTop = tempChatBox.scrollHeight;
+  }
+
+  document.getElementById("btnToggleMic").addEventListener("click", (e) => {
+    micOn = !micOn;
+    if (localStream) localStream.getAudioTracks().forEach(t => { t.enabled = micOn; });
+    e.currentTarget.textContent = micOn ? "Tắt Mic" : "Bật Mic";
+    e.currentTarget.setAttribute("aria-pressed", String(micOn));
+    emitMediaState();
+    logFeature("mic_toggle", micOn ? "on" : "off");
+  });
+
+  document.getElementById("btnToggleCam").addEventListener("click", (e) => {
+    camOn = !camOn;
+    if (localStream) localStream.getVideoTracks().forEach(t => { t.enabled = camOn; });
+    e.currentTarget.textContent = camOn ? "Tắt Camera" : "Bật Camera";
+    e.currentTarget.setAttribute("aria-pressed", String(camOn));
+    emitMediaState();
+    logFeature("cam_toggle", camOn ? "on" : "off");
+  });
+
+  document.getElementById("bgFilterSelect").addEventListener("change", (e) => {
+    const val = e.currentTarget.value;
+    localVideo.className = `video-pip filter-${val}`;
+    emitMediaState();
+    logFeature("bg_filter", val);
+  });
+
+  document.getElementById("btnScreenShare").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    if (!screenSharing) {
+      try {
+        screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        const screenTrack = screenStream.getVideoTracks()[0];
+        if (peerConnection) {
+          const sender = peerConnection.getSenders().find(s => s.track && s.track.kind === "video");
+          if (sender) await sender.replaceTrack(screenTrack);
+        }
+        localVideo.srcObject = screenStream;
+        screenSharing = true;
+        btn.textContent = "Dừng chia sẻ";
+        btn.setAttribute("aria-pressed", "true");
+        emitMediaState();
+        logFeature("screen_share", "start");
+        screenTrack.onended = () => btn.click();
+      } catch (err) {
+        showBanner("Không thể chia sẻ màn hình: " + err.message, "warning");
+      }
+    } else {
+      if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
+      if (localStream) {
+        const camTrack = localStream.getVideoTracks()[0];
+        if (peerConnection && camTrack) {
+          const sender = peerConnection.getSenders().find(s => s.track && s.track.kind === "video");
+          if (sender) await sender.replaceTrack(camTrack);
+        }
+        localVideo.srcObject = localStream;
+      }
+      screenSharing = false;
+      btn.textContent = "Chia sẻ màn hình";
+      btn.setAttribute("aria-pressed", "false");
+      emitMediaState();
+      logFeature("screen_share", "stop");
+    }
+  });
+
+  const btnNext = document.getElementById("btnNextPartner");
+  if (btnNext) {
+    btnNext.addEventListener("click", async () => {
+      btnNext.disabled = true;
+      try {
+        const res = await fetch(`/call/api/sessions/${maPhien}/next`, { method: "POST" });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showBanner(data.error || "Không thể chuyển đối tác.", "danger");
+          btnNext.disabled = false;
+          return;
+        }
+        showPostCall("Next", data.post_call_seconds);
+      } catch (_) {
+        showBanner("Lỗi kết nối khi chuyển đối tác.", "danger");
+        btnNext.disabled = false;
+      }
+    });
+  }
+
+  document.getElementById("btnEndCall").addEventListener("click", async () => {
+    try {
+      await fetch(`/call/api/sessions/${maPhien}/end`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ly_do_ket_thuc: "Kết thúc chủ động" }),
+      });
+      showPostCall("Kết thúc chủ động", postCallSeconds);
+    } catch (_) {
+      showBanner("Lỗi kết nối khi kết thúc cuộc gọi.", "danger");
+    }
+  });
+
+  const btnCancelRing = document.getElementById("btnCancelRing");
+  if (btnCancelRing) {
+    btnCancelRing.addEventListener("click", async () => {
+      try {
+        await fetch(`/call/api/direct/${maPhien}/cancel`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ timeout: false }),
+        });
+        showPostCall("Hủy cuộc gọi", 0);
+      } catch (_) {}
+    });
+  }
+
+  tempChatForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const content = tempChatInput.value.trim();
+    if (!content) return;
+    tempChatInput.value = "";
+    try {
+      const res = await fetch(`/call/api/sessions/${maPhien}/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        tempChatInput.value = content;
+        showBanner(data.error || "Không gửi được tin nhắn tạm.", "danger");
+      } else if (!socket || !socket.connected) {
+        appendTempMessage(data.message);
+      }
+    } catch (_) {
+      tempChatInput.value = content;
+      showBanner("Lỗi kết nối khi gửi tin nhắn tạm.", "danger");
+    }
+  });
+
+  if (initialStatus === "Đổ chuông") {
+    let left = ringTimeout;
+    ringTimer = setInterval(async () => {
+      left -= 1;
+      ringCountdownEl.textContent = String(Math.max(0, left));
+      if (left <= 0) {
+        clearInterval(ringTimer);
+        ringTimer = null;
+        try {
+          await fetch(`/call/api/direct/${maPhien}/cancel`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ timeout: true }),
+          });
+        } catch (_) {}
+        showPostCall("Hết chuông", 0);
+      }
+    }, 1000);
+  }
+
+  window.addEventListener("load", async () => {
+    if (callEnded) return;
+    await initLocalMedia();
+    if (typeof io === "undefined") return;
+    socket = io();
+    socket.on("connect", () => {
+      socket.emit("join_call_room", { ma_phien: maPhien });
+    });
+    socket.on("call_peer_joined", async (info) => {
+      reconnectBanner.style.display = "none";
+      if (reconnectTimer) { clearInterval(reconnectTimer); reconnectTimer = null; }
+      if (info.both_connected) {
+        startDurationClock();
+        if (info.user_id !== currentUserId) {
+          await createAndSendOffer();
+        }
+      }
+    });
+    socket.on("webrtc_offer", async (payload) => {
+      const pc = ensurePeerConnection();
+      await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      socket.emit("webrtc_answer", { ma_phien: maPhien, sdp: answer });
+    });
+    socket.on("webrtc_answer", async (payload) => {
+      if (peerConnection) {
+        await peerConnection.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+      }
+    });
+    socket.on("webrtc_ice_candidate", async (payload) => {
+      if (peerConnection && payload.candidate) {
+        try { await peerConnection.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch (_) {}
+      }
+    });
+    socket.on("partner_reconnecting", (info) => {
+      if (callEnded) return;
+      let left = Number(info.timeout_seconds || reconnectTimeout);
+      reconnectCountdownEl.textContent = String(left);
+      reconnectBanner.style.display = "block";
+      if (reconnectTimer) clearInterval(reconnectTimer);
+      reconnectTimer = setInterval(async () => {
+        left -= 1;
+        reconnectCountdownEl.textContent = String(Math.max(0, left));
+        if (left <= 0) {
+          clearInterval(reconnectTimer);
+          reconnectTimer = null;
+          try {
+            await fetch(`/call/api/sessions/${maPhien}/end`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ly_do_ket_thuc: "Mất kết nối" }),
+            });
+          } catch (_) {}
+          showPostCall("Mất kết nối", postCallSeconds);
+        }
+      }, 1000);
+    });
+    socket.on("call_chat_message", (msg) => appendTempMessage(msg));
+    socket.on("call_ended", (info) => {
+      if (!callEnded) {
+        showPostCall(info.ly_do_ket_thuc || "Đã kết thúc", info.post_call_seconds);
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}

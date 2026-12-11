@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thống kê hoạt động hệ thống — LEATAL</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-tint: #eff6ff;
+      --danger: #dc2626;
+      --danger-tint: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #991b1b;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --radius: 10px;
+      --radius-sm: 8px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --surface: #111827;
+        --surface-subtle: #1e293b;
+        --primary: #3b82f6;
+        --primary-hover: #60a5fa;
+        --primary-tint: rgba(59, 130, 246, 0.16);
+        --danger: #ef4444;
+        --danger-tint: rgba(239, 68, 68, 0.14);
+        --danger-border: rgba(239, 68, 68, 0.35);
+        --danger-text: #fca5a5;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #263244;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { font-weight: 800; font-size: 1.15rem; color: var(--primary); }
+    .nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav a {
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-weight: 500;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .nav a.active,
+    .nav a:hover {
+      background: var(--primary-tint);
+      color: var(--primary);
+    }
+
+    .container { max-width: 1240px; margin: 20px auto; padding: 0 16px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: end;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 20px;
+    }
+    .filter-field { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+    .filter-field label { font-size: 0.84rem; font-weight: 600; color: var(--muted); }
+    input[type="date"], input[type="number"] {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font: inherit;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: var(--surface);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 8px 16px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .kpi-label { font-size: 0.84rem; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 1.65rem; font-weight: 700; margin-top: 4px; }
+    .kpi-sub { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+
+    .section-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 900px) {
+      .section-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .card h2 { font-size: 1.05rem; margin: 0 0 12px; }
+
+    .bar-list { display: grid; gap: 10px; }
+    .bar-row-head { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 4px; gap: 8px; }
+    .bar-track { height: 8px; background: var(--surface-subtle); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--primary); border-radius: 999px; }
+
+    .alert-danger {
+      background: var(--danger-tint);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 16px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">LEATAL</div>
+    <nav class="nav" aria-label="Điều hướng chính">
+      <a href="/matching/">Ghép cặp</a>
+      <a href="/call/">Phòng gọi</a>
+      <a href="{{ url_for('analytics.dashboard_page') }}" class="active" aria-current="page">Thống kê</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <h1 style="margin: 0 0 6px; font-size: 1.45rem;">Thống kê hoạt động hệ thống</h1>
+    <p class="muted" style="margin: 0 0 16px;">Số liệu tổng hợp trực tiếp từ PostgreSQL (không hiển thị thông tin cá nhân hay nội dung riêng tư).</p>
+
+    <form id="filterForm" class="filter-bar">
+      <div class="filter-field">
+        <label for="startDate">Từ ngày</label>
+        <input type="date" id="startDate" name="start">
+      </div>
+      <div class="filter-field">
+        <label for="endDate">Đến ngày</label>
+        <input type="date" id="endDate" name="end">
+      </div>
+      <div class="filter-field" style="max-width: 170px;">
+        <label for="dormantDays">Ngưỡng bỏ lâu ngày</label>
+        <input type="number" id="dormantDays" name="dormant_days" min="7" max="365" value="30">
+      </div>
+      <button type="submit" id="btnRefresh" class="btn btn-primary">Cập nhật số liệu</button>
+    </form>
+
+    <div id="errorBox" role="alert" aria-live="assertive"></div>
+
+    <section class="kpi-grid" aria-label="Chỉ số tổng quan">
+      <div class="kpi-card">
+        <div class="kpi-label">Tổng người dùng</div>
+        <div id="kpiTotalUsers" class="kpi-value tabular">—</div>
+        <div id="kpiNewUsers" class="kpi-sub tabular">Đang tải...</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Phiên luyện tập hợp lệ (≥ 10s)</div>
+        <div id="kpiValidSessions" class="kpi-value tabular">—</div>
+        <div id="kpiAvgDuration" class="kpi-sub tabular">Đang tải...</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Tỷ lệ ngừng hoạt động (Churn)</div>
+        <div id="kpiChurnRate" class="kpi-value tabular">—</div>
+        <div id="kpiDormant" class="kpi-sub tabular">Đang tải...</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Yêu cầu xóa tài khoản</div>
+        <div id="kpiDeleteReq" class="kpi-value tabular">—</div>
+        <div id="kpiRecoveryRate" class="kpi-sub tabular">Đang tải...</div>
+      </div>
+    </section>
+
+    <div class="section-grid">
+      <section class="card">
+        <h2>Cơ cấu trình độ người học</h2>
+        <div id="chartLevel" class="bar-list"></div>
+      </section>
+      <section class="card">
+        <h2>Hiệu suất ghép cặp theo chủ đề</h2>
+        <div id="chartTopic" class="bar-list"></div>
+      </section>
+      <section class="card">
+        <h2>Hành vi kết thúc cuộc gọi</h2>
+        <div id="chartEndReasons" class="bar-list"></div>
+      </section>
+      <section class="card">
+        <h2>Mức độ sử dụng tính năng trong cuộc gọi</h2>
+        <div id="chartFeatures" class="bar-list"></div>
+      </section>
+      <section class="card">
+        <h2>Cơ cấu giới tính &amp; nhóm tuổi</h2>
+        <div id="chartDemographics" class="bar-list"></div>
+      </section>
+      <section class="card">
+        <h2>Phễu xóa &amp; khôi phục tài khoản (90 ngày)</h2>
+        <div id="chartDeletion" class="bar-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+  (() => {
+    const filterForm = document.getElementById("filterForm");
+    const errorBox = document.getElementById("errorBox");
+    const btnRefresh = document.getElementById("btnRefresh");
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function renderBarList(elId, rows, emptyText = "Chưa có dữ liệu trong khoảng thời gian này.") {
+      const container = document.getElementById(elId);
+      if (!rows || !rows.length) {
+        container.innerHTML = `<p class="muted" style="margin:0;">${esc(emptyText)}</p>`;
+        return;
+      }
+      const maxVal = Math.max(1, ...rows.map(r => Number(r.value || 0)));
+      container.innerHTML = rows.map(r => {
+        const pct = Math.round((Number(r.value || 0) / maxVal) * 100);
+        return `
+          <div>
+            <div class="bar-row-head">
+              <span>${esc(r.label)}</span>
+              <strong class="tabular">${esc(r.display)}</strong>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function loadOverview() {
+      btnRefresh.disabled = true;
+      errorBox.innerHTML = "";
+      const params = new URLSearchParams();
+      const s = document.getElementById("startDate").value;
+      const e = document.getElementById("endDate").value;
+      const d = document.getElementById("dormantDays").value || "30";
+      if (s) params.set("start", s);
+      if (e) params.set("end", e);
+      params.set("dormant_days", d);
+
+      try {
+        const res = await fetch(`/analytics/api/overview?${params.toString()}`);
+        const payload = await res.json();
+        if (!res.ok || !payload.ok) {
+          errorBox.innerHTML = `<div class="alert-danger">${esc(payload.error || "Không thể tải dữ liệu thống kê.")}</div>`;
+          return;
+        }
+        const data = payload.data;
+        const g = data.growth.summary;
+        const m = data.matching.summary;
+        const c = data.churn;
+        const del = data.deletion;
+
+        document.getElementById("kpiTotalUsers").textContent = g.total_users;
+        document.getElementById("kpiNewUsers").textContent =
+          `Mới trong kỳ: ${g.new_users_in_period} · Hoạt động: ${g.active_users}`;
+
+        document.getElementById("kpiValidSessions").textContent = m.valid_sessions;
+        document.getElementById("kpiAvgDuration").textContent =
+          `TB: ${m.avg_valid_duration_seconds}s · Tỷ lệ kết nối: ${m.connection_rate_pct}%`;
+
+        document.getElementById("kpiChurnRate").textContent = `${c.churn_rate_pct}%`;
+        document.getElementById("kpiDormant").textContent =
+          `Bỏ lâu (≥ ${c.dormant_days} ngày): ${c.dormant_users} tài khoản`;
+
+        document.getElementById("kpiDeleteReq").textContent = del.total_requests;
+        document.getElementById("kpiRecoveryRate").textContent =
+          `Khôi phục: ${del.recovery_rate_pct}% · Đã ẩn danh: ${del.permanently_deleted}`;
+
+        renderBarList("chartLevel", data.growth.by_level.map(r => ({
+          label: r.label, value: r.count, display: `${r.count}`,
+        })));
+        renderBarList("chartTopic", data.matching.by_topic.map(r => ({
+          label: r.label, value: r.total, display: `${r.valid_count}/${r.total} hợp lệ`,
+        })));
+        renderBarList("chartEndReasons", data.behavior.end_reasons.map(r => ({
+          label: r.label, value: r.count, display: `${r.count} (${r.rate_pct}%)`,
+        })));
+        renderBarList("chartFeatures", data.behavior.feature_usage.map(r => ({
+          label: r.feature, value: r.usage_count, display: `${r.usage_count} lượt (${r.unique_users} người)`,
+        })));
+
+        const demoRows = [
+          ...data.growth.by_gender.map(r => ({ label: `Giới tính: ${r.label}`, value: r.count, display: `${r.count}` })),
+          ...data.growth.by_age_group.map(r => ({ label: `Tuổi: ${r.label}`, value: r.count, display: `${r.count}` })),
+        ];
+        renderBarList("chartDemographics", demoRows);
+
+        const delRows = [
+          { label: "Đang chờ xóa (90 ngày)", value: del.currently_pending_delete, display: `${del.currently_pending_delete}` },
+          { label: "Đã khôi phục trong kỳ", value: del.recovered_within_90d, display: `${del.recovered_within_90d}` },
+          { label: "Đã xóa hoàn tất (Ẩn danh)", value: del.permanently_deleted, display: `${del.permanently_deleted}` },
+          ...del.by_reason.map(r => ({ label: `Lý do: ${r.reason}`, value: r.count, display: `${r.count}` })),
+        ];
+        renderBarList("chartDeletion", delRows);
+      } catch (_) {
+        errorBox.innerHTML = `<div class="alert-danger">Lỗi kết nối khi tải dữ liệu thống kê. Vui lòng thử lại.</div>`;
+      } finally {
+        btnRefresh.disabled = false;
+      }
+    }
+
+    filterForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      loadOverview();
+    });
+
+    loadOverview();
+  })();
+  </script>
+</body>
+</html>
