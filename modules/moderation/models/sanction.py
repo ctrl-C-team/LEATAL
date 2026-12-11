@@ -615,3 +615,162 @@ class ModerationSanctionModel:
             raise
         finally:
             conn.close()
+
+    @staticmethod
+    def get_expired_pending_sanctions(limit: int = 100) -> dict:
+        """[MOD-06][KD-04-02] Tra cuu danh sach che tai co thoi han (Tam khoa, Han che ghep) da het han nhung chua mo khoa."""
+        conn = get_db_connection()
+        try:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(
+                    """
+                    SELECT COUNT(*) AS total_count
+                    FROM nhat_ky_kiem_duyet nk
+                    WHERE nk.bien_phap IN ('Tạm khóa', 'Hạn chế ghép')
+                      AND nk.ngay_het_han IS NOT NULL
+                      AND nk.ngay_het_han <= CURRENT_TIMESTAMP
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM nhat_ky_kiem_duyet lift
+                          WHERE lift.ma_nhat_ky_lien_quan = nk.ma_nhat_ky
+                            AND lift.bien_phap IN ('Mở khóa', 'Gỡ hạn chế', 'Gỡ chế tài')
+                      );
+                    """
+                )
+                total_count = int(cur.fetchone()["total_count"] or 0)
+
+                cur.execute(
+                    """
+                    SELECT
+                        nk.ma_nhat_ky,
+                        nk.ma_bao_cao,
+                        nk.ma_tai_khoan_bi_xu_ly,
+                        u.ten_hien_thi AS ten_nguoi_dung,
+                        u.email AS email_nguoi_dung,
+                        u.trang_thai_tai_khoan,
+                        nk.bien_phap,
+                        nk.ly_do,
+                        nk.ngay_xu_ly,
+                        nk.ngay_het_han,
+                        ROUND(
+                            EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - nk.ngay_het_han)) / 3600.0,
+                            2
+                        ) AS so_gio_qua_han
+                    FROM nhat_ky_kiem_duyet nk
+                    JOIN nguoi_dung u
+                      ON u.ma_nguoi_dung = nk.ma_tai_khoan_bi_xu_ly
+                    WHERE nk.bien_phap IN ('Tạm khóa', 'Hạn chế ghép')
+                      AND nk.ngay_het_han IS NOT NULL
+                      AND nk.ngay_het_han <= CURRENT_TIMESTAMP
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM nhat_ky_kiem_duyet lift
+                          WHERE lift.ma_nhat_ky_lien_quan = nk.ma_nhat_ky
+                            AND lift.bien_phap IN ('Mở khóa', 'Gỡ hạn chế', 'Gỡ chế tài')
+                      )
+                    ORDER BY nk.ngay_het_han ASC, nk.ma_nhat_ky ASC
+                    LIMIT %s;
+                    """,
+                    (limit,),
+                )
+                items = []
+                for row in cur.fetchall():
+                    item = dict(row)
+                    if item["so_gio_qua_han"] is not None:
+                        item["so_gio_qua_han"] = float(item["so_gio_qua_han"])
+                    items.append(item)
+
+                return {
+                    "items": items,
+                    "total_pending": total_count,
+                    "limit": limit,
+                }
+        finally:
+            conn.close()
+
+    @staticmethod
+    def auto_unlock_expired_sanctions(limit: int = 100) -> dict:
+        """[MOD-06][KD-04-02] Tu dong mo khoa / go han che cac ban ghi Tam khoa va Han che ghep da het han."""
+        conn = get_db_connection()
+        try:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(
+                    """
+                    SELECT
+                        nk.ma_nhat_ky,
+                        nk.ma_bao_cao,
+                        nk.ma_tai_khoan_bi_xu_ly,
+                        nk.bien_phap,
+                        nk.ngay_het_han
+                    FROM nhat_ky_kiem_duyet nk
+                    WHERE nk.bien_phap IN ('Tạm khóa', 'Hạn chế ghép')
+                      AND nk.ngay_het_han IS NOT NULL
+                      AND nk.ngay_het_han <= CURRENT_TIMESTAMP
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM nhat_ky_kiem_duyet lift
+                          WHERE lift.ma_nhat_ky_lien_quan = nk.ma_nhat_ky
+                            AND lift.bien_phap IN ('Mở khóa', 'Gỡ hạn chế', 'Gỡ chế tài')
+                      )
+                    ORDER BY nk.ngay_het_han ASC, nk.ma_nhat_ky ASC
+                    LIMIT %s
+                    FOR UPDATE SKIP LOCKED;
+                    """,
+                    (limit,),
+                )
+                expired_rows = cur.fetchall()
+
+                released_logs = []
+                for row in expired_rows:
+                    original_measure = row["bien_phap"]
+                    lift_measure = ModerationSanctionModel._map_lift_measure(original_measure)
+                    auto_reason = (
+                        f"Hệ thống tự động {lift_measure.lower()} do chế tài '{original_measure}' "
+                        f"(nhật ký #{row['ma_nhat_ky']}) đã hết thời hạn."
+                    )
+
+                    cur.execute(
+                        """
+                        INSERT INTO nhat_ky_kiem_duyet (
+                            ma_bao_cao,
+                            ma_tai_khoan_bi_xu_ly,
+                            ma_nguoi_xu_ly,
+                            bien_phap,
+                            ngay_het_han,
+                            ly_do,
+                            ma_nhat_ky_lien_quan
+                        )
+                        VALUES (%s, %s, NULL, %s, NULL, %s, %s)
+                        RETURNING
+                            ma_nhat_ky,
+                            ma_bao_cao,
+                            ma_tai_khoan_bi_xu_ly,
+                            ma_nguoi_xu_ly,
+                            bien_phap,
+                            ngay_het_han,
+                            ly_do,
+                            ma_nhat_ky_lien_quan,
+                            ngay_xu_ly;
+                        """,
+                        (
+                            row["ma_bao_cao"],
+                            row["ma_tai_khoan_bi_xu_ly"],
+                            lift_measure,
+                            auto_reason,
+                            row["ma_nhat_ky"],
+                        ),
+                    )
+                    log_row = dict(cur.fetchone())
+                    log_row["original_measure"] = original_measure
+                    released_logs.append(log_row)
+
+            conn.commit()
+            return {
+                "total_released": len(released_logs),
+                "released_logs": released_logs,
+            }
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()

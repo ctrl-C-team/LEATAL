@@ -216,7 +216,7 @@ class ModerationSanctionController:
 
     @staticmethod
     def lift_sanction(log_id: int):
-        """[MOD-06][KD-04-02] lift_sanction."""
+        """[MOD-06][KD-04-02] Chu dong mo khoa, go han che hoac go che tai cho 1 ban ghi che tai."""
         admin, error_response = require_moderator()
         if error_response:
             return error_response
@@ -253,3 +253,53 @@ class ModerationSanctionController:
         )
 
         return jsonify({"message": "Da go che tai thanh cong.", **result}), 200
+
+    @staticmethod
+    def get_expired_pending_sanctions():
+        """[MOD-06][KD-04-02] Tra cuu danh sach che tai co thoi han da het han cho tu dong mo khoa."""
+        _, error_response = require_moderator()
+        if error_response:
+            return error_response
+
+        try:
+            limit = min(max(int(request.args.get("limit", 100)), 1), 200)
+        except ValueError:
+            return jsonify({"error": "limit khong hop le."}), 400
+
+        result = ModerationSanctionModel.get_expired_pending_sanctions(limit=limit)
+        return jsonify(result), 200
+
+    @staticmethod
+    def auto_unlock_expired_sanctions():
+        """[MOD-06][KD-04-02] Quet va tu dong mo khoa / go han che cac che tai da het thoi han."""
+        _, error_response = require_moderator()
+        if error_response:
+            return error_response
+
+        raw_data = request.get_json(silent=True)
+        data = raw_data if isinstance(raw_data, dict) else {}
+        raw_limit = data.get("limit", request.args.get("limit", 100))
+
+        try:
+            limit = min(max(int(raw_limit), 1), 500)
+        except (TypeError, ValueError):
+            return jsonify({"error": "limit khong hop le."}), 400
+
+        result = ModerationSanctionModel.auto_unlock_expired_sanctions(limit=limit)
+
+        for log_info in result["released_logs"]:
+            notify_user_safe(
+                user_id=log_info["ma_tai_khoan_bi_xu_ly"],
+                group_code="SECURITY",
+                content=(
+                    f"Che tai '{log_info['original_measure']}' tren tai khoan cua ban "
+                    f"da het han va duoc tu dong cap nhat trang thai '{log_info['bien_phap']}'."
+                ),
+            )
+
+        return jsonify(
+            {
+                "message": f"Da tu dong xu ly {result['total_released']} che tai het han.",
+                **result,
+            }
+        ), 200
