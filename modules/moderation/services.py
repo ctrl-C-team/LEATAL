@@ -12,7 +12,7 @@ def get_authorized_admin(
     module_code: str = MODERATION_MODULE_CODE,
 ) -> tuple[dict | None, str | None, int]:
     """
-    Kiem tra quan tri vien ton tai, dang o trang thai 'Hoạt động',
+    [MOD-06][KD-01-01..KD-07-01] Kiem tra quan tri vien ton tai, dang o trang thai 'Hoạt động',
     va la Super Admin hoac dang duoc phan cong vao phan he module_code (chua bi thu hoi).
     Tra ve (admin_dict, error_message, http_status).
     """
@@ -69,7 +69,7 @@ def require_moderator(
     module_code: str = MODERATION_MODULE_CODE,
 ) -> tuple[dict | None, tuple | None]:
     """
-    Helper dung trong Controller: lay admin hien tai va xac thuc quyen MOD-06.
+    [MOD-06][KD-01-01..KD-07-01] Helper dung trong Controller: lay admin hien tai va xac thuc quyen MOD-06.
     Tra ve (admin_dict, None) neu hop le; nguoc lai tra ve (None, (response, status_code)).
     """
     admin_id = get_current_admin_id()
@@ -87,7 +87,7 @@ def require_moderator(
 
 
 def notify_user_safe(user_id: int, group_code: str, content: str) -> None:
-    """Gui thong bao cho nguoi dung, bo qua loi phu de khong gian doan nghiep vu kiem duyet."""
+    """[MOD-06][KD-01-01..KD-07-01] Gui thong bao cho nguoi dung, bo qua loi phu de khong gian doan nghiep vu kiem duyet."""
     try:
         push_notification(
             user_id=user_id,

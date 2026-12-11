@@ -4,7 +4,7 @@ from core.database import get_db_connection
 
 
 class ModerationReportModel:
-    """Xu ly CSDL cho MOD-06: Hang doi bao cao vi pham, nhan xu ly va ra quyet dinh che tai."""
+    """[MOD-06][KD-02-01][KD-03-01][KD-04-01] Xu ly CSDL: Hang doi bao cao vi pham, nhan xu ly va ra quyet dinh che tai."""
 
     VALID_STATUSES = (
         "Tiếp nhận",
@@ -75,7 +75,7 @@ class ModerationReportModel:
         limit: int = 50,
         offset: int = 0,
     ) -> list[dict]:
-        """Lay hang doi bao cao vi pham, uu tien muc do Khan cap -> Nang -> Nhe va cu -> moi."""
+        """[MOD-06][KD-02-01] Lay hang doi bao cao vi pham, uu tien muc do Khan cap -> Nang -> Nhe va cu -> moi."""
         if status is not None and status not in ModerationReportModel.VALID_STATUSES:
             raise ValueError(f"Trang thai bao cao khong hop le: {status}")
         if severity is not None and severity not in ModerationReportModel.VALID_SEVERITIES:
@@ -153,7 +153,7 @@ class ModerationReportModel:
 
     @staticmethod
     def get_report_detail(report_id: int) -> dict | None:
-        """Xem chi tiet 1 bao cao kem bang chung, ket qua xu ly va lich su che tai cua nguoi bi bao cao."""
+        """[MOD-06][KD-03-01] Xem chi tiet 1 bao cao kem bang chung, ket qua xu ly va lich su che tai cua nguoi bi bao cao."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -247,7 +247,7 @@ class ModerationReportModel:
 
     @staticmethod
     def claim_report(report_id: int, admin_id: int) -> dict:
-        """Kiem duyet vien nhan xu ly bao cao ('Tiếp nhận' -> 'Đang xem xét')."""
+        """[MOD-06][KD-02-01] Kiem duyet vien nhan xu ly bao cao ('Tiếp nhận' -> 'Đang xem xét')."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -310,7 +310,7 @@ class ModerationReportModel:
         expires_at: str | datetime | None = None,
     ) -> dict:
         """
-        Ra quyet dinh xu ly bao cao vi pham:
+        [MOD-06][KD-04-01] Ra quyet dinh xu ly bao cao vi pham:
         - Ghi ban ghi vao nhat_ky_kiem_duyet.
         - Cap nhat trang_thai bao_cao_vi_pham ('Bác bỏ' neu Bac bao cao, nguoc lai 'Đã xử lý').
         - Chi Super Admin moi duoc ap dung truc tiep 'Khóa vĩnh viễn'.

@@ -4,10 +4,11 @@ from modules.moderation.services import notify_user_safe, require_moderator
 
 
 class ModerationReportController:
-    """Xu ly nghiep vu cho MOD-06: Hang doi bao cao vi pham, nhan xu ly va ra quyet dinh."""
+    """[MOD-06][KD-02-01][KD-03-01][KD-04-01] Xu ly nghiep vu: Hang doi bao cao vi pham, nhan xu ly va ra quyet dinh."""
 
     @staticmethod
     def get_report_queue():
+        """[MOD-06][KD-02-01] get_report_queue."""
         admin, error_response = require_moderator()
         if error_response:
             return error_response
@@ -74,6 +75,7 @@ class ModerationReportController:
 
     @staticmethod
     def get_report_detail(report_id: int):
+        """[MOD-06][KD-03-01] get_report_detail."""
         _, error_response = require_moderator()
         if error_response:
             return error_response
@@ -86,6 +88,7 @@ class ModerationReportController:
 
     @staticmethod
     def claim_report(report_id: int):
+        """[MOD-06][KD-02-01] claim_report."""
         admin, error_response = require_moderator()
         if error_response:
             return error_response
@@ -106,6 +109,7 @@ class ModerationReportController:
 
     @staticmethod
     def resolve_report(report_id: int):
+        """[MOD-06][KD-04-01] resolve_report."""
         admin, error_response = require_moderator()
         if error_response:
             return error_response

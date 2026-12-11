@@ -4,7 +4,7 @@ from modules.moderation.services import notify_user_safe, require_moderator
 
 
 class ModerationSanctionController:
-    """Xu ly nghiep vu cho MOD-06: Quan ly che tai, nhat ky kiem duyet va duyet khoa vinh vien."""
+    """[MOD-06][KD-04-01][KD-04-02][KD-06-01] Xu ly nghiep vu: Quan ly che tai, nhat ky kiem duyet va duyet khoa vinh vien."""
 
     @staticmethod
     def _parse_bool_query(value: str | None) -> bool:
@@ -24,6 +24,7 @@ class ModerationSanctionController:
 
     @staticmethod
     def get_sanction_logs():
+        """[MOD-06][KD-06-01] get_sanction_logs."""
         _, error_response = require_moderator()
         if error_response:
             return error_response
@@ -78,6 +79,7 @@ class ModerationSanctionController:
 
     @staticmethod
     def get_sanction_detail(log_id: int):
+        """[MOD-06][KD-06-01] get_sanction_detail."""
         _, error_response = require_moderator()
         if error_response:
             return error_response
@@ -90,6 +92,7 @@ class ModerationSanctionController:
 
     @staticmethod
     def create_manual_sanction():
+        """[MOD-06][KD-04-01] create_manual_sanction."""
         admin, error_response = require_moderator()
         if error_response:
             return error_response
@@ -149,6 +152,7 @@ class ModerationSanctionController:
 
     @staticmethod
     def review_permanent_ban_proposal(proposal_log_id: int):
+        """[MOD-06][KD-04-01] review_permanent_ban_proposal."""
         admin, error_response = require_moderator()
         if error_response:
             return error_response
@@ -212,6 +216,7 @@ class ModerationSanctionController:
 
     @staticmethod
     def lift_sanction(log_id: int):
+        """[MOD-06][KD-04-02] lift_sanction."""
         admin, error_response = require_moderator()
         if error_response:
             return error_response

@@ -4,7 +4,7 @@ from core.database import get_db_connection
 
 
 class ModerationAppealModel:
-    """Xu ly CSDL cho MOD-06: Hang doi khieu nai che tai, xem chi tiet va ra quyet dinh."""
+    """[MOD-06][KD-05-01] Xu ly CSDL: Hang doi khieu nai che tai, xem chi tiet va ra quyet dinh."""
 
     VALID_STATUSES = (
         "Chờ xử lý",
@@ -79,7 +79,7 @@ class ModerationAppealModel:
         limit: int = 50,
         offset: int = 0,
     ) -> list[dict]:
-        """Lay hang doi khieu nai che tai, uu tien don Cho xu ly va che tai nang truoc."""
+        """[MOD-06][KD-05-01] Lay hang doi khieu nai che tai, uu tien don Cho xu ly va che tai nang truoc."""
         if status is not None and status not in ModerationAppealModel.VALID_STATUSES:
             raise ValueError(f"Trang thai khieu nai khong hop le: {status}")
         if decision is not None and decision not in ModerationAppealModel.VALID_DECISIONS:
@@ -163,7 +163,7 @@ class ModerationAppealModel:
 
     @staticmethod
     def get_appeal_detail(appeal_id: int) -> dict | None:
-        """Xem chi tiet 1 don khieu nai kem tep dinh kem, che tai goc va lich su trao doi phieu."""
+        """[MOD-06][KD-05-01] Xem chi tiet 1 don khieu nai kem tep dinh kem, che tai goc va lich su trao doi phieu."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -294,7 +294,7 @@ class ModerationAppealModel:
         expires_at: str | datetime | None = None,
     ) -> dict:
         """
-        Ra quyet dinh giai quyet khieu nai:
+        [MOD-06][KD-05-01] Ra quyet dinh giai quyet khieu nai:
         - 'Giữ nguyên': giu che tai goc, khong tao ban ghi moi trong nhat_ky_kiem_duyet.
         - 'Giảm nhẹ': tao ban ghi moi trong nhat_ky_kiem_duyet voi bien_phap nhe hon (hoac rut ngan ngay_het_han)
           noi ma_nhat_ky_lien_quan toi che tai goc.

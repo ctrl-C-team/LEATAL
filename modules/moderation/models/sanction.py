@@ -4,7 +4,7 @@ from core.database import get_db_connection
 
 
 class ModerationSanctionModel:
-    """Xu ly CSDL cho MOD-06: Quan ly che tai, nhat ky kiem duyet va duyet khoa vinh vien."""
+    """[MOD-06][KD-04-01][KD-04-02][KD-06-01] Xu ly CSDL: Quan ly che tai, nhat ky kiem duyet va duyet khoa vinh vien."""
 
     VALID_MEASURES = (
         "Nhắc nhở",
@@ -105,7 +105,7 @@ class ModerationSanctionModel:
         limit: int = 50,
         offset: int = 0,
     ) -> list[dict]:
-        """Tra cuu nhat ky kiem duyet, loc che tai dang hieu luc hoac de xuat khoa vinh vien cho duyet."""
+        """[MOD-06][KD-06-01] Tra cuu nhat ky kiem duyet, loc che tai dang hieu luc hoac de xuat khoa vinh vien cho duyet."""
         if measure is not None and measure not in ModerationSanctionModel.VALID_MEASURES:
             raise ValueError(f"Bien phap kiem duyet khong hop le: {measure}")
 
@@ -193,7 +193,7 @@ class ModerationSanctionModel:
 
     @staticmethod
     def get_sanction_detail(log_id: int) -> dict | None:
-        """Xem chi tiet 1 ban ghi che tai kem ban ghi cha va cac ban ghi xu ly lien quan."""
+        """[MOD-06][KD-06-01] Xem chi tiet 1 ban ghi che tai kem ban ghi cha va cac ban ghi xu ly lien quan."""
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -286,7 +286,7 @@ class ModerationSanctionModel:
         reason: str,
         expires_at: str | datetime | None = None,
     ) -> dict:
-        """Ap dung che tai chu dong cho tai khoan (khong can qua bao cao vi pham)."""
+        """[MOD-06][KD-04-01] Ap dung che tai chu dong cho tai khoan (khong can qua bao cao vi pham)."""
         if measure not in ModerationSanctionModel.MANUAL_MEASURES:
             raise ValueError(f"Bien phap che tai khong hop le: {measure}")
 
@@ -382,7 +382,7 @@ class ModerationSanctionModel:
         expires_at: str | datetime | None = None,
     ) -> dict:
         """
-        Super Admin phe duyet hoac tu choi 'Đề xuất khóa vĩnh viễn':
+        [MOD-06][KD-04-01] Super Admin phe duyet hoac tu choi 'Đề xuất khóa vĩnh viễn':
         - approve=True: ghi 'Khóa vĩnh viễn' noi ma_nhat_ky_lien_quan va thu hoi toan bo phien dang nhap.
         - approve=False: ghi bien phap thay the (mac dinh 'Gỡ chế tài', hoac ha xuong muc nhe hon).
         """
@@ -519,7 +519,7 @@ class ModerationSanctionModel:
         is_super_admin: bool,
         reason: str,
     ) -> dict:
-        """Chu dong mo khoa / go han che / go che tai cho 1 ban ghi che tai."""
+        """[MOD-06][KD-04-02] Chu dong mo khoa / go han che / go che tai cho 1 ban ghi che tai."""
         clean_reason = (reason or "").strip()
         if not clean_reason or len(clean_reason) > 500:
             raise ValueError("Ly do go che tai khong hop le (bat buoc, toi da 500 ky tu).")

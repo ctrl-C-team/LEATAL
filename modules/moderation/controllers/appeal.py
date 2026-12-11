@@ -4,10 +4,11 @@ from modules.moderation.services import notify_user_safe, require_moderator
 
 
 class ModerationAppealController:
-    """Xu ly nghiep vu cho MOD-06: Hang doi khieu nai che tai, xem chi tiet va ra quyet dinh."""
+    """[MOD-06][KD-05-01] Xu ly nghiep vu: Hang doi khieu nai che tai, xem chi tiet va ra quyet dinh."""
 
     @staticmethod
     def get_appeal_queue():
+        """[MOD-06][KD-05-01] get_appeal_queue."""
         _, error_response = require_moderator()
         if error_response:
             return error_response
@@ -46,6 +47,7 @@ class ModerationAppealController:
 
     @staticmethod
     def get_appeal_detail(appeal_id: int):
+        """[MOD-06][KD-05-01] get_appeal_detail."""
         _, error_response = require_moderator()
         if error_response:
             return error_response
@@ -58,6 +60,7 @@ class ModerationAppealController:
 
     @staticmethod
     def resolve_appeal(appeal_id: int):
+        """[MOD-06][KD-05-01] resolve_appeal."""
         admin, error_response = require_moderator()
         if error_response:
             return error_response
