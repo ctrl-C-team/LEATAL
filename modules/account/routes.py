@@ -1159,3 +1159,300 @@ def history():
     finally:
         cur.close()
         conn.close()
+# ============================================================================
+# 6. ĐĂNG NHẬP / LIÊN KẾT / GỠ GOOGLE OAUTH2 (TK-01-03 & TK-03-05)
+# ============================================================================
+@account_bp.route('/google/login')
+def google_login():
+    import os
+    from urllib.parse import urlencode
+
+    client_id = os.getenv('GOOGLE_CLIENT_ID', '').strip()
+    client_secret = os.getenv('GOOGLE_CLIENT_SECRET', '').strip()
+
+    # Nếu chưa cấu hình Google Cloud thật -> Chuyển sang chế độ mô phỏng để test
+    if not client_id or not client_secret:
+        return render_template('account/google_complete.html', mode='mock_login')
+
+    redirect_uri = url_for('account.google_callback', _external=True)
+    params = urlencode({
+        'client_id': client_id,
+        'redirect_uri': redirect_uri,
+        'response_type': 'code',
+        'scope': 'openid email profile',
+        'access_type': 'online',
+        'prompt': 'select_account'
+    })
+    return redirect(f"https://accounts.google.com/o/oauth2/v2/auth?{params}")
+
+
+@account_bp.route('/google/callback', methods=['GET', 'POST'])
+def google_callback():
+    import os, json
+    from urllib.parse import urlencode
+    from urllib.request import Request, urlopen
+
+    # Xử lý kết quả từ chế độ mô phỏng (POST) hoặc Google thật (GET)
+    if request.method == 'POST':
+        google_sub = request.form.get('google_sub', '').strip()
+        google_email = request.form.get('google_email', '').strip().lower()
+        google_name = request.form.get('google_name', '').strip()
+    else:
+        code = request.args.get('code')
+        if not code:
+            flash('Đăng nhập Google bị hủy hoặc không hợp lệ.', 'warning')
+            return redirect(url_for('account.login'))
+
+        client_id = os.getenv('GOOGLE_CLIENT_ID', '').strip()
+        client_secret = os.getenv('GOOGLE_CLIENT_SECRET', '').strip()
+        redirect_uri = url_for('account.google_callback', _external=True)
+
+        try:
+            # Đổi code lấy access_token
+            token_req = Request(
+                'https://oauth2.googleapis.com/token',
+                data=urlencode({
+                    'code': code,
+                    'client_id': client_id,
+                    'client_secret': client_secret,
+                    'redirect_uri': redirect_uri,
+                    'grant_type': 'authorization_code'
+                }).encode('utf-8'),
+                headers={'Content-Type': 'application/x-www-form-urlencoded'}
+            )
+            with urlopen(token_req, timeout=10) as resp:
+                access_token = json.loads(resp.read().decode('utf-8')).get('access_token')
+
+            # Lấy thông tin user từ Google
+            user_req = Request(
+                'https://www.googleapis.com/oauth2/v3/userinfo',
+                headers={'Authorization': f'Bearer {access_token}'}
+            )
+            with urlopen(user_req, timeout=10) as resp:
+                info = json.loads(resp.read().decode('utf-8'))
+
+            google_sub = info.get('sub')
+            google_email = info.get('email', '').lower()
+            google_name = info.get('name', '')
+        except Exception as e:
+            flash(f'Lỗi xác thực Google: {e}', 'danger')
+            return redirect(url_for('account.login'))
+
+    if not google_sub or not google_email:
+        flash('Không lấy được thông tin tài khoản Google.', 'danger')
+        return redirect(url_for('account.login'))
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        # Trường hợp A: Đang đăng nhập sẵn -> Liên kết thêm Google vào tài khoản hiện tại (TK-03-05)
+        if 'ma_nguoi_dung' in session:
+            cur.execute(
+                "SELECT ma_nguoi_dung FROM danh_tinh_ngoai WHERE nha_cung_cap = 'Google' AND ma_dinh_danh_google = %s",
+                (google_sub,)
+            )
+            existing = cur.fetchone()
+            if existing and existing['ma_nguoi_dung'] != session['ma_nguoi_dung']:
+                flash('Tài khoản Google này đã được liên kết với một tài khoản Leatal khác.', 'danger')
+                return redirect(url_for('account.profile'))
+
+            cur.execute(
+                """
+                INSERT INTO danh_tinh_ngoai (nha_cung_cap, ma_dinh_danh_google, ma_nguoi_dung)
+                VALUES ('Google', %s, %s)
+                ON CONFLICT DO NOTHING
+                """,
+                (google_sub, session['ma_nguoi_dung'])
+            )
+            conn.commit()
+            flash(f'Đã liên kết thành công với Google ({google_email})!', 'success')
+            return redirect(url_for('account.profile'))
+
+        # Trường hợp B: Chưa đăng nhập -> Kiểm tra đã liên kết trong danh_tinh_ngoai chưa
+        cur.execute(
+            """
+            SELECT nd.* FROM danh_tinh_ngoai dt
+            JOIN nguoi_dung nd ON dt.ma_nguoi_dung = nd.ma_nguoi_dung
+            WHERE dt.nha_cung_cap = 'Google' AND dt.ma_dinh_danh_google = %s
+            """,
+            (google_sub,)
+        )
+        user = cur.fetchone()
+
+        if user:
+            # Đăng nhập thẳng (thu hồi phiên cũ để đảm bảo 1 phiên hoạt động)
+            import hashlib, secrets
+            cur.execute(
+                "UPDATE phien_dang_nhap SET thoi_diem_thu_hoi = CURRENT_TIMESTAMP WHERE ma_nguoi_dung = %s AND thoi_diem_thu_hoi IS NULL",
+                (user['ma_nguoi_dung'],)
+            )
+            token_hash = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
+            fp_hash = hashlib.sha256((request.headers.get('User-Agent', '') + (request.remote_addr or '')).encode()).hexdigest()
+            loai_phien = 'Đầy đủ' if user['trang_thai_tai_khoan'] == 'Hoạt động' else 'Hạn chế'
+
+            cur.execute(
+                """
+                INSERT INTO phien_dang_nhap (ma_nguoi_dung, ma_bam_ma_lam_moi, loai_phien, dau_van_tay_thiet_bi, dia_chi_ip, trinh_duyet, het_han)
+                VALUES (%s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP + INTERVAL '7 days')
+                RETURNING ma_phien_dang_nhap
+                """,
+                (user['ma_nguoi_dung'], token_hash, loai_phien, fp_hash,
+                 request.remote_addr or '127.0.0.1', request.headers.get('User-Agent', '')[:150])
+            )
+            ma_phien = cur.fetchone()['ma_phien_dang_nhap']
+            conn.commit()
+
+            session['ma_nguoi_dung'] = user['ma_nguoi_dung']
+            session['email'] = user['email']
+            session['ten_hien_thi'] = user['ten_hien_thi'] or user['email']
+            session['loai_phien'] = loai_phien
+            session['ma_phien_dang_nhap'] = ma_phien
+
+            if user['trang_thai_tai_khoan'] == 'Chờ xóa':
+                flash('Tài khoản đang ở trạng thái Chờ xóa. Bạn có thể khôi phục ngay bên dưới.', 'warning')
+                return redirect(url_for('account.delete_account'))
+
+            flash('Đăng nhập bằng Google thành công!', 'success')
+            return redirect(url_for('account.profile'))
+
+        # Trường hợp C: Chưa liên kết -> Lưu tạm vào session
+        session['google_pending'] = {
+            'sub': google_sub,
+            'email': google_email,
+            'name': google_name[:30] if google_name else ''
+        }
+
+        # Kiểm tra xem email có trùng tài khoản đã tồn tại không (KHÔNG tự động gộp!)
+        cur.execute("SELECT ma_nguoi_dung, trang_thai_tai_khoan FROM nguoi_dung WHERE email_chuan_hoa = %s", (google_email,))
+        existing_user = cur.fetchone()
+        if existing_user:
+            return render_template('account/google_complete.html', mode='verify_link', email=google_email)
+
+        # Tài khoản hoàn toàn mới -> Yêu cầu nhập ngày sinh (18+) & đồng ý Điều khoản
+        return render_template('account/google_complete.html', mode='register_new', email=google_email, name=google_name)
+    finally:
+        cur.close()
+        conn.close()
+
+
+@account_bp.route('/google/complete', methods=['POST'])
+def google_complete():
+    import hashlib, secrets
+    pending = session.get('google_pending')
+    if not pending:
+        flash('Phiên xác thực Google đã hết hạn. Vui lòng thử lại.', 'warning')
+        return redirect(url_for('account.login'))
+
+    mode = request.form.get('mode')
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        # 1. Xác thực chủ tài khoản cũ bằng mật khẩu trước khi liên kết Google
+        if mode == 'verify_link':
+            mat_khau = request.form.get('mat_khau', '')
+            cur.execute("SELECT * FROM nguoi_dung WHERE email_chuan_hoa = %s", (pending['email'],))
+            user = cur.fetchone()
+            if not user or not user['mat_khau_da_bam'] or not check_password_hash(user['mat_khau_da_bam'], mat_khau):
+                flash('Mật khẩu tài khoản cũ không chính xác.', 'danger')
+                return render_template('account/google_complete.html', mode='verify_link', email=pending['email'])
+
+            cur.execute(
+                "INSERT INTO danh_tinh_ngoai (nha_cung_cap, ma_dinh_danh_google, ma_nguoi_dung) VALUES ('Google', %s, %s)",
+                (pending['sub'], user['ma_nguoi_dung'])
+            )
+            user_id = user['ma_nguoi_dung']
+            ten_ht = user['ten_hien_thi'] or user['email']
+
+        # 2. Đăng ký mới bằng Google (bắt buộc đủ 18 tuổi & đồng ý điều khoản)
+        elif mode == 'register_new':
+            ngay_sinh_str = request.form.get('ngay_sinh', '')
+            dong_y = request.form.get('dong_y') == 'on'
+
+            if not ngay_sinh_str or not dong_y:
+                flash('Vui lòng nhập ngày sinh và đồng ý với Điều khoản sử dụng.', 'danger')
+                return render_template('account/google_complete.html', mode='register_new', email=pending['email'], name=pending['name'])
+
+            ngay_sinh = datetime.strptime(ngay_sinh_str, '%Y-%m-%d').date()
+            today = datetime.today().date()
+            tuoi = today.year - ngay_sinh.year - ((today.month, today.day) < (ngay_sinh.month, ngay_sinh.day))
+            if tuoi < 18:
+                flash('Bạn phải từ đủ 18 tuổi trở lên mới được đăng ký Leatal.', 'danger')
+                return render_template('account/google_complete.html', mode='register_new', email=pending['email'], name=pending['name'])
+
+            cur.execute(
+                """
+                INSERT INTO nguoi_dung (email, email_chuan_hoa, ten_hien_thi, ngay_sinh, trang_thai_tai_khoan)
+                VALUES (%s, %s, %s, %s, 'Hoạt động')
+                RETURNING ma_nguoi_dung
+                """,
+                (pending['email'], pending['email'], pending['name'] or None, ngay_sinh)
+            )
+            user_id = cur.fetchone()['ma_nguoi_dung']
+            ten_ht = pending['name'] or pending['email']
+
+            cur.execute(
+                "INSERT INTO danh_tinh_ngoai (nha_cung_cap, ma_dinh_danh_google, ma_nguoi_dung) VALUES ('Google', %s, %s)",
+                (pending['sub'], user_id)
+            )
+            cur.execute("INSERT INTO cai_dat_rieng_tu (ma_nguoi_dung) VALUES (%s) ON CONFLICT DO NOTHING", (user_id,))
+
+        else:
+            return redirect(url_for('account.login'))
+
+        # Tạo phiên đăng nhập mới
+        token_hash = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
+        fp_hash = hashlib.sha256((request.headers.get('User-Agent', '') + (request.remote_addr or '')).encode()).hexdigest()
+        cur.execute(
+            """
+            INSERT INTO phien_dang_nhap (ma_nguoi_dung, ma_bam_ma_lam_moi, loai_phien, dau_van_tay_thiet_bi, dia_chi_ip, trinh_duyet, het_han)
+            VALUES (%s, %s, 'Đầy đủ', %s, %s, %s, CURRENT_TIMESTAMP + INTERVAL '7 days')
+            RETURNING ma_phien_dang_nhap
+            """,
+            (user_id, token_hash, fp_hash, request.remote_addr or '127.0.0.1', request.headers.get('User-Agent', '')[:150])
+        )
+        ma_phien = cur.fetchone()['ma_phien_dang_nhap']
+        conn.commit()
+
+        session.pop('google_pending', None)
+        session['ma_nguoi_dung'] = user_id
+        session['email'] = pending['email']
+        session['ten_hien_thi'] = ten_ht
+        session['loai_phien'] = 'Đầy đủ'
+        session['ma_phien_dang_nhap'] = ma_phien
+
+        flash('Xác thực & liên kết tài khoản Google thành công!', 'success')
+        return redirect(url_for('account.profile'))
+    except Exception as e:
+        conn.rollback()
+        flash(f'Lỗi hệ thống: {e}', 'danger')
+        return redirect(url_for('account.login'))
+    finally:
+        cur.close()
+        conn.close()
+
+
+@account_bp.route('/google/unlink', methods=['POST'])
+def google_unlink():
+    if 'ma_nguoi_dung' not in session:
+        return redirect(url_for('account.login'))
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        # Chỉ cho phép gỡ Google nếu tài khoản đã có mật khẩu (ràng buộc TK-03-05)
+        cur.execute("SELECT mat_khau_da_bam FROM nguoi_dung WHERE ma_nguoi_dung = %s", (session['ma_nguoi_dung'],))
+        user = cur.fetchone()
+        if not user or not user['mat_khau_da_bam']:
+            flash('Bạn cần đặt mật khẩu trước khi gỡ liên kết Google để tránh mất quyền truy cập.', 'warning')
+            return redirect(url_for('account.profile'))
+
+        cur.execute(
+            "DELETE FROM danh_tinh_ngoai WHERE ma_nguoi_dung = %s AND nha_cung_cap = 'Google'",
+            (session['ma_nguoi_dung'],)
+        )
+        conn.commit()
+        flash('Đã gỡ liên kết tài khoản Google.', 'info')
+        return redirect(url_for('account.profile'))
+    finally:
+        cur.close()
+        conn.close()
