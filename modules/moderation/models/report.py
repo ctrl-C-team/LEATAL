@@ -237,10 +237,53 @@ class ModerationReportModel:
                 )
                 sanction_history = [dict(row) for row in cur.fetchall()]
 
+                cur.execute(
+                    """
+                    SELECT
+                        COUNT(*) AS tong_bao_cao_da_gui,
+                        COUNT(*) FILTER (WHERE trang_thai = 'Đã xử lý') AS so_bao_cao_hop_le,
+                        COUNT(*) FILTER (WHERE trang_thai = 'Bác bỏ') AS so_bao_cao_bac_bo,
+                        COUNT(*) FILTER (WHERE trang_thai IN ('Tiếp nhận', 'Đang xem xét')) AS so_bao_cao_dang_cho
+                    FROM bao_cao_vi_pham
+                    WHERE ma_nguoi_bao_cao = %s;
+                    """,
+                    (report["ma_nguoi_bao_cao"],),
+                )
+                rep_stats = cur.fetchone() or {}
+                tong_gui = int(rep_stats.get("tong_bao_cao_da_gui") or 0)
+                hop_le = int(rep_stats.get("so_bao_cao_hop_le") or 0)
+                bac_bo = int(rep_stats.get("so_bao_cao_bac_bo") or 0)
+                dang_cho = int(rep_stats.get("so_bao_cao_dang_cho") or 0)
+                da_ket_luan = hop_le + bac_bo
+
+                if da_ket_luan == 0:
+                    ty_le_chinh_xac = None
+                    muc_do_tin_cay = "Chưa đủ dữ liệu"
+                else:
+                    ty_le_chinh_xac = round((hop_le * 100.0) / da_ket_luan, 2)
+                    if ty_le_chinh_xac >= 80.0:
+                        muc_do_tin_cay = "Cao"
+                    elif ty_le_chinh_xac >= 50.0:
+                        muc_do_tin_cay = "Trung bình"
+                    else:
+                        muc_do_tin_cay = "Thấp (Cần thận trọng)"
+
+                reporter_reliability = {
+                    "ma_nguoi_bao_cao": report["ma_nguoi_bao_cao"],
+                    "tong_bao_cao_da_gui": tong_gui,
+                    "so_bao_cao_hop_le": hop_le,
+                    "so_bao_cao_bac_bo": bac_bo,
+                    "so_bao_cao_dang_cho": dang_cho,
+                    "so_bao_cao_da_ket_luan": da_ket_luan,
+                    "ty_le_chinh_xac_pct": ty_le_chinh_xac,
+                    "muc_do_tin_cay": muc_do_tin_cay,
+                }
+
                 return {
                     "report": dict(report),
                     "evidences": evidences,
                     "sanction_history": sanction_history,
+                    "reporter_reliability": reporter_reliability,
                 }
         finally:
             conn.close()
