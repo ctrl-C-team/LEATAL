@@ -1,0 +1,156 @@
+{% extends "base_user.html" %}
+
+{% block title %}Hồ sơ cá nhân - Leatal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="card-title fw-bold mb-0">Hồ sơ cá nhân</h4>
+                    <div class="d-flex gap-2">
+                        {% if user['trang_thai_tai_khoan'] == 'Hoạt động' %}
+                            <span class="badge bg-success">Đã xác minh</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark">{{ user['trang_thai_tai_khoan'] }}</span>
+                        {% endif %}
+
+                        {% if ho_so_day_du %}
+                            <span class="badge bg-primary">Đủ điều kiện ghép cặp</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Chưa hoàn thiện hồ sơ</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if user['trang_thai_tai_khoan'] != 'Hoạt động' %}
+                    <div class="alert alert-warning d-flex justify-content-between align-items-center">
+                        <span>Tài khoản của bạn chưa xác minh email (Phiên: Hạn chế).</span>
+                        <a href="{{ url_for('account.verify_email') }}" class="btn btn-sm btn-warning fw-semibold">Xác minh ngay</a>
+                    </div>
+                {% endif %}
+
+                <form method="POST" action="{{ url_for('account.profile') }}" enctype="multipart/form-data">
+                    <!-- Ảnh đại diện -->
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                        <img src="{{ user['anh_dai_dien'] or 'https://via.placeholder.com/80?text=Avatar' }}"
+                             alt="Avatar" class="rounded-circle border" width="80" height="80" style="object-fit: cover;">
+                        <div class="flex-grow-1">
+                            <label class="form-label mb-1">Ảnh đại diện (JPG/PNG/WebP, tối đa 5MB)</label>
+                            <input type="file" name="anh_dai_dien" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.webp">
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold text-primary border-bottom pb-1 mb-3">1. Thông tin bắt buộc (TK-02-01)</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" value="{{ user['email'] }}" disabled>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Tên hiển thị *</label>
+                            <input type="text" name="ten_hien_thi" class="form-control" maxlength="30" value="{{ user['ten_hien_thi'] or '' }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Giới tính *</label>
+                            <select name="gioi_tinh" class="form-select" required>
+                                <option value="">-- Chọn --</option>
+                                <option value="Nam" {% if user['gioi_tinh'] == 'Nam' %}selected{% endif %}>Nam</option>
+                                <option value="Nữ" {% if user['gioi_tinh'] == 'Nữ' %}selected{% endif %}>Nữ</option>
+                                <option value="Khác" {% if user['gioi_tinh'] == 'Khác' %}selected{% endif %}>Khác</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Ngày sinh *</label>
+                            <input type="date" name="ngay_sinh" class="form-control" value="{{ user['ngay_sinh'] or '' }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Nhóm tuổi (tự động)</label>
+                            <input type="text" class="form-control" value="{{ nhom_tuoi or 'Chưa xác định' }}" disabled>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Trình độ tiếng Anh *</label>
+                            <select name="ma_trinh_do" class="form-select" required>
+                                <option value="">-- Chọn trình độ --</option>
+                                {% for td in ds_trinh_do %}
+                                    <option value="{{ td['ma_trinh_do'] }}" {% if user['ma_trinh_do'] == td['ma_trinh_do'] %}selected{% endif %}>
+                                        {{ td['ten_trinh_do'] }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Mục tiêu luyện tập *</label>
+                            <select name="ma_muc_tieu" class="form-select" required>
+                                <option value="">-- Chọn mục tiêu --</option>
+                                {% for mt in ds_muc_tieu %}
+                                    <option value="{{ mt['ma_muc_tieu'] }}" {% if user['ma_muc_tieu'] == mt['ma_muc_tieu'] %}selected{% endif %}>
+                                        {{ mt['ten_muc_tieu'] }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold text-primary border-bottom pb-1 mb-3 mt-4">2. Chủ đề quan tâm (TK-02-02)</h6>
+                    <div class="row g-2 mb-3">
+                        {% if ds_chu_de %}
+                            {% for cd in ds_chu_de %}
+                                <div class="col-md-4 col-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="chu_de" value="{{ cd['ma_chu_de'] }}"
+                                               id="cd_{{ cd['ma_chu_de'] }}" {% if cd['ma_chu_de'] in chu_de_da_chon %}checked{% endif %}>
+                                        <label class="form-check-label small" for="cd_{{ cd['ma_chu_de'] }}">
+                                            {{ cd['ten_tieng_viet'] }}
+                                        </label>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-muted small mb-0">Chưa có dữ liệu chủ đề trong CSDL.</p>
+                        {% endif %}
+                    </div>
+
+                    <h6 class="fw-bold text-primary border-bottom pb-1 mb-3 mt-4">3. Giới thiệu & Khu vực (TK-02-03)</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label">Quốc gia / Khu vực</label>
+                            <select name="ma_quoc_gia" class="form-select">
+                                <option value="">-- Không chọn --</option>
+                                <option value="VN" {% if user['ma_quoc_gia'] == 'VN' %}selected{% endif %}>Việt Nam (VN)</option>
+                                <option value="US" {% if user['ma_quoc_gia'] == 'US' %}selected{% endif %}>Hoa Kỳ (US)</option>
+                                <option value="GB" {% if user['ma_quoc_gia'] == 'GB' %}selected{% endif %}>Vương quốc Anh (GB)</option>
+                                <option value="JP" {% if user['ma_quoc_gia'] == 'JP' %}selected{% endif %}>Nhật Bản (JP)</option>
+                                <option value="KR" {% if user['ma_quoc_gia'] == 'KR' %}selected{% endif %}>Hàn Quốc (KR)</option>
+                                <option value="SG" {% if user['ma_quoc_gia'] == 'SG' %}selected{% endif %}>Singapore (SG)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Giới thiệu ngắn (tối đa 300 ký tự)</label>
+                            <textarea name="gioi_thieu" class="form-control" rows="2" maxlength="300" placeholder="Giới thiệu đôi nét về bản thân...">{{ user['gioi_thieu'] or '' }}</textarea>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">Lưu toàn bộ hồ sơ</button>
+                </form>
+
+                <div class="d-flex justify-content-center gap-2 mt-3 flex-wrap">
+                    <a href="{{ url_for('account.history') }}" class="btn btn-outline-primary btn-sm">Lịch sử luyện tập</a>
+                    <a href="{{ url_for('account.change_password') }}" class="btn btn-outline-secondary btn-sm">Đổi mật khẩu</a>
+                    <a href="{{ url_for('account.change_email') }}" class="btn btn-outline-secondary btn-sm">Đổi Email</a>
+                    <a href="{{ url_for('account.google_login') }}" class="btn btn-outline-danger btn-sm">Liên kết Google</a>
+                    <form method="POST" action="{{ url_for('account.google_unlink') }}" class="d-inline">
+                        <button type="submit" class="btn btn-outline-dark btn-sm">Gỡ Google</button>
+                    </form>
+                    <a href="{{ url_for('account.privacy') }}" class="btn btn-outline-secondary btn-sm">Quyền riêng tư</a>
+                    <a href="{{ url_for('account.notifications') }}" class="btn btn-outline-secondary btn-sm">Thông báo</a>
+                    <a href="{{ url_for('account.language') }}" class="btn btn-outline-secondary btn-sm">Ngôn ngữ</a>
+                    <a href="{{ url_for('account.sessions') }}" class="btn btn-outline-secondary btn-sm">Phiên đăng nhập</a>
+                    <a href="{{ url_for('account.delete_account') }}" class="btn btn-outline-danger btn-sm">Xóa tài khoản</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

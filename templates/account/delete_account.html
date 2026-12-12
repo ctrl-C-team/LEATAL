@@ -1,0 +1,44 @@
+{% extends "base_user.html" %}
+{% block title %}Xóa tài khoản - Leatal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-danger">
+            <div class="card-body p-4">
+                <h4 class="card-title fw-bold text-danger mb-3">Xóa tài khoản</h4>
+
+                {% if user['trang_thai_tai_khoan'] == 'Chờ xóa' %}
+                    <div class="alert alert-warning">
+                        Tài khoản của bạn đang ở trạng thái <strong>Chờ xóa</strong> (yêu cầu lúc {{ user['ngay_yeu_cau_xoa'].strftime('%d/%m/%Y %H:%M') if user['ngay_yeu_cau_xoa'] else '' }}).
+                        Sau <strong>{{ so_ngay_cho }} ngày</strong>, dữ liệu sẽ được ẩn danh vĩnh viễn.
+                    </div>
+                    <form method="POST" action="{{ url_for('account.delete_account') }}">
+                        <input type="hidden" name="action" value="cancel_delete">
+                        <button type="submit" class="btn btn-success w-100">Hủy yêu cầu xóa & Khôi phục tài khoản</button>
+                    </form>
+                {% else %}
+                    <p class="small text-muted">
+                        Khi gửi yêu cầu xóa, tài khoản sẽ chuyển sang trạng thái <strong>Chờ xóa trong {{ so_ngay_cho }} ngày</strong> và tự động đăng xuất khỏi mọi thiết bị. Bạn vẫn có thể đăng nhập lại trong thời gian này để hủy yêu cầu.
+                    </p>
+                    <form method="POST" action="{{ url_for('account.delete_account') }}">
+                        <input type="hidden" name="action" value="request_delete">
+                        <div class="mb-3">
+                            <label class="form-label">Nhập mật khẩu hiện tại để xác nhận</label>
+                            <input type="password" name="mat_khau" class="form-control" required>
+                        </div>
+                        <button type="submit" class="btn btn-danger w-100"
+                                onclick="return confirm('Bạn có chắc chắn muốn gửi yêu cầu xóa tài khoản?');">
+                            Gửi yêu cầu xóa tài khoản
+                        </button>
+                    </form>
+                {% endif %}
+
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('account.profile') }}" class="small">Quay lại Hồ sơ</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

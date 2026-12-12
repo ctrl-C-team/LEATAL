@@ -1,0 +1,88 @@
+{% extends "base_admin.html" %}
+{% block title %}Tham số & Điều khoản - Leatal{% endblock %}
+
+{% block content %}
+<h4 class="fw-bold mb-4">Tham số Hệ thống & Phiên bản Điều khoản</h4>
+
+<!-- Tham số hệ thống (PQ-04-03) -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white fw-bold">Tham số vận hành (PQ-04-03)</div>
+    <div class="card-body p-0">
+        <table class="table table-sm align-middle small mb-0">
+            <thead class="table-light">
+                <tr><th>Mã tham số</th><th>Mô tả</th><th>Giới hạn</th><th>Giá trị hiện hành</th></tr>
+            </thead>
+            <tbody>
+                {% for ts in ds_tham_so %}
+                <tr>
+                    <td><code>{{ ts['ma_tham_so'] }}</code></td>
+                    <td>{{ ts['mo_ta'] }}</td>
+                    <td>{{ ts['gia_tri_toi_thieu'] or '—' }} → {{ ts['gia_tri_toi_da'] or '—' }}</td>
+                    <td>
+                        <form method="POST" class="d-flex gap-2">
+                            <input type="hidden" name="action" value="update_param">
+                            <input type="hidden" name="ma_tham_so" value="{{ ts['ma_tham_so'] }}">
+                            <input name="gia_tri" class="form-control form-control-sm" style="width: 100px;"
+                                   value="{{ ts['gia_tri'] }}" {% if not ts['cho_phep_sua'] %}disabled{% endif %}>
+                            {% if ts['cho_phep_sua'] %}
+                                <button class="btn btn-outline-primary btn-sm" type="submit">Lưu</button>
+                            {% else %}
+                                <span class="badge bg-secondary align-self-center">Khóa</span>
+                            {% endif %}
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Phiên bản Điều khoản (PQ-04-04) -->
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-bold">Công bố phiên bản Điều khoản / Chính sách mới (PQ-04-04)</div>
+    <div class="card-body">
+        <form method="POST" class="row g-2 mb-4">
+            <input type="hidden" name="action" value="publish_terms">
+            <div class="col-md-4">
+                <select name="loai_van_ban" class="form-select form-select-sm">
+                    <option value="Điều khoản">Điều khoản</option>
+                    <option value="Quyền riêng tư">Quyền riêng tư</option>
+                    <option value="Quy tắc cộng đồng">Quy tắc cộng đồng</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <input name="phien_ban" class="form-control form-control-sm" placeholder="Phiên bản (VD: v1.0)" required>
+            </div>
+            <div class="col-md-4">
+                <button class="btn btn-success btn-sm w-100" type="submit">Công bố hiệu lực</button>
+            </div>
+            <div class="col-12">
+                <textarea name="noi_dung" class="form-control form-control-sm" rows="3" placeholder="Nội dung văn bản..." required></textarea>
+            </div>
+        </form>
+
+        <table class="table table-sm small mb-0">
+            <thead class="table-light">
+                <tr><th>Loại văn bản</th><th>Phiên bản</th><th>Trạng thái</th><th>Ngày hiệu lực</th></tr>
+            </thead>
+            <tbody>
+                {% for dk in ds_dieu_khoan %}
+                <tr>
+                    <td>{{ dk['loai_van_ban'] }}</td>
+                    <td><strong>{{ dk['phien_ban'] }}</strong></td>
+                    <td>
+                        <span class="badge {% if dk['trang_thai']=='Hiệu lực' %}bg-success{% else %}bg-secondary{% endif %}">
+                            {{ dk['trang_thai'] }}
+                        </span>
+                    </td>
+                    <td>{{ dk['ngay_hieu_luc'].strftime('%d/%m/%Y %H:%M') if dk['ngay_hieu_luc'] else '—' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="text-center text-muted py-3">Chưa có phiên bản điều khoản nào.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

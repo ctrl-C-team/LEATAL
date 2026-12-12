@@ -1,0 +1,28 @@
+    {% extends "base_admin.html" %}
+{% block title %}Đăng nhập Quản trị - Leatal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-5 col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="card-title text-center fw-bold mb-4">Cổng Quản Trị</h4>
+                <form method="POST" action="{{ url_for('admin_rbac.login') }}">
+                    <div class="mb-3">
+                        <label class="form-label">Email quản trị</label>
+                        <input type="email" name="email" class="form-control" placeholder="admin@leatal.vn" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mật khẩu</label>
+                        <input type="password" name="mat_khau" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-dark w-100">Đăng nhập</button>
+                </form>
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('admin_rbac.activate') }}" class="small">Kích hoạt tài khoản Admin mới</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

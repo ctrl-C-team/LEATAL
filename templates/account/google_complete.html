@@ -1,0 +1,70 @@
+{% extends "base_user.html" %}
+{% block title %}Xác thực Google - Leatal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                {% if mode == 'mock_login' %}
+                    <h4 class="card-title fw-bold text-center mb-2">Mô phỏng Google OAuth2</h4>
+                    <p class="small text-muted text-center mb-4">
+                        Chưa cấu hình <code>GOOGLE_CLIENT_ID</code> trong <code>.env</code>. Nhập thông tin Google giả lập để test luồng <strong>TK-01-03</strong>:
+                    </p>
+                    <form method="POST" action="{{ url_for('account.google_callback') }}">
+                        <div class="mb-3">
+                            <label class="form-label">Mã định danh Google (sub)</label>
+                            <input type="text" name="google_sub" class="form-control" value="google_sub_1001" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email Google</label>
+                            <input type="email" name="google_email" class="form-control" placeholder="user_google@gmail.com" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Tên hiển thị</label>
+                            <input type="text" name="google_name" class="form-control" value="Google User">
+                        </div>
+                        <button type="submit" class="btn btn-danger w-100">Tiếp tục với Google (Mock)</button>
+                    </form>
+
+                {% elif mode == 'verify_link' %}
+                    <h4 class="card-title fw-bold text-center mb-2">Xác thực liên kết tài khoản</h4>
+                    <p class="small text-muted">
+                        Email <strong>{{ email }}</strong> đã tồn tại trên Leatal. Để bảo mật, vui lòng nhập mật khẩu tài khoản hiện tại để xác nhận liên kết với Google.
+                    </p>
+                    <form method="POST" action="{{ url_for('account.google_complete') }}">
+                        <input type="hidden" name="mode" value="verify_link">
+                        <div class="mb-3">
+                            <label class="form-label">Mật khẩu tài khoản Leatal</label>
+                            <input type="password" name="mat_khau" class="form-control" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Xác nhận & Liên kết</button>
+                    </form>
+
+                {% else %}
+                    <h4 class="card-title fw-bold text-center mb-2">Hoàn tất đăng ký bằng Google</h4>
+                    <p class="small text-muted">Email: <strong>{{ email }}</strong></p>
+                    <form method="POST" action="{{ url_for('account.google_complete') }}">
+                        <input type="hidden" name="mode" value="register_new">
+                        <div class="mb-3">
+                            <label class="form-label">Ngày sinh (bắt buộc đủ 18 tuổi) *</label>
+                            <input type="date" name="ngay_sinh" class="form-control" required>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="dong_y" id="chk_terms" required>
+                            <label class="form-check-label small" for="chk_terms">
+                                Tôi đồng ý với <a href="{{ url_for('account.terms') }}" target="_blank">Điều khoản sử dụng & Chính sách quyền riêng tư</a>.
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">Hoàn tất đăng ký</button>
+                    </form>
+                {% endif %}
+
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('account.login') }}" class="small">Quay lại Đăng nhập</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

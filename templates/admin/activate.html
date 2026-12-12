@@ -1,0 +1,33 @@
+{% extends "base_admin.html" %}
+{% block title %}Kích hoạt tài khoản Admin - Leatal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-5 col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="card-title text-center fw-bold mb-3">Kích hoạt Admin</h4>
+                <p class="small text-muted text-center">Đặt mật khẩu lần đầu cho tài khoản quản trị mới được cấp.</p>
+                <form method="POST" action="{{ url_for('admin_rbac.activate') }}">
+                    <div class="mb-3">
+                        <label class="form-label">Email quản trị</label>
+                        <input type="email" name="email" class="form-control" value="{{ email or '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+                        <input type="password" name="mat_khau" class="form-control" minlength="6" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Xác nhận mật khẩu</label>
+                        <input type="password" name="xac_nhan" class="form-control" minlength="6" required>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Kích hoạt tài khoản</button>
+                </form>
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('admin_rbac.login') }}" class="small">Quay lại Đăng nhập</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

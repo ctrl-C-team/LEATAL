@@ -1,0 +1,46 @@
+{% extends "base_user.html" %}
+
+{% block title %}Đổi địa chỉ Email - Leatal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="card-title text-center fw-bold mb-4">Đổi địa chỉ Email</h4>
+
+                {% if step == 'request' %}
+                    <form method="POST" action="{{ url_for('account.change_email') }}">
+                        <input type="hidden" name="action" value="request_otp">
+                        <div class="mb-3">
+                            <label class="form-label">Email mới</label>
+                            <input type="email" name="email_moi" class="form-control" placeholder="new_email@gmail.com" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Mật khẩu hiện tại (để xác thực)</label>
+                            <input type="password" name="mat_khau" class="form-control" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Gửi mã xác nhận</button>
+                    </form>
+                {% else %}
+                    <p class="small text-muted">
+                        Nhập mã OTP 6 số đã gửi đến <strong>{{ email_moi }}</strong> để hoàn tất đổi email.
+                    </p>
+                    <form method="POST" action="{{ url_for('account.change_email', step='confirm') }}">
+                        <input type="hidden" name="action" value="confirm_otp">
+                        <div class="mb-3">
+                            <label class="form-label">Mã OTP (6 số)</label>
+                            <input type="text" name="otp" class="form-control" maxlength="6" required>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">Xác nhận đổi Email</button>
+                    </form>
+                {% endif %}
+
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('account.profile') }}" class="small">Quay lại Hồ sơ</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

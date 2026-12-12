@@ -1,0 +1,107 @@
+{% extends "base_user.html" %}
+{% block title %}Lịch sử luyện tập - Leatal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <h4 class="card-title fw-bold mb-0">Lịch sử luyện tập</h4>
+                    <div class="btn-group btn-group-sm">
+                        <a href="{{ url_for('account.history', loai_phien='all') }}"
+                           class="btn {% if loai_phien == 'all' %}btn-primary{% else %}btn-outline-primary{% endif %}">Tất cả</a>
+                        <a href="{{ url_for('account.history', loai_phien='Ghép cặp') }}"
+                           class="btn {% if loai_phien == 'Ghép cặp' %}btn-primary{% else %}btn-outline-primary{% endif %}">Ghép cặp</a>
+                        <a href="{{ url_for('account.history', loai_phien='Gọi bạn bè') }}"
+                           class="btn {% if loai_phien == 'Gọi bạn bè' %}btn-primary{% else %}btn-outline-primary{% endif %}">Gọi bạn bè</a>
+                    </div>
+                </div>
+
+                {% if ds_phien %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle small">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Thời gian</th>
+                                    <th>Loại phiên</th>
+                                    <th>Đối tác</th>
+                                    <th>Chủ đề</th>
+                                    <th>Thời lượng</th>
+                                    <th>Lý do kết thúc</th>
+                                    <th class="text-end">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for p in ds_phien %}
+                                    <tr>
+                                        <td>{{ p['thoi_diem_bat_dau'].strftime('%d/%m/%Y %H:%M') }}</td>
+                                        <td>
+                                            <span class="badge {% if p['loai_phien'] == 'Ghép cặp' %}bg-info text-dark{% else %}bg-success{% endif %}">
+                                                {{ p['loai_phien'] }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <strong>{{ p['ten_doi_tac'] or 'Người dùng ẩn danh' }}</strong>
+                                            {% if p['trinh_do_doi_tac'] %}
+                                                <span class="badge bg-light text-dark border">{{ p['trinh_do_doi_tac'] }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ p['ten_chu_de'] or '—' }}</td>
+                                        <td>{{ p['thoi_luong'] }}</td>
+                                        <td>{{ p['ly_do_ket_thuc'] or p['trang_thai'] }}</td>
+                                        <td class="text-end">
+                                            {% if p['ma_doi_tac'] %}
+                                                <button type="button" class="btn btn-outline-primary btn-sm"
+                                                        onclick="alert('Chức năng Kết bạn (KN-03-01) sẽ tích hợp cùng module của Nguyễn Tấn Tài.');">
+                                                    Kết bạn
+                                                </button>
+                                                {% if p['co_the_bao_cao'] %}
+                                                    <button type="button" class="btn btn-outline-warning btn-sm"
+                                                            onclick="alert('Chức năng Báo cáo (BV-01-01) sẽ tích hợp cùng module của Bùi Trọng Tuấn Tài.');">
+                                                        Báo cáo
+                                                    </button>
+                                                {% else %}
+                                                    <button type="button" class="btn btn-outline-secondary btn-sm" disabled title="Quá hạn báo cáo 72 giờ">
+                                                        Hết hạn BC
+                                                    </button>
+                                                {% endif %}
+                                                <button type="button" class="btn btn-outline-danger btn-sm"
+                                                        onclick="alert('Chức năng Chặn (BV-02-01) sẽ tích hợp cùng module của Bùi Trọng Tuấn Tài.');">
+                                                    Chặn
+                                                </button>
+                                            {% else %}
+                                                <span class="text-muted">—</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {% if tong_trang > 1 %}
+                        <nav class="mt-3">
+                            <ul class="pagination pagination-sm justify-content-center mb-0">
+                                {% for i in range(1, tong_trang + 1) %}
+                                    <li class="page-item {% if i == page %}active{% endif %}">
+                                        <a class="page-link" href="{{ url_for('account.history', loai_phien=loai_phien, page=i) }}">{{ i }}</a>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </nav>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        Bạn chưa có phiên luyện tập nào.
+                    </div>
+                {% endif %}
+
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('account.profile') }}" class="small">Quay lại Hồ sơ</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

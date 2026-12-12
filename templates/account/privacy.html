@@ -1,0 +1,92 @@
+{% extends "base_user.html" %}
+
+{% block title %}Cài đặt quyền riêng tư - Leatal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="card-title fw-bold mb-1">Cài đặt quyền riêng tư</h4>
+                <p class="text-muted small mb-4">Chọn thông tin bạn muốn hiển thị với người khác khi ghép cặp hoặc xem hồ sơ.</p>
+
+                <form method="POST" action="{{ url_for('account.privacy') }}">
+                    <div class="list-group mb-4">
+                        <label class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold">Hiển thị ảnh đại diện</div>
+                                <small class="text-muted">Cho phép người khác thấy ảnh đại diện của bạn</small>
+                            </div>
+                            <div class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" name="hien_anh_dai_dien"
+                                       {% if settings['hien_anh_dai_dien'] %}checked{% endif %}>
+                            </div>
+                        </label>
+
+                        <label class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold">Hiển thị giới thiệu ngắn (Bio)</div>
+                                <small class="text-muted">Công khai đoạn giới thiệu bản thân</small>
+                            </div>
+                            <div class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" name="hien_gioi_thieu"
+                                       {% if settings['hien_gioi_thieu'] %}checked{% endif %}>
+                            </div>
+                        </label>
+
+                        <label class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold">Hiển thị quốc gia / khu vực</div>
+                                <small class="text-muted">Hiển thị khu vực bạn đang sinh sống</small>
+                            </div>
+                            <div class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" name="hien_quoc_gia"
+                                       {% if settings['hien_quoc_gia'] %}checked{% endif %}>
+                            </div>
+                        </label>
+
+                        <label class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold">Hiển thị nhóm tuổi</div>
+                                <small class="text-muted">Ví dụ: 18 - 24, 25 - 34</small>
+                            </div>
+                            <div class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" name="hien_nhom_tuoi"
+                                       {% if settings['hien_nhom_tuoi'] %}checked{% endif %}>
+                            </div>
+                        </label>
+
+                        <label class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold">Hiển thị chủ đề quan tâm</div>
+                                <small class="text-muted">Giúp bạn bè dễ tìm chủ đề trò chuyện chung</small>
+                            </div>
+                            <div class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" name="hien_chu_de"
+                                       {% if settings['hien_chu_de'] %}checked{% endif %}>
+                            </div>
+                        </label>
+
+                        <label class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold">Hiển thị trạng thái trực tuyến</div>
+                                <small class="text-muted">Cho phép bạn bè biết khi bạn đang online</small>
+                            </div>
+                            <div class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" name="hien_trang_thai_truc_tuyen"
+                                       {% if settings['hien_trang_thai_truc_tuyen'] %}checked{% endif %}>
+                            </div>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">Lưu cài đặt</button>
+                </form>
+
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('account.profile') }}" class="small">Quay lại Hồ sơ</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

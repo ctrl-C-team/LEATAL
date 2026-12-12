@@ -1,0 +1,49 @@
+{% extends "base_user.html" %}
+{% block title %}Quản lý phiên đăng nhập - Leatal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-9">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <h4 class="card-title fw-bold mb-0">Phiên đăng nhập đang hoạt động</h4>
+                    <form method="POST" action="{{ url_for('account.sessions') }}">
+                        <input type="hidden" name="action" value="revoke_others">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Đăng xuất tất cả thiết bị khác</button>
+                    </form>
+                </div>
+
+                <div class="list-group mb-3">
+                    {% for p in ds_phien %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <div class="fw-semibold">
+                                    IP: {{ p['dia_chi_ip'] }}
+                                    {% if p['ma_phien_dang_nhap'] == ma_phien_hien_tai %}
+                                        <span class="badge bg-success ms-1">Thiết bị này</span>
+                                    {% endif %}
+                                    <span class="badge bg-light text-dark border ms-1">{{ p['loai_phien'] }}</span>
+                                </div>
+                                <div class="small text-muted">{{ p['trinh_duyet'] or 'Không rõ trình duyệt' }}</div>
+                                <div class="small text-muted">Đăng nhập lúc: {{ p['ngay_tao'].strftime('%d/%m/%Y %H:%M') }}</div>
+                            </div>
+                            {% if p['ma_phien_dang_nhap'] != ma_phien_hien_tai %}
+                                <form method="POST" action="{{ url_for('account.sessions') }}">
+                                    <input type="hidden" name="action" value="revoke_one">
+                                    <input type="hidden" name="ma_phien" value="{{ p['ma_phien_dang_nhap'] }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Đăng xuất</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="text-center">
+                    <a href="{{ url_for('account.profile') }}" class="small">Quay lại Hồ sơ</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

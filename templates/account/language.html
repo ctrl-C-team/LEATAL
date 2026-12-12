@@ -1,0 +1,32 @@
+{% extends "base_user.html" %}
+{% block title %}Ngôn ngữ giao diện - Leatal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="card-title fw-bold mb-3">Ngôn ngữ giao diện</h4>
+                <form method="POST" action="{{ url_for('account.language') }}">
+                    <div class="mb-4">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" name="ngon_ngu_giao_dien" id="lang_vi" value="Tiếng Việt"
+                                   {% if ngon_ngu_hien_tai == 'Tiếng Việt' %}checked{% endif %}>
+                            <label class="form-check-label" for="lang_vi">Tiếng Việt</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="ngon_ngu_giao_dien" id="lang_en" value="Tiếng Anh"
+                                   {% if ngon_ngu_hien_tai == 'Tiếng Anh' %}checked{% endif %}>
+                            <label class="form-check-label" for="lang_en">English (Tiếng Anh)</label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Lưu ngôn ngữ</button>
+                </form>
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('account.profile') }}" class="small">Quay lại Hồ sơ</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

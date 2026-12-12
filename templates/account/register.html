@@ -1,0 +1,38 @@
+{% extends "base_user.html" %}
+
+{% block title %}Đăng ký tài khoản - Leatal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="card-title text-center fw-bold mb-4">Đăng ký tài khoản</h4>
+                <form method="POST" action="{{ url_for('account.register') }}">
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control" placeholder="example@gmail.com" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tên hiển thị</label>
+                        <input type="text" name="ten_hien_thi" class="form-control" maxlength="30" placeholder="VD: Minh Anh" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Ngày sinh (yêu cầu đủ 18 tuổi)</label>
+                        <input type="date" name="ngay_sinh" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mật khẩu (tối thiểu 8 ký tự)</label>
+                        <input type="password" name="mat_khau" class="form-control" minlength="8" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Xác nhận mật khẩu</label>
+                        <input type="password" name="xac_nhan_mk" class="form-control" minlength="8" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Đăng ký</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
