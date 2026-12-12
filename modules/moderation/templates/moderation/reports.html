@@ -1,0 +1,94 @@
+{% extends "moderation/layout.html" %}
+{% block title %}Hàng chờ báo cáo vi phạm (KD-02, KD-03, KD-04) — LEATAL{% endblock %}
+
+{% block content %}
+<div class="section-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Hàng chờ Báo cáo Vi phạm (<span id="reportQueueTotal">0</span>)</h4>
+        <p class="text-muted small mb-0">Sắp xếp ưu tiên Khẩn cấp → Nặng → Nhẹ; hiển thị bằng chứng SHA-256 và độ tin cậy người báo cáo.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <select id="filterReportStatus" class="form-select form-select-sm" style="width: 160px;">
+            <option value="">Tất cả trạng thái</option>
+<option value="Tiếp nhận">Tiếp nhận</option>
+<option value="Đang xem xét">Đang xem xét</option>
+<option value="Đã xử lý">Đã xử lý</option>
+<option value="Bác bỏ">Bác bỏ</option>
+        </select>
+        <select id="filterReportSeverity" class="form-select form-select-sm" style="width: 150px;">
+            <option value="">Tất cả mức độ</option>
+<option value="Nhẹ">Nhẹ</option>
+<option value="Nặng">Nặng</option>
+<option value="Khẩn cấp">Khẩn cấp</option>
+        </select>
+        <div class="form-check m-0">
+            <input id="filterUnassignedOnly" class="form-check-input" type="checkbox">
+            <label class="form-check-label small" for="filterUnassignedOnly">Chưa có người nhận</label>
+        </div>
+        <button id="btnReloadReports" type="button" class="btn btn-sm btn-outline-primary">Làm mới</button>
+    </div>
+</div>
+
+<div class="mod-card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã BC</th>
+                    <th>Mức độ</th>
+                    <th>Lý do & Đối tượng</th>
+                    <th>Trạng thái</th>
+                    <th>Người nhận</th>
+                    <th>Thời gian gửi</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody id="modReportsBody">
+                <tr><td colspan="7" class="text-center text-muted py-4">Đang tải...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="reportInspectorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Hồ sơ báo cáo, Bằng chứng SHA-256 & Ra quyết định</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="reportInspectorBody" class="mb-4"></div>
+                <form id="resolveReportForm" class="border-top pt-3">
+                    <h6 class="fw-bold mb-3">Ra quyết định xử lý báo cáo (KD-04-01)</h6>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Biện pháp xử lý *</label>
+                            <select id="resolveMeasureSelect" class="form-select" required>
+                                <option value="Nhắc nhở">Nhắc nhở</option>
+<option value="Cảnh cáo">Cảnh cáo</option>
+<option value="Tạm khóa">Tạm khóa</option>
+<option value="Đề xuất khóa vĩnh viễn">Đề xuất khóa vĩnh viễn</option>
+<option value="Khóa vĩnh viễn">Khóa vĩnh viễn</option>
+<option value="Hạn chế ghép">Hạn chế ghép</option>
+<option value="Bác báo cáo">Bác báo cáo</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Ngày hết hạn (bắt buộc với Tạm khóa / Hạn chế ghép)</label>
+                            <input id="resolveExpiresAt" type="datetime-local" class="form-control">
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button type="submit" class="btn btn-danger w-100 fw-semibold">Xác nhận quyết định</button>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Lý do quyết định *</label>
+                            <textarea id="resolveReasonInput" class="form-control" rows="2" required maxlength="500" placeholder="Ghi rõ căn cứ bằng chứng và mức xử lý..."></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

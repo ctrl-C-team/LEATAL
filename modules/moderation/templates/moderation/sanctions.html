@@ -1,0 +1,190 @@
+{% extends "moderation/layout.html" %}
+{% block title %}Quản lý chế tài & Khóa vĩnh viễn (KD-04, KD-06) — LEATAL{% endblock %}
+
+{% block content %}
+<div class="section-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Nhật ký Chế tài, Duyệt Khóa vĩnh viễn & Mở khóa hết hạn</h4>
+        <p class="text-muted small mb-0">Mã nghiệp vụ KD-04-01, KD-04-02 & KD-06-01 — Đảm bảo quy tắc 2 người phê duyệt cho Khóa vĩnh viễn.</p>
+    </div>
+    <button id="btnAutoUnlockExpired" type="button" class="btn btn-success btn-sm fw-semibold">
+        Tự động mở khóa hết hạn <span id="expiredPendingBadge" class="badge bg-light text-dark ms-1">0</span>
+    </button>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="mod-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Áp dụng chế tài chủ động (KD-04-01)</h6>
+            <form id="manualSanctionForm">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Mã tài khoản bị xử lý *</label>
+                    <input id="manualUserId" type="number" min="1" class="form-control" required placeholder="VD: 2">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Biện pháp *</label>
+                    <select id="manualMeasure" class="form-select" required>
+                        <option value="Nhắc nhở">Nhắc nhở</option>
+<option value="Cảnh cáo">Cảnh cáo</option>
+<option value="Tạm khóa">Tạm khóa</option>
+<option value="Đề xuất khóa vĩnh viễn">Đề xuất khóa vĩnh viễn</option>
+<option value="Khóa vĩnh viễn">Khóa vĩnh viễn</option>
+<option value="Hạn chế ghép">Hạn chế ghép</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Ngày hết hạn (với biện pháp có thời hạn)</label>
+                    <input id="manualExpiresAt" type="datetime-local" class="form-control">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Lý do xử lý *</label>
+                    <textarea id="manualReason" class="form-control" rows="3" required maxlength="500" placeholder="Nhập lý do áp dụng chế tài..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-dark w-100 fw-semibold">Ghi nhật ký chế tài</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="mod-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h6 class="fw-bold mb-0">Tra cứu nhật ký chế tài (KD-06-01)</h6>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <input id="filterSanctionUser" type="number" min="1" class="form-control form-control-sm" style="width: 115px;" placeholder="User ID">
+                    <select id="filterSanctionMeasure" class="form-select form-select-sm" style="width: 185px;">
+                        <option value="">Tất cả biện pháp</option>
+<option value="Nhắc nhở">Nhắc nhở</option>
+<option value="Cảnh cáo">Cảnh cáo</option>
+<option value="Tạm khóa">Tạm khóa</option>
+<option value="Đề xuất khóa vĩnh viễn">Đề xuất khóa vĩnh viễn</option>
+<option value="Khóa vĩnh viễn">Khóa vĩnh viễn</option>
+<option value="Hạn chế ghép">Hạn chế ghép</option>
+<option value="Mở khóa">Mở khóa</option>
+<option value="Gỡ hạn chế">Gỡ hạn chế</option>
+<option value="Bác báo cáo">Bác báo cáo</option>
+<option value="Gỡ chế tài">Gỡ chế tài</option>
+                    </select>
+                    <div class="form-check m-0">
+                        <input id="filterSanctionActive" class="form-check-input" type="checkbox">
+                        <label class="form-check-label small" for="filterSanctionActive">Còn hiệu lực</label>
+                    </div>
+                    <div class="form-check m-0">
+                        <input id="filterPendingPerm" class="form-check-input" type="checkbox">
+                        <label class="form-check-label small text-danger fw-semibold" for="filterPendingPerm">Chờ duyệt khóa VV</label>
+                    </div>
+                    <button id="btnFilterSanctions" type="button" class="btn btn-sm btn-primary">Lọc</button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã NK</th>
+                            <th>Tài khoản</th>
+                            <th>Biện pháp</th>
+                            <th>Lý do</th>
+                            <th>Hết hạn</th>
+                            <th>Ngày xử lý</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sanctionsTableBody">
+                        <tr><td colspan="7" class="text-center text-muted py-4">Đang tải...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="mod-card p-4">
+            <h6 class="fw-bold mb-3">Chế tài có thời hạn đã hết hạn chờ mở khóa (KD-04-02)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã NK</th>
+                            <th>Tài khoản</th>
+                            <th>Biện pháp</th>
+                            <th>Hết hạn lúc</th>
+                            <th>Lý do gốc</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expiredSanctionsBody">
+                        <tr><td colspan="5" class="text-center text-muted py-3">Đang kiểm tra...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="sanctionDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Chi tiết bản ghi chế tài</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div id="sanctionDetailBody" class="modal-body"></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="reviewProposalModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Super Admin phê duyệt Khóa vĩnh viễn <span id="reviewProposalLabel"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="reviewProposalForm" class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Quyết định phê duyệt *</label>
+                    <select id="reviewApproveSelect" class="form-select">
+                        <option value="true">Phê duyệt — Khóa vĩnh viễn tài khoản</option>
+                        <option value="false">Từ chối đề xuất — Áp dụng biện pháp thay thế</option>
+                    </select>
+                </div>
+                <div id="reviewFallbackWrap" class="d-none border rounded p-2 mb-3 bg-light">
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Biện pháp thay thế (tùy chọn)</label>
+                        <select id="reviewFallbackMeasure" class="form-select form-select-sm">
+                            <option value="">Không áp dụng biện pháp thay thế</option>
+<option value="Nhắc nhở">Nhắc nhở</option>
+<option value="Cảnh cáo">Cảnh cáo</option>
+<option value="Tạm khóa">Tạm khóa</option>
+<option value="Hạn chế ghép">Hạn chế ghép</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label small mb-1">Ngày hết hạn biện pháp thay thế</label>
+                        <input id="reviewFallbackExpires" type="datetime-local" class="form-control form-control-sm">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Lý do phê duyệt / từ chối *</label>
+                    <textarea id="reviewReasonInput" class="form-control" rows="3" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-danger w-100 fw-semibold">Xác nhận quyết định Super Admin</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="liftSanctionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Chủ động Mở khóa / Gỡ chế tài <span id="liftSanctionLabel"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="liftSanctionForm" class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Lý do mở khóa / gỡ chế tài *</label>
+                    <textarea id="liftReasonInput" class="form-control" rows="3" required placeholder="Ghi rõ căn cứ mở khóa sớm hoặc gỡ chế tài..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-success w-100 fw-semibold">Xác nhận gỡ chế tài</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

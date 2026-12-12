@@ -1,0 +1,51 @@
+{% extends "safety_support/layout.html" %}
+{% block title %}Trung tâm Trợ giúp & FAQ (BV-05) — LEATAL{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h4 class="fw-bold mb-1">Trung tâm Trợ giúp, Câu hỏi thường gặp & Chính sách</h4>
+    <p class="text-muted small mb-0">Mã nghiệp vụ BV-05-01 — Tra cứu hướng dẫn theo danh mục, từ khóa và đọc văn bản chính sách hiệu lực.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="leatal-card p-4 mb-4">
+            <div class="input-group mb-3">
+                <input id="helpSearchInput" type="text" class="form-control" placeholder="Tìm kiếm hướng dẫn theo từ khóa (VD: báo cáo, micro, ghép cặp)...">
+                <button id="helpSearchBtn" class="btn btn-primary" type="button">Tìm kiếm</button>
+            </div>
+            <div id="helpCategoryPills" class="d-flex flex-wrap gap-2 mb-3"></div>
+            <div id="guidesListGrid" class="row g-3">
+                <div class="col-12 text-center text-muted py-4">Đang tải bài hướng dẫn...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="leatal-card p-4">
+            <h6 class="fw-bold mb-3">Văn bản chính sách đang hiệu lực</h6>
+            <select id="policyTypeFilter" class="form-select form-select-sm mb-3">
+                <option value="">Tất cả loại văn bản</option>
+<option value="Điều khoản sử dụng">Điều khoản sử dụng</option>
+<option value="Chính sách quyền riêng tư">Chính sách quyền riêng tư</option>
+<option value="Quy tắc cộng đồng">Quy tắc cộng đồng</option>
+            </select>
+            <div id="policiesListBox" class="list-group list-group-flush">
+                <div class="text-muted small py-2">Đang tải...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="readerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 id="readerModalTitle" class="modal-title fw-bold">Nội dung</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div id="readerModalBody" class="modal-body"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}

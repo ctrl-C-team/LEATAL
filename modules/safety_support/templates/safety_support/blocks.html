@@ -1,0 +1,50 @@
+{% extends "safety_support/layout.html" %}
+{% block title %}Quản lý chặn người dùng (BV-02) — LEATAL{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h4 class="fw-bold mb-1">Chặn người dùng & Danh sách đang chặn</h4>
+    <p class="text-muted small mb-0">Mã nghiệp vụ BV-02-01 — Chặn 2 chiều; nếu đang gọi ghép sẽ ngắt phiên ngay và bật Auto-Next.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="leatal-card p-4">
+            <h6 class="fw-bold mb-3">Chặn người dùng mới</h6>
+            <form id="blockUserForm">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Mã người dùng cần chặn *</label>
+                    <input id="blockTargetUserId" type="number" min="1" class="form-control" required placeholder="VD: 2">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Mã phiên đang gọi (nếu chặn trong lúc gọi)</label>
+                    <input id="blockSessionId" type="number" min="1" class="form-control" placeholder="Để trống nếu chặn ngoài cuộc gọi">
+                    <div class="form-text">Nếu truyền mã phiên ghép cặp đang diễn ra, hệ thống sẽ kết thúc phiên ngay và trả tín hiệu <code>auto_next</code>.</div>
+                </div>
+                <button type="submit" class="btn btn-dark w-100 fw-semibold">Xác nhận chặn</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="leatal-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Danh sách người dùng đang bị chặn</h6>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã</th>
+                            <th>Người dùng</th>
+                            <th>Thời điểm chặn</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="blocksTableBody">
+                        <tr><td colspan="4" class="text-center text-muted py-3">Đang tải...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

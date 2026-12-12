@@ -1,0 +1,101 @@
+{% extends "safety_support/layout.html" %}
+{% block title %}Tổng quan An toàn & Hỗ trợ — LEATAL{% endblock %}
+
+{% block content %}
+<div class="section-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Trung tâm Bảo vệ & Hỗ trợ Người dùng</h4>
+        <p class="text-muted small mb-0">Phân hệ MOD-05 (BV-01-01 đến BV-05-01) — Báo cáo, chặn, thông báo, hỗ trợ, khiếu nại và FAQ.</p>
+    </div>
+    <a href="{{ url_for('safety_support.reports_page') }}" class="btn btn-danger btn-sm">+ Gửi báo cáo vi phạm</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-lg-2">
+        <a href="{{ url_for('safety_support.reports_page') }}" class="text-decoration-none text-reset">
+            <div class="leatal-card leatal-kpi leatal-kpi-red p-3 h-100">
+                <div class="small text-muted">Báo cáo đã gửi</div>
+                <div id="kpiReports" class="fs-3 fw-bold mt-1">—</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <a href="{{ url_for('safety_support.blocks_page') }}" class="text-decoration-none text-reset">
+            <div class="leatal-card leatal-kpi leatal-kpi-amber p-3 h-100">
+                <div class="small text-muted">Đang chặn</div>
+                <div id="kpiBlocks" class="fs-3 fw-bold mt-1">—</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <a href="{{ url_for('safety_support.notifications_page') }}" class="text-decoration-none text-reset">
+            <div class="leatal-card leatal-kpi p-3 h-100">
+                <div class="small text-muted">Thông báo mới</div>
+                <div id="kpiUnread" class="fs-3 fw-bold mt-1">—</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <a href="{{ url_for('safety_support.support_page') }}" class="text-decoration-none text-reset">
+            <div class="leatal-card leatal-kpi leatal-kpi-teal p-3 h-100">
+                <div class="small text-muted">Phiếu hỗ trợ</div>
+                <div id="kpiTickets" class="fs-3 fw-bold mt-1">—</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <a href="{{ url_for('safety_support.support_page') }}" class="text-decoration-none text-reset">
+            <div class="leatal-card leatal-kpi leatal-kpi-amber p-3 h-100">
+                <div class="small text-muted">Khiếu nại</div>
+                <div id="kpiAppeals" class="fs-3 fw-bold mt-1">—</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <a href="{{ url_for('safety_support.help_center_page') }}" class="text-decoration-none text-reset">
+            <div class="leatal-card leatal-kpi leatal-kpi-teal p-3 h-100">
+                <div class="small text-muted">Bài hướng dẫn</div>
+                <div id="kpiGuides" class="fs-3 fw-bold mt-1">—</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="leatal-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Báo cáo vi phạm gần đây</h6>
+                <a href="{{ url_for('safety_support.reports_page') }}" class="small">Xem tất cả</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã</th>
+                            <th>Đối tượng</th>
+                            <th>Lý do</th>
+                            <th>Trạng thái</th>
+                            <th>Ngày gửi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dashRecentReports">
+                        <tr><td colspan="5" class="text-center text-muted py-3">Đang tải...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="leatal-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Thông báo gần nhất</h6>
+                <a href="{{ url_for('safety_support.notifications_page') }}" class="small">Mở hộp thư</a>
+            </div>
+            <ul id="dashRecentNotifs" class="list-group list-group-flush">
+                <li class="list-group-item text-center text-muted py-3">Đang tải...</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

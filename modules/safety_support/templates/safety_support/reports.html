@@ -1,0 +1,112 @@
+{% extends "safety_support/layout.html" %}
+{% block title %}Báo cáo vi phạm (BV-01) — LEATAL{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h4 class="fw-bold mb-1">Báo cáo vi phạm & Theo dõi trạng thái</h4>
+    <p class="text-muted small mb-0">Mã nghiệp vụ BV-01-01 & BV-01-02 — Gửi báo cáo không ngắt phiên gọi và tự động băm bằng chứng SHA-256.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="leatal-card p-4">
+            <h6 class="fw-bold mb-3">Gửi báo cáo vi phạm mới</h6>
+            <form id="createReportForm">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Mã người bị báo cáo *</label>
+                    <input id="reportTargetUserId" type="number" min="1" class="form-control" required placeholder="VD: 2">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Lý do báo cáo *</label>
+                    <select id="reportReasonSelect" class="form-select" required>
+                        <option value="">Đang tải danh mục...</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold d-block">Ngữ cảnh xảy ra vi phạm *</label>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="reportSourceType" id="srcSession" value="session" checked>
+                        <label class="form-check-label small" for="srcSession">Phiên luyện tập (Call)</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="reportSourceType" id="srcConv" value="conversation">
+                        <label class="form-check-label small" for="srcConv">Cuộc trò chuyện (Chat 1-1)</label>
+                    </div>
+                </div>
+                <div id="reportSessionWrap" class="mb-3">
+                    <label class="form-label small fw-semibold">Mã phiên luyện tập (ma_phien) *</label>
+                    <input id="reportSessionId" type="number" min="1" class="form-control" placeholder="VD: 1">
+                </div>
+                <div id="reportConversationWrap" class="mb-3 d-none">
+                    <label class="form-label small fw-semibold">Mã cuộc trò chuyện (ma_cuoc_tro_chuyen) *</label>
+                    <input id="reportConversationId" type="number" min="1" class="form-control" placeholder="VD: 1">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Mã phiên đăng nhập (tùy chọn)</label>
+                    <input id="reportLoginSessionId" type="number" min="1" class="form-control" placeholder="Để trống nếu hệ thống tự nhận">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Mô tả chi tiết</label>
+                    <textarea id="reportDescription" class="form-control" rows="3" maxlength="500" placeholder="Mô tả hành vi vi phạm (tối đa 500 ký tự)..."></textarea>
+                </div>
+                <div class="border rounded p-3 bg-light mb-3">
+                    <div class="small fw-bold mb-2">Bằng chứng đính kèm (tùy chọn — tự tạo mã băm SHA-256)</div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Loại bằng chứng</label>
+                        <select id="reportEvidenceType" class="form-select form-select-sm">
+                            <option value="Ảnh người dùng">Ảnh người dùng</option>
+<option value="Trích chat hệ thống">Trích chat hệ thống</option>
+<option value="Hồ sơ chụp">Hồ sơ chụp</option>
+<option value="Siêu dữ liệu phiên">Siêu dữ liệu phiên</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Nội dung trích xuất</label>
+                        <textarea id="reportEvidenceContent" class="form-control form-control-sm" rows="2" placeholder="Đoạn tin nhắn hoặc mô tả bằng chứng..."></textarea>
+                    </div>
+                    <div>
+                        <label class="form-label small mb-1">Đường dẫn tệp minh chứng</label>
+                        <input id="reportEvidencePath" type="text" class="form-control form-control-sm" placeholder="VD: uploads/evidence_01.png">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-danger w-100 fw-semibold">Gửi báo cáo vi phạm</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="leatal-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Lịch sử báo cáo đã gửi (BV-01-02)</h6>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã</th>
+                            <th>Người bị báo cáo</th>
+                            <th>Lý do</th>
+                            <th>Ngữ cảnh</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportsTableBody">
+                        <tr><td colspan="6" class="text-center text-muted py-3">Đang tải...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="reportDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Chi tiết báo cáo & Bằng chứng SHA-256</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div id="reportDetailBody" class="modal-body"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
