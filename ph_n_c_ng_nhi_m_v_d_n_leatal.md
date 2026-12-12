@@ -2,7 +2,7 @@
 
 **Đề tài:** Xây dựng website hỗ trợ thực hành giao tiếp tiếng Anh trực tuyến (Ứng dụng Leatal).
 
-**Công nghệ:** Python (Flask/Django mô hình MVC), Microsoft SQL Server, WebRTC, HTML/CSS/JavaScript.
+**Công nghệ:** Python (Flask/Django mô hình MVC), PostgreSQL, WebRTC, HTML/CSS/JavaScript.
 
 **Căn cứ:** Mục 4 của `Nhóm CTRL C báo cáo giữa kì.pdf`. Phân công triển khai đề xuất cho giai đoạn lập trình và tích hợp hệ thống.
 
@@ -66,9 +66,9 @@ Xây dựng trọn bộ luồng đăng ký đủ 18 tuổi, xác minh OTP, liên
 
 Xây dựng cổng quản trị tách biệt, cơ chế RBAC cho 4 vai trò vận hành (Super Admin, Kiểm duyệt viên, Phân tích viên, Nhân viên hỗ trợ), nhật ký kiểm toán bất biến và quản trị toàn bộ danh mục/tham số hệ thống.
 
-**Nhiệm vụ bổ sung:** Khởi tạo cấu trúc Python MVC, kết nối SQL Server (`core/database.py`), lớp cha `BaseModel`, middleware phân quyền, layout dùng chung (`base_user.html`, `base_admin.html`). Quản lý nhánh `develop`, review PR và tích hợp toàn hệ thống.
+**Nhiệm vụ bổ sung:** Khởi tạo cấu trúc Python MVC, kết nối PostgreSQL (`core/database.py`), lớp cha `BaseModel`, middleware phân quyền, layout dùng chung (`base_user.html`, `base_admin.html`). Quản lý nhánh `develop`, review PR và tích hợp toàn hệ thống.
 
-**Sản phẩm bàn giao:** Khung dự án `core/`, script khởi tạo 47 bảng SQL Server, Model, Controller, Route, Template và kiểm thử cho 2 phân hệ được giao qua Pull Request.
+**Sản phẩm bàn giao:** Khung dự án `core/`, script khởi tạo 47 bảng PostgreSQL, Model, Controller, Route, Template và kiểm thử cho 2 phân hệ được giao qua Pull Request.
 
 **Tiêu chí nghiệm thu:** Đảm bảo ràng buộc đủ 18 tuổi, một phiên đăng nhập hoạt động, phân quyền Admin chặt chẽ và bảo toàn dữ liệu khi ẩn danh mục đang dùng.
 
@@ -134,13 +134,13 @@ Xây dựng phòng gọi video thời gian thực bằng WebRTC/WebSocket, hiể
 | TKE-03-01 | Thống kê tỷ lệ ngừng hoạt động theo kỳ (Churn Rate) & Tài khoản bỏ lâu ngày |
 | TKE-04-01 | Thống kê yêu cầu xóa tài khoản, Lý do xóa, Tỷ lệ khôi phục trong 90 ngày & Xóa hoàn tất |
 
-Xây dựng các truy vấn tổng hợp (đếm, tổng, trung bình) từ SQL Server và trực quan hóa biểu đồ cho Phân tích viên & Super Admin, đảm bảo không để lộ nội dung riêng tư của người dùng.
+Xây dựng các truy vấn tổng hợp (đếm, tổng, trung bình) từ PostgreSQL và trực quan hóa biểu đồ cho Phân tích viên & Super Admin, đảm bảo không để lộ nội dung riêng tư của người dùng.
 
 **Nhiệm vụ bổ sung:** Ghi nhận chính xác các mốc thời gian (`Thời điểm kết nối`, `Thời điểm kết thúc`) và sự kiện thống kê (`SỰ KIỆN THỐNG KÊ`) để phục vụ tính toán thời lượng phiên hợp lệ ($\ge 10$ giây).
 
 **Sản phẩm bàn giao:** Signaling Server/WebRTC client, Model, Controller, Template phòng gọi & Dashboard biểu đồ thống kê qua Pull Request.
 
-**Tiêu chí nghiệm thu:** Hai trình duyệt kết nối được âm thanh/hình ảnh; gọi nhỡ không tính thời lượng; số liệu thống kê khớp dữ liệu trong SQL Server.
+**Tiêu chí nghiệm thu:** Hai trình duyệt kết nối được âm thanh/hình ảnh; gọi nhỡ không tính thời lượng; số liệu thống kê khớp dữ liệu trong PostgreSQL.
 
 ### 2.4. Bùi Trọng Tuấn Tài
 
@@ -195,10 +195,10 @@ Xây dựng hàng chờ phiếu hỗ trợ cho Nhân viên hỗ trợ, luồng c
 
 ## 3. Quy định phối hợp và tích hợp
 
-Toàn nhóm phát triển trên một repository Python chung, mỗi người cài đặt SQL Server local riêng và dùng chung script tạo 47 bảng từ `docs/database_schema.sql`. Không tạo 4 dự án độc lập.
+Toàn nhóm phát triển trên một repository Python chung, mỗi người cài đặt PostgreSQL local riêng và dùng chung script tạo 47 bảng từ `docs/database_schema.sql`. Không tạo 4 dự án độc lập.
 
 Luồng nghiệm thu chung: đăng ký & xác minh → hoàn thiện hồ sơ → thiết lập tiêu chí → tìm & ghép cặp → gọi WebRTC & Ice-breaker → kết bạn & nhắn tin → báo cáo/chặn → kiểm duyệt & khiếu nại → thống kê hệ thống.
 
 - Mỗi người chỉ sửa code trong thư mục `modules/` của mình; thay đổi trong `core/` hoặc `templates/base_*.html` phải trao đổi với Trưởng nhóm (Nguyễn Xuân Lợi).
 - Tạo nhánh tính năng từ `develop`, commit theo chuẩn `[Mã-Module] Mô tả`, push lên GitHub bằng VSCode và mở Pull Request vào `develop`. Tuyệt đối không push trực tiếp lên `main`.
-- Không commit file `.env`, thông tin kết nối SQL Server cá nhân, thư mục `venv/` hoặc ảnh/tệp tải lên thực tế.
+- Không commit file `.env`, thông tin kết nối PostgreSQL cá nhân, thư mục `venv/` hoặc ảnh/tệp tải lên thực tế.

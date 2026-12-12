@@ -1,0 +1,33 @@
+{% extends "live_call/layout.html" %}
+{% block title %}Chọn tài khoản test — LEATAL Live Call{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 640px; margin: 0 auto;">
+  <h2>Chế độ kiểm thử cục bộ (Phòng gọi)</h2>
+  <p class="muted">Chọn tài khoản trong PostgreSQL <code>leatal_db</code> để mở 2 tab trình duyệt kiểm thử WebRTC và gọi trực tiếp bạn bè.</p>
+
+  {% if db_error %}
+    <div class="alert alert-danger" role="alert">
+      <strong>Lỗi kết nối PostgreSQL:</strong> {{ db_error }}
+    </div>
+  {% endif %}
+
+  {% if users %}
+    <form method="post">
+      <div style="margin-bottom: 14px;">
+        <label for="user_id" style="display:block; font-weight:600; margin-bottom:6px;">Chọn người học:</label>
+        <select name="user_id" id="user_id">
+          {% for u in users %}
+            <option value="{{ u.ma_nguoi_dung }}" {% if u.ma_nguoi_dung == current_user_id %}selected{% endif %}>
+              #{{ u.ma_nguoi_dung }} — {{ u.ten_hien_thi or u.email }} ({{ u.ma_trinh_do or 'Chưa đặt' }} · {{ u.trang_thai_tai_khoan }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Vào phòng gọi</button>
+    </form>
+  {% elif not db_error %}
+    <p class="muted">Chưa có tài khoản nào trong bảng <code>nguoi_dung</code>.</p>
+  {% endif %}
+</div>
+{% endblock %}

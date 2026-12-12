@@ -1,0 +1,36 @@
+{% extends "matching_social/layout.html" %}
+{% block title %}Phiên luyện tập #{{ session_info.ma_phien }} — LEATAL{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 720px; margin: 0 auto;">
+  <span class="badge badge-online">KN-02-03 • Ghép cặp thành công</span>
+  <h2 style="margin-top: 10px;">Đã tạo phiên luyện tập #{{ session_info.ma_phien }}</h2>
+  <p class="muted">
+    Hệ thống đã ghi nhận bản ghi vào bảng <code>phien_luyen_tap</code> &amp; <code>tham_gia</code> để chuyển tiếp sang phòng gọi WebRTC (<code>modules/live_call/</code>).
+  </p>
+
+  <div style="display: grid; gap: 12px; margin: 18px 0;">
+    <div><strong>Loại phiên:</strong> {{ session_info.loai_phien }}</div>
+    <div><strong>Trạng thái:</strong> {{ session_info.trang_thai }}</div>
+    <div>
+      <strong>Chủ đề gợi ý (Ice-breaker):</strong>
+      {% if session_info.ma_chu_de %}
+        {{ session_info.ten_tieng_anh }} ({{ session_info.ten_tieng_viet }})
+      {% else %}
+        Tự do
+      {% endif %}
+    </div>
+    {% if session_info.partner %}
+      <div style="padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: #f8fafc;">
+        <strong>Đối tác được ghép:</strong> {{ session_info.partner.ten_hien_thi or ('Người học #' ~ session_info.partner.ma_nguoi_dung) }}
+        <span class="badge badge-level">{{ session_info.partner.ma_trinh_do or 'N/A' }}</span>
+      </div>
+    {% endif %}
+  </div>
+
+  <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+    <a class="btn btn-primary" href="{{ url_for('matching_social.lobby_page') }}">Quay lại sảnh ghép cặp</a>
+    <a class="btn btn-outline" href="{{ url_for('matching_social.friends_page') }}">Mở danh sách bạn bè</a>
+  </div>
+</div>
+{% endblock %}
