@@ -1,0 +1,36 @@
+{% extends "safety_support/layout.html" %}
+{% block title %}Thông báo & Cấu hình (BV-03) — LEATAL{% endblock %}
+
+{% block content %}
+<div class="section-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Trung tâm Thông báo</h4>
+        <p class="text-muted small mb-0">Mã nghiệp vụ BV-03-01 — Đọc, xóa thông báo và tùy chỉnh nhóm nhận thông báo (nhóm SECURITY luôn bật).</p>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+        <div class="form-check m-0">
+            <input id="filterUnreadOnly" class="form-check-input" type="checkbox">
+            <label class="form-check-label small" for="filterUnreadOnly">Chỉ hiện chưa đọc (<span id="notifUnreadCounter">0</span>)</label>
+        </div>
+        <button id="markAllReadBtn" type="button" class="btn btn-outline-primary btn-sm">Đánh dấu tất cả đã đọc</button>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="leatal-card overflow-hidden">
+            <div id="notificationsList" class="list-group list-group-flush">
+                <div class="text-center text-muted py-4">Đang tải thông báo...</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="leatal-card p-4">
+            <h6 class="fw-bold mb-3">Cấu hình bật / tắt nhóm thông báo</h6>
+            <div id="notificationSettingsBox">
+                <div class="text-muted small">Đang tải cấu hình...</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
