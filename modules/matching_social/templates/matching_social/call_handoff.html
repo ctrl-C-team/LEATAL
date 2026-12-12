@@ -3,17 +3,17 @@
 
 {% block content %}
 <div class="card" style="max-width: 720px; margin: 0 auto;">
-  <span class="badge badge-online">KN-02-03 • Ghép cặp thành công</span>
-  <h2 style="margin-top: 10px;">Đã tạo phiên luyện tập #{{ session_info.ma_phien }}</h2>
+  <span class="badge badge-online">Ghép cặp thành công</span>
+  <h2 style="margin-top: 10px;">Phiên luyện tập #{{ session_info.ma_phien }} đã sẵn sàng</h2>
   <p class="muted">
-    Hệ thống đã ghi nhận bản ghi vào bảng <code>phien_luyen_tap</code> &amp; <code>tham_gia</code> để chuyển tiếp sang phòng gọi WebRTC (<code>modules/live_call/</code>).
+    Bạn đã được ghép cặp với đối tác luyện nói. Kiểm tra chủ đề gợi ý bên dưới trước khi vào phòng gọi.
   </p>
 
   <div style="display: grid; gap: 12px; margin: 18px 0;">
     <div><strong>Loại phiên:</strong> {{ session_info.loai_phien }}</div>
     <div><strong>Trạng thái:</strong> {{ session_info.trang_thai }}</div>
     <div>
-      <strong>Chủ đề gợi ý (Ice-breaker):</strong>
+      <strong>Chủ đề gợi ý:</strong>
       {% if session_info.ma_chu_de %}
         {{ session_info.ten_tieng_anh }} ({{ session_info.ten_tieng_viet }})
       {% else %}
@@ -21,9 +21,9 @@
       {% endif %}
     </div>
     {% if session_info.partner %}
-      <div style="padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: #f8fafc;">
+      <div style="padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-subtle);">
         <strong>Đối tác được ghép:</strong> {{ session_info.partner.ten_hien_thi or ('Người học #' ~ session_info.partner.ma_nguoi_dung) }}
-        <span class="badge badge-level">{{ session_info.partner.ma_trinh_do or 'N/A' }}</span>
+        <span class="badge badge-level">{{ session_info.partner.ma_trinh_do or 'Chưa đặt' }}</span>
       </div>
     {% endif %}
   </div>
