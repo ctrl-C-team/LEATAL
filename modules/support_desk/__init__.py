@@ -2,7 +2,10 @@ import importlib
 import pkgutil
 from flask import Blueprint, current_app, request, session
 
-support_desk_bp = Blueprint("support_desk", __name__, url_prefix="/support-desk")
+support_desk_bp = Blueprint("support_desk", __name__, url_prefix="/support-desk",
+    template_folder="templates",
+    static_folder="static",
+)
 
 
 def get_current_admin_id() -> int | None:
