@@ -1,0 +1,125 @@
+{% extends "support_desk/layout.html" %}
+{% block title %}Quản trị Trung tâm Hướng dẫn & FAQ (HT-04) — LEATAL{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h4 class="fw-bold mb-1">Quản trị Trung tâm Hướng dẫn & Câu hỏi thường gặp (FAQ)</h4>
+    <p class="text-muted small mb-0">Mã nghiệp vụ HT-04-01 — Tạo, chỉnh sửa, sắp xếp thứ tự, bật/tắt Ẩn-Hiện hoặc xóa danh mục và bài viết hướng dẫn.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="sd-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 id="catFormTitle" class="fw-bold mb-0">Thêm danh mục hướng dẫn</h6>
+                <button id="btnResetCatForm" type="button" class="btn btn-link btn-sm p-0">Làm mới</button>
+            </div>
+            <form id="hcCategoryForm">
+                <div class="row g-2 mb-2">
+                    <div class="col-7">
+                        <label class="form-label small fw-semibold">Mã danh mục *</label>
+                        <input id="catCodeInput" type="text" class="form-control form-control-sm" required maxlength="30" placeholder="VD: AUDIO_CALL">
+                    </div>
+                    <div class="col-5">
+                        <label class="form-label small fw-semibold">Thứ tự</label>
+                        <input id="catOrderInput" type="number" min="0" class="form-control form-control-sm" value="1">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Tên danh mục *</label>
+                    <input id="catNameInput" type="text" class="form-control form-control-sm" required maxlength="150" placeholder="VD: Âm thanh & Phòng gọi">
+                </div>
+                <button id="catSubmitBtn" type="submit" class="btn btn-dark btn-sm w-100 fw-semibold">Tạo danh mục</button>
+            </form>
+        </div>
+
+        <div class="sd-card p-3">
+            <h6 class="fw-bold mb-3">Danh sách danh mục hiện có</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã</th>
+                            <th>Tên danh mục</th>
+                            <th>Thứ tự</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="hcCategoriesBody">
+                        <tr><td colspan="4" class="text-center text-muted py-3">Đang tải...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="sd-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 id="artFormTitle" class="fw-bold mb-0">Thêm bài viết hướng dẫn / FAQ</h6>
+                <button id="btnResetArtForm" type="button" class="btn btn-link btn-sm p-0">Làm mới</button>
+            </div>
+            <form id="hcArticleForm">
+                <div class="row g-2 mb-2">
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Danh mục *</label>
+                        <select id="artCategorySelect" class="form-select form-select-sm" required></select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Trạng thái *</label>
+                        <select id="artStatusSelect" class="form-select form-select-sm" required>
+                            <option value="Hiện">Hiện</option>
+<option value="Ẩn">Ẩn</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Thứ tự</label>
+                        <input id="artOrderInput" type="number" min="0" class="form-control form-control-sm" value="1">
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Câu hỏi / Tiêu đề hướng dẫn *</label>
+                    <input id="artQuestionInput" type="text" class="form-control form-control-sm" required maxlength="255" placeholder="VD: Làm sao cấp quyền micro trên trình duyệt Chrome?">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nội dung trả lời chi tiết *</label>
+                    <textarea id="artAnswerInput" class="form-control form-control-sm" rows="4" required placeholder="Nhập các bước hướng dẫn chi tiết..."></textarea>
+                </div>
+                <button id="artSubmitBtn" type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">Tạo bài viết</button>
+            </form>
+        </div>
+
+        <div class="sd-card p-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h6 class="fw-bold mb-0">Danh sách bài viết hướng dẫn (gồm cả Ẩn và Hiện)</h6>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <input id="filterArtKeyword" type="text" class="form-control form-control-sm" style="width: 150px;" placeholder="Tìm từ khóa...">
+                    <select id="filterArtCategory" class="form-select form-select-sm" style="width: 155px;"></select>
+                    <select id="filterArtStatus" class="form-select form-select-sm" style="width: 120px;">
+                        <option value="">Tất cả</option>
+<option value="Hiện">Hiện</option>
+<option value="Ẩn">Ẩn</option>
+                    </select>
+                    <button id="btnFilterArticles" type="button" class="btn btn-sm btn-outline-primary">Lọc</button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã</th>
+                            <th>Câu hỏi & Danh mục</th>
+                            <th>Hiển thị</th>
+                            <th>Cập nhật</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="hcArticlesBody">
+                        <tr><td colspan="5" class="text-center text-muted py-4">Đang tải...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "support_desk/layout.html" %}
+{% block title %}Tổng quan & Thống kê Hỗ trợ (HT-03) — LEATAL{% endblock %}
+
+{% block content %}
+<div class="section-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Trung tâm Hỗ trợ Người dùng — Tổng quan & Lịch sử</h4>
+        <p class="text-muted small mb-0">Mã nghiệp vụ HT-01-01 & HT-03-01 — Theo dõi phản hồi mới từ người dùng, hiệu suất hỗ trợ và tra cứu lịch sử phiếu.</p>
+    </div>
+    <a href="{{ url_for('support_desk.tickets_page') }}" class="btn btn-primary btn-sm fw-semibold">Mở hàng chờ phiếu hỗ trợ</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl">
+        <div class="sd-card sd-kpi sd-kpi-red p-3 h-100">
+            <div class="small text-muted">Phiếu có phản hồi mới</div>
+            <div id="kpiNewReplies" class="fs-3 fw-bold text-danger mt-1">—</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl">
+        <div class="sd-card sd-kpi sd-kpi-blue p-3 h-100">
+            <div class="small text-muted">Tổng phiếu hỗ trợ</div>
+            <div id="kpiTotalTickets" class="fs-3 fw-bold mt-1">—</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl">
+        <div class="sd-card sd-kpi sd-kpi-amber p-3 h-100">
+            <div class="small text-muted">Đang mở / xử lý</div>
+            <div id="kpiOpenTickets" class="fs-3 fw-bold mt-1">—</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl">
+        <div class="sd-card sd-kpi p-3 h-100">
+            <div class="small text-muted">Đã đóng</div>
+            <div id="kpiClosedTickets" class="fs-3 fw-bold mt-1">—</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl">
+        <div class="sd-card sd-kpi sd-kpi-dark p-3 h-100">
+            <div class="small text-muted">Đã chuyển kiểm duyệt</div>
+            <div id="kpiEscalated" class="fs-3 fw-bold mt-1">—</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="sd-card p-3 h-100">
+            <h6 class="fw-bold mb-3">Phiếu đang mở có phản hồi mới từ người dùng</h6>
+            <ul id="sdNewRepliesList" class="list-group list-group-flush">
+                <li class="list-group-item text-center text-muted py-3">Đang tải...</li>
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="sd-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h6 class="fw-bold mb-0">Thống kê xử lý phiếu hỗ trợ (HT-03-01)</h6>
+                <form id="sdStatsFilterForm" class="d-flex align-items-center gap-2 flex-wrap">
+                    <input id="sdDateFrom" type="date" class="form-control form-control-sm" style="width: 145px;">
+                    <span class="small text-muted">đến</span>
+                    <input id="sdDateTo" type="date" class="form-control form-control-sm" style="width: 145px;">
+                    <button type="submit" class="btn btn-sm btn-primary">Lọc</button>
+                </form>
+            </div>
+            <div id="sdStatsBreakdown" class="text-muted small">Đang tải thống kê...</div>
+        </div>
+    </div>
+</div>
+
+<div class="sd-card p-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h6 class="fw-bold mb-0">Tra cứu lịch sử xử lý phiếu hỗ trợ (<span id="histTotalBadge">0</span>)</h6>
+        <form id="sdHistoryFilterForm" class="d-flex align-items-center gap-2 flex-wrap">
+            <input id="histKeyword" type="text" class="form-control form-control-sm" style="width: 170px;" placeholder="Từ khóa tiêu đề...">
+            <input id="histUserId" type="number" min="1" class="form-control form-control-sm" style="width: 105px;" placeholder="User ID">
+            <select id="histCategory" class="form-select form-select-sm" style="width: 170px;">
+                <option value="">Tất cả phân loại</option>
+<option value="Hỗ trợ kỹ thuật">Hỗ trợ kỹ thuật</option>
+<option value="Thắc mắc tài khoản">Thắc mắc tài khoản</option>
+<option value="Khiếu nại chế tài">Khiếu nại chế tài</option>
+            </select>
+            <select id="histStatus" class="form-select form-select-sm" style="width: 170px;">
+                <option value="">Tất cả trạng thái</option>
+<option value="Mới">Mới</option>
+<option value="Đang xử lý">Đang xử lý</option>
+<option value="Chờ người dùng">Chờ người dùng</option>
+<option value="Chuyển kiểm duyệt">Chuyển kiểm duyệt</option>
+<option value="Đã đóng">Đã đóng</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline-primary">Tra cứu</button>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã phiếu</th>
+                    <th>Người gửi</th>
+                    <th>Tiêu đề & Phân loại</th>
+                    <th>Trạng thái</th>
+                    <th>Phụ trách</th>
+                    <th>Cập nhật</th>
+                </tr>
+            </thead>
+            <tbody id="sdHistoryBody">
+                <tr><td colspan="6" class="text-center text-muted py-3">Đang tải...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

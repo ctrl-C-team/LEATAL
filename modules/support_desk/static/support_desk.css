@@ -1,0 +1,84 @@
+:root {
+    --sd-navy: #0f3d3e;
+    --sd-teal: #0d9488;
+    --sd-dark: #102a43;
+    --sd-bg: #f3f6f9;
+    --sd-border: #e2e8f0;
+}
+
+body {
+    background-color: var(--sd-bg);
+    color: #1e293b;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+.sd-navbar {
+    background: linear-gradient(90deg, var(--sd-dark), var(--sd-navy));
+}
+
+.sd-navbar .nav-link {
+    color: rgba(255, 255, 255, 0.85);
+    border-radius: 0.45rem;
+    padding: 0.45rem 0.85rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sd-navbar .nav-link:hover,
+.sd-navbar .nav-link.active {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.sd-card {
+    background: #ffffff;
+    border: 1px solid var(--sd-border);
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 8px rgba(16, 42, 67, 0.04);
+}
+
+.sd-kpi {
+    border-left: 4px solid var(--sd-teal);
+}
+
+.sd-kpi-blue { border-left-color: #2563eb; }
+.sd-kpi-amber { border-left-color: #d97706; }
+.sd-kpi-red { border-left-color: #dc2626; }
+.sd-kpi-dark { border-left-color: #334155; }
+
+.section-header {
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 0.65rem;
+    margin-bottom: 1.15rem;
+}
+
+.debug-bar {
+    background-color: #fef3c7;
+    border-bottom: 1px solid #fcd34d;
+    font-size: 0.875rem;
+}
+
+.row-new-reply {
+    background-color: #fffbeb !important;
+}
+
+.chat-bubble {
+    border-radius: 0.65rem;
+    padding: 0.75rem 0.95rem;
+    margin-bottom: 0.7rem;
+    border: 1px solid #e2e8f0;
+}
+
+.chat-bubble-user {
+    background-color: #eff6ff;
+    border-color: #bfdbfe;
+}
+
+.chat-bubble-staff {
+    background-color: #f0fdfa;
+    border-color: #99f6e4;
+}
+
+.pre-wrap-text {
+    white-space: pre-wrap;
+    line-height: 1.6;
+}

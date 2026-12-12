@@ -1,0 +1,168 @@
+{% extends "safety_support/layout.html" %}
+{% block title %}Hỗ trợ kỹ thuật & Khiếu nại (BV-04) — LEATAL{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h4 class="fw-bold mb-1">Phiếu hỗ trợ kỹ thuật & Khiếu nại chế tài</h4>
+    <p class="text-muted small mb-0">Mã nghiệp vụ BV-04-01 — Trao đổi trực tiếp với Nhân viên hỗ trợ hoặc gửi khiếu nại quyết định kiểm duyệt.</p>
+</div>
+
+<ul class="nav nav-tabs mb-4" id="supportTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#tabTickets" type="button">Phiếu hỗ trợ kỹ thuật</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#tabAppeals" type="button">Khiếu nại chế tài</button>
+    </li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade show active" id="tabTickets">
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="leatal-card p-4">
+                    <h6 class="fw-bold mb-3">Tạo phiếu hỗ trợ mới</h6>
+                    <form id="createTicketForm">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Phân loại yêu cầu *</label>
+                            <select id="ticketCategory" class="form-select" required>
+                                <option value="Hỗ trợ kỹ thuật">Hỗ trợ kỹ thuật</option>
+<option value="Thắc mắc tài khoản">Thắc mắc tài khoản</option>
+<option value="Khiếu nại chế tài">Khiếu nại chế tài</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Tiêu đề *</label>
+                            <input id="ticketTitle" type="text" class="form-control" required maxlength="200" placeholder="VD: Không bật được micro trong phòng gọi">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Nội dung chi tiết *</label>
+                            <textarea id="ticketContent" class="form-control" rows="4" required placeholder="Mô tả vấn đề bạn gặp phải..."></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Đường dẫn tệp đính kèm (tùy chọn)</label>
+                            <input id="ticketAttachmentPath" type="text" class="form-control form-control-sm" placeholder="VD: uploads/screenshot_error.png">
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold">Gửi phiếu hỗ trợ</button>
+                    </form>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="leatal-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+                        <h6 class="fw-bold mb-0">Phiếu hỗ trợ của bạn</h6>
+                        <select id="ticketStatusFilter" class="form-select form-select-sm" style="width: 190px;">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="Mới">Mới</option>
+                            <option value="Đang xử lý">Đang xử lý</option>
+                            <option value="Chờ người dùng">Chờ người dùng</option>
+                            <option value="Chuyển kiểm duyệt">Chuyển kiểm duyệt</option>
+                            <option value="Đã đóng">Đã đóng</option>
+                        </select>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Mã</th>
+                                    <th>Tiêu đề</th>
+                                    <th>Trạng thái</th>
+                                    <th>Cập nhật</th>
+                                    <th class="text-end">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ticketsTableBody">
+                                <tr><td colspan="5" class="text-center text-muted py-3">Đang tải...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="tabAppeals">
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="leatal-card p-4">
+                    <h6 class="fw-bold mb-3">Gửi khiếu nại quyết định chế tài</h6>
+                    <form id="createAppealForm">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Quyết định chế tài bị khiếu nại *</label>
+                            <select id="appealSanctionSelect" class="form-select" required>
+                                <option value="">Đang tải quyết định chế tài...</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Tiêu đề khiếu nại *</label>
+                            <input id="appealTitle" type="text" class="form-control" required maxlength="200" placeholder="VD: Đề nghị xem xét lại quyết định tạm khóa">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Lý do & giải trình *</label>
+                            <textarea id="appealContent" class="form-control" rows="4" required placeholder="Trình bày rõ căn cứ khiếu nại..."></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Tệp minh chứng (tùy chọn)</label>
+                            <input id="appealAttachmentPath" type="text" class="form-control form-control-sm" placeholder="VD: uploads/appeal_proof.png">
+                        </div>
+                        <button type="submit" class="btn btn-warning w-100 fw-semibold">Gửi hồ sơ khiếu nại</button>
+                    </form>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="leatal-card p-4 h-100">
+                    <h6 class="fw-bold mb-3">Lịch sử khiếu nại của bạn</h6>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Mã</th>
+                                    <th>Chế tài</th>
+                                    <th>Nội dung</th>
+                                    <th>Trạng thái</th>
+                                    <th class="text-end">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="appealsTableBody">
+                                <tr><td colspan="5" class="text-center text-muted py-3">Đang tải...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="ticketDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Hội thoại phiếu hỗ trợ</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="ticketModalMeta" class="border-bottom pb-3 mb-3"></div>
+                <div id="ticketMessagesThread" class="mb-3"></div>
+                <form id="ticketReplyForm" class="border-top pt-3">
+                    <label class="form-label small fw-semibold">Gửi phản hồi bổ sung</label>
+                    <textarea id="ticketReplyContent" class="form-control mb-2" rows="2" required placeholder="Nhập nội dung phản hồi..."></textarea>
+                    <button type="submit" class="btn btn-primary btn-sm">Gửi phản hồi</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="appealDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Chi tiết hồ sơ khiếu nại</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div id="appealDetailBody" class="modal-body"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}

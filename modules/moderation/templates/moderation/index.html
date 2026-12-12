@@ -1,0 +1,129 @@
+{% extends "moderation/layout.html" %}
+{% block title %}Giám sát & Thống kê Kiểm duyệt (KD-01, KD-07) — LEATAL{% endblock %}
+
+{% block content %}
+<div class="section-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Giám sát tự động 24h & Thống kê Kiểm duyệt</h4>
+        <p class="text-muted small mb-0">Mã nghiệp vụ KD-01-01 & KD-07-01 — Cảnh báo SLA 24h, tự động hạn chế ghép và phân tích tái phạm.</p>
+    </div>
+    <button id="btnRunAutoScan" type="button" class="btn btn-warning fw-semibold">Chạy quét tự động Hạn chế ghép</button>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="mod-card mod-kpi p-3 h-100">
+            <div class="small text-muted">Báo cáo chờ xử lý</div>
+            <div id="kpiPendingReports" class="fs-3 fw-bold mt-1">—</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="mod-card mod-kpi mod-kpi-danger p-3 h-100">
+            <div class="small text-muted">Cảnh báo quá SLA 24h</div>
+            <div id="kpiSlaOverdue" class="fs-3 fw-bold text-danger mt-1">—</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="mod-card mod-kpi mod-kpi-warning p-3 h-100">
+            <div class="small text-muted">Đang Hạn chế ghép</div>
+            <div id="kpiActiveRestrict" class="fs-3 fw-bold mt-1">—</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="mod-card mod-kpi mod-kpi-success p-3 h-100">
+            <div class="small text-muted">Tỷ lệ xử lý tự động</div>
+            <div id="kpiAutoRate" class="fs-3 fw-bold mt-1">—</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="mod-card mod-kpi mod-kpi-purple p-3 h-100">
+            <div class="small text-muted">Chỉ số tái phạm</div>
+            <div id="kpiRecidivism" class="fs-3 fw-bold mt-1">—</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="mod-card mod-kpi p-3 h-100">
+            <div class="small text-muted">Tổng đơn khiếu nại</div>
+            <div id="kpiAppealsTotal" class="fs-3 fw-bold mt-1">—</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="mod-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Tài khoản nguy cơ cao trong cửa sổ giám sát (KD-01-01)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tài khoản</th>
+                            <th>Người báo cáo độc lập</th>
+                            <th>Báo cáo khẩn cấp</th>
+                            <th>Tổng báo cáo</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="flaggedAccountsBody">
+                        <tr><td colspan="5" class="text-center text-muted py-3">Đang tải...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="mod-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Đang áp dụng Hạn chế ghép tạm thời</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã</th>
+                            <th>Tài khoản</th>
+                            <th>Hết hạn</th>
+                            <th>Lý do</th>
+                        </tr>
+                    </thead>
+                    <tbody id="activeRestrictionsBody">
+                        <tr><td colspan="4" class="text-center text-muted py-3">Đang tải...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mod-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h6 class="fw-bold mb-0">Thống kê hiệu quả kiểm duyệt (KD-07-01)</h6>
+        <form id="statsFilterForm" class="d-flex align-items-center gap-2 flex-wrap">
+            <input id="statsDateFrom" type="date" class="form-control form-control-sm" style="width: 150px;">
+            <span class="small text-muted">đến</span>
+            <input id="statsDateTo" type="date" class="form-control form-control-sm" style="width: 150px;">
+            <button type="submit" class="btn btn-sm btn-primary">Lọc thống kê</button>
+        </form>
+    </div>
+    <div id="statsBreakdownBox">
+        <div class="text-muted small">Đang tải thống kê...</div>
+    </div>
+</div>
+
+<div class="mod-card p-4">
+    <h6 class="fw-bold mb-3">Danh sách tài khoản tái phạm</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã tài khoản</th>
+                    <th>Thông tin</th>
+                    <th>Số lần chế tài</th>
+                    <th>Xử lý gần nhất</th>
+                </tr>
+            </thead>
+            <tbody id="repeatOffendersBody">
+                <tr><td colspan="4" class="text-center text-muted py-3">Đang tải...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
