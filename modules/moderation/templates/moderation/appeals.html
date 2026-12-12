@@ -1,0 +1,96 @@
+{% extends "moderation/layout.html" %}
+{% block title %}Xử lý khiếu nại chế tài (KD-05) — LEATAL{% endblock %}
+
+{% block content %}
+<div class="section-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Hàng chờ Khiếu nại Chế tài (<span id="appealQueueTotal">0</span>)</h4>
+        <p class="text-muted small mb-0">Mã nghiệp vụ KD-05-01 — Độc lập kiểm duyệt: người xử lý ban đầu không được tự xét khiếu nại của mình.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <select id="filterAppealStatus" class="form-select form-select-sm" style="width: 170px;">
+            <option value="">Tất cả trạng thái</option>
+<option value="Chờ xử lý">Chờ xử lý</option>
+<option value="Đang xem xét">Đang xem xét</option>
+<option value="Đã giải quyết">Đã giải quyết</option>
+        </select>
+        <select id="filterAppealDecision" class="form-select form-select-sm" style="width: 170px;">
+            <option value="">Tất cả quyết định</option>
+<option value="Giữ nguyên">Giữ nguyên</option>
+<option value="Giảm nhẹ">Giảm nhẹ</option>
+<option value="Gỡ phạt">Gỡ phạt</option>
+        </select>
+    </div>
+</div>
+
+<div class="mod-card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã KN</th>
+                    <th>Người khiếu nại</th>
+                    <th>Chế tài bị khiếu nại</th>
+                    <th>Trạng thái & Kết quả</th>
+                    <th>Ngày gửi</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody id="modAppealsBody">
+                <tr><td colspan="6" class="text-center text-muted py-4">Đang tải...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="appealInspectorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Hồ sơ khiếu nại & Ra phán quyết độc lập</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="appealInspectorBody" class="mb-4"></div>
+                <form id="resolveAppealForm" class="border-top pt-3">
+                    <h6 class="fw-bold mb-3">Ra quyết định giải quyết khiếu nại</h6>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Quyết định *</label>
+                            <select id="appealDecisionSelect" class="form-select" required>
+                                <option value="Giữ nguyên">Giữ nguyên</option>
+<option value="Giảm nhẹ">Giảm nhẹ</option>
+<option value="Gỡ phạt">Gỡ phạt</option>
+                            </select>
+                        </div>
+                        <div id="appealReduceMeasureWrap" class="col-md-8 d-none">
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">Biện pháp giảm nhẹ mới</label>
+                                    <select id="appealNewMeasure" class="form-select">
+                                        <option value="Nhắc nhở">Nhắc nhở</option>
+<option value="Cảnh cáo">Cảnh cáo</option>
+<option value="Tạm khóa">Tạm khóa</option>
+<option value="Hạn chế ghép">Hạn chế ghép</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">Hết hạn mới (nếu có)</label>
+                                    <input id="appealNewExpires" type="datetime-local" class="form-control">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Lý do phán quyết *</label>
+                            <textarea id="appealDecisionReason" class="form-control" rows="2" required maxlength="500" placeholder="Ghi rõ căn cứ giữ nguyên, giảm nhẹ hoặc gỡ phạt..."></textarea>
+                        </div>
+                        <div class="col-12 text-end">
+                            <button type="submit" class="btn btn-primary fw-semibold">Lưu phán quyết khiếu nại</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
