@@ -7,3 +7,8 @@ static/uploads/
 .vscode/
 .idea/
 .DS_Store
+# Môi trường ảo Python
+
+# Biến môi trường & mật khẩu cá nhân
+# Tệp tải lên thực tế của người dùng
+# File cấu hình riêng của IDE
