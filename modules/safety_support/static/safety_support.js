@@ -33,7 +33,7 @@
     function statusBadge(status) {
         const s = String(status || "—");
         const map = {
-            "Tiếp nhận": "bg-secondary",
+            "Tiếp nhận": "bg-secondary", "Mới": "bg-primary", "Chờ người dùng": "bg-info text-dark",
             "Đang xem xét": "bg-warning text-dark",
             "Đang xử lý": "bg-warning text-dark",
             "Chờ phản hồi": "bg-info text-dark",
