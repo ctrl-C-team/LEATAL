@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}LEATAL — Kết nối người học{% endblock %}</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-tint: #eff6ff;
+      --primary-border: #bfdbfe;
+      --success: #15803d;
+      --success-tint: #dcfce7;
+      --success-text: #166534;
+      --warning: #b45309;
+      --warning-tint: #fffbeb;
+      --warning-border: #fde68a;
+      --warning-text: #92400e;
+      --danger: #dc2626;
+      --danger-tint: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #991b1b;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --radius: 10px;
+      --radius-sm: 8px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --surface: #111827;
+        --surface-subtle: #1e293b;
+        --primary: #3b82f6;
+        --primary-hover: #60a5fa;
+        --primary-tint: rgba(59, 130, 246, 0.16);
+        --primary-border: rgba(96, 165, 250, 0.35);
+        --success: #22c55e;
+        --success-tint: rgba(34, 197, 94, 0.16);
+        --success-text: #86efac;
+        --warning: #f59e0b;
+        --warning-tint: rgba(245, 158, 11, 0.14);
+        --warning-border: rgba(245, 158, 11, 0.35);
+        --warning-text: #fde68a;
+        --danger: #ef4444;
+        --danger-tint: rgba(239, 68, 68, 0.14);
+        --danger-border: rgba(239, 68, 68, 0.35);
+        --danger-text: #fca5a5;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #263244;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      color: var(--primary);
+    }
+    .nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav a {
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-weight: 500;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .nav a.active,
+    .nav a:hover {
+      background: var(--primary-tint);
+      color: var(--primary);
+    }
+    .user-pill {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .container {
+      max-width: 1180px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 20px;
+    }
+    .chat-layout {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 20px;
+    }
+    @media (max-width: 900px) {
+      .grid-2,
+      .chat-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .topbar { padding: 10px 16px; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .card h2, .card h3 {
+      margin-top: 0;
+      margin-bottom: 8px;
+      letter-spacing: -0.01em;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 8px 16px;
+      font: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #ffffff; }
+    .btn-warning { background: var(--warning); color: #ffffff; }
+    .btn-danger { background: var(--danger); color: #ffffff; }
+    .btn-outline { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { background: var(--surface-subtle); }
+    .btn-sm { min-height: 32px; padding: 5px 10px; font-size: 0.84rem; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-react {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      min-height: 28px;
+      padding: 2px 6px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .btn-react:hover { background: rgba(15, 23, 42, 0.12); }
+
+    .form-group { margin-bottom: 14px; }
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 560px) {
+      .form-row-2 { grid-template-columns: minmax(0, 1fr); }
+    }
+    label.field-label,
+    legend.field-label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+      padding: 0;
+    }
+    fieldset.chip-fieldset {
+      border: 0;
+      padding: 0;
+      margin: 0 0 14px 0;
+    }
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font: inherit;
+      font-size: 1rem;
+      color: var(--text);
+      background: var(--surface);
+    }
+
+    .chip-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 5px 11px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 0.86rem;
+      cursor: pointer;
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+    .chip:has(input:checked) {
+      background: var(--primary-tint);
+      border-color: var(--primary-border);
+      color: var(--primary);
+    }
+    .chip:has(input:focus-visible) {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+    .badge-online { background: var(--success-tint); color: var(--success-text); }
+    .badge-level { background: var(--primary-tint); color: var(--primary); }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+
+    .alert {
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+      font-size: 0.92rem;
+    }
+    .alert-info { background: var(--primary-tint); border: 1px solid var(--primary-border); color: var(--text); }
+    .alert-warning { background: var(--warning-tint); border: 1px solid var(--warning-border); color: var(--warning-text); }
+    .alert-danger { background: var(--danger-tint); border: 1px solid var(--danger-border); color: var(--danger-text); }
+    .alert-success { background: var(--success-tint); border: 1px solid var(--success); color: var(--success-text); }
+
+    .list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .list-row:last-child { border-bottom: 0; }
+
+    .mic-meter-track {
+      height: 10px;
+      background: var(--surface-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .mic-meter-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--success);
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 0.08s linear;
+    }
+
+    .conv-item {
+      display: block;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 6px;
+      color: inherit;
+      background: var(--surface-subtle);
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .conv-item:hover { border-color: var(--border); }
+    .conv-item.is-selected {
+      background: var(--primary-tint);
+      border-color: var(--primary-border);
+    }
+    .online-dot { color: var(--success); }
+
+    .chat-composer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .chat-composer input[type="file"] { max-width: 190px; font-size: 0.85rem; }
+    .chat-composer input[type="text"] { flex: 1 1 200px; min-width: 0; }
+
+    dialog.leatal-dialog {
+      max-width: 440px;
+      width: calc(100% - 32px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      background: var(--surface);
+      color: var(--text);
+    }
+    dialog.leatal-dialog::backdrop {
+      background: rgba(15, 23, 42, 0.5);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">LEATAL</div>
+    <nav class="nav" aria-label="Điều hướng chính">
+      <a href="{{ url_for('matching_social.lobby_page') }}"
+         class="{% if request.endpoint == 'matching_social.lobby_page' %}active{% endif %}"
+         {% if request.endpoint == 'matching_social.lobby_page' %}aria-current="page"{% endif %}>Ghép cặp</a>
+      <a href="{{ url_for('matching_social.friends_page') }}"
+         class="{% if request.endpoint == 'matching_social.friends_page' %}active{% endif %}"
+         {% if request.endpoint == 'matching_social.friends_page' %}aria-current="page"{% endif %}>Bạn bè &amp; Tìm người học</a>
+      <a href="{{ url_for('matching_social.chat_page') }}"
+         class="{% if request.endpoint == 'matching_social.chat_page' %}active{% endif %}"
+         {% if request.endpoint == 'matching_social.chat_page' %}aria-current="page"{% endif %}>Nhắn tin 1-1</a>
+    </nav>
+    <div class="user-pill">
+      {% if current_user %}
+        <span><strong>{{ current_user.ten_hien_thi or ('Người học #' ~ current_user.ma_nguoi_dung) }}</strong> ({{ current_user.ma_trinh_do or 'Chưa đặt trình độ' }})</span>
+      {% endif %}
+      {% if dev_mode %}
+        <a class="btn btn-outline btn-sm" href="{{ url_for('matching_social.dev_switch_page') }}">Đổi tài khoản test</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <script>
+    window.escapeHtml = function (str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    };
+  </script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,5 +1,16 @@
-.env
+# Môi trường ảo Python
 venv/
 __pycache__/
-*.pyc
+*.py[cod]
+
+# Biến môi trường & mật khẩu cá nhân
+.env
+
+# Tệp tải lên thực tế của người dùng
+uploads/
+static/uploads/
+
+# File cấu hình riêng của IDE
 .vscode/
+.idea/
+.DS_Store

@@ -1,0 +1,174 @@
+{% extends "live_call/layout.html" %}
+{% block title %}Phòng gọi trực tuyến — LEATAL{% endblock %}
+
+{% block content %}
+{% if error_message %}
+  <div class="alert alert-danger" role="alert">{{ error_message }}</div>
+{% endif %}
+
+<div id="incomingCallBanner" class="alert alert-info" style="display:none;" role="alert" aria-live="assertive">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <div>
+      <strong id="incomingCallerName">Có cuộc gọi đến</strong>
+      <span class="muted tabular" id="incomingRingTimer"></span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" id="btnAcceptIncoming" class="btn btn-success btn-sm">Trả lời</button>
+      <button type="button" id="btnRejectIncoming" class="btn btn-danger btn-sm">Từ chối</button>
+    </div>
+  </div>
+</div>
+
+<div id="lobbyAlert" role="status" aria-live="polite"></div>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Gọi trực tiếp bạn bè</h2>
+    <p class="muted">Cuộc gọi trực tiếp đổ chuông tối đa {{ ring_timeout }} giây và không có nút chuyển đối tác (Next).</p>
+
+    {% if friends %}
+      {% for f in friends %}
+        <div class="list-row">
+          <div>
+            <strong>{{ f.ten_hien_thi or ('Người học #' ~ f.ma_nguoi_dung) }}</strong>
+            <span class="badge badge-level">{{ f.ma_trinh_do or 'Chưa đặt' }}</span>
+            {% if f.ten_muc_tieu %}<div class="muted">{{ f.ten_muc_tieu }}</div>{% endif %}
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="startDirectCall({{ f.ma_nguoi_dung }})">
+            Gọi ngay
+          </button>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="muted">Bạn chưa có bạn bè nào đang hoạt động để gọi trực tiếp.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Phiên luyện tập gần đây</h2>
+    {% if recent_sessions %}
+      {% for s in recent_sessions %}
+        <div class="list-row">
+          <div>
+            <strong>Phiên #{{ s.ma_phien }}</strong>
+            <span class="badge">{{ s.loai_phien }}</span>
+            <span class="badge {% if s.trang_thai == 'Đang gọi' %}badge-live{% endif %}">{{ s.trang_thai }}</span>
+            <div class="muted">
+              Đối tác: {{ s.partner_name or 'Đang chờ' }}
+              {% if s.chu_de_vi %} · {{ s.chu_de_vi }}{% endif %}
+              {% if s.ly_do_ket_thuc %} · {{ s.ly_do_ket_thuc }}{% endif %}
+            </div>
+          </div>
+          {% if s.trang_thai in ('Đang kết nối', 'Đổ chuông', 'Đang gọi') %}
+            <a class="btn btn-outline btn-sm" href="{{ url_for('live_call.room_page', ma_phien=s.ma_phien) }}">Vào phòng</a>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="muted">Chưa có phiên luyện tập nào.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous" defer></script>
+<script>
+let activeIncomingSessionId = null;
+let incomingCountdown = null;
+
+function showLobbyAlert(msg, type = "info") {
+  document.getElementById("lobbyAlert").innerHTML =
+    `<div class="alert alert-${type}">${escapeHtml(msg)}</div>`;
+}
+
+async function startDirectCall(friendId) {
+  try {
+    const res = await fetch("/call/api/direct", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ friend_id: friendId }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      showLobbyAlert(data.error || "Không thể khởi tạo cuộc gọi.", "danger");
+      return;
+    }
+    window.location.href = data.room_url;
+  } catch (_) {
+    showLobbyAlert("Lỗi kết nối khi gọi bạn bè. Vui lòng thử lại.", "danger");
+  }
+}
+
+function showIncomingBanner(payload) {
+  activeIncomingSessionId = payload.ma_phien;
+  const banner = document.getElementById("incomingCallBanner");
+  document.getElementById("incomingCallerName").textContent =
+    `${payload.caller_name || "Bạn bè"} đang gọi cho bạn`;
+  let left = Number(payload.remaining_seconds || payload.ring_timeout_seconds || 30);
+  const timerEl = document.getElementById("incomingRingTimer");
+  timerEl.textContent = ` (${left}s)`;
+  banner.style.display = "block";
+
+  if (incomingCountdown) clearInterval(incomingCountdown);
+  incomingCountdown = setInterval(() => {
+    left -= 1;
+    if (left <= 0) {
+      clearInterval(incomingCountdown);
+      banner.style.display = "none";
+      activeIncomingSessionId = null;
+      return;
+    }
+    timerEl.textContent = ` (${left}s)`;
+  }, 1000);
+}
+
+document.getElementById("btnAcceptIncoming").addEventListener("click", async () => {
+  if (!activeIncomingSessionId) return;
+  try {
+    const res = await fetch(`/call/api/direct/${activeIncomingSessionId}/answer`, { method: "POST" });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      showLobbyAlert(data.error || "Không thể trả lời cuộc gọi.", "danger");
+      document.getElementById("incomingCallBanner").style.display = "none";
+      return;
+    }
+    window.location.href = data.room_url;
+  } catch (_) {
+    showLobbyAlert("Lỗi kết nối khi trả lời cuộc gọi.", "danger");
+  }
+});
+
+document.getElementById("btnRejectIncoming").addEventListener("click", async () => {
+  if (!activeIncomingSessionId) return;
+  const sid = activeIncomingSessionId;
+  activeIncomingSessionId = null;
+  document.getElementById("incomingCallBanner").style.display = "none";
+  if (incomingCountdown) clearInterval(incomingCountdown);
+  try {
+    await fetch(`/call/api/direct/${sid}/reject`, { method: "POST" });
+  } catch (_) {}
+});
+
+async function pollIncoming() {
+  if (activeIncomingSessionId) return;
+  try {
+    const res = await fetch("/call/api/direct/incoming");
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.ok && data.incoming) {
+      showIncomingBanner(data.incoming);
+    }
+  } catch (_) {}
+}
+
+window.addEventListener("load", () => {
+  if (typeof io !== "undefined") {
+    const socket = io();
+    socket.on("incoming_direct_call", (payload) => showIncomingBanner(payload));
+  }
+  setInterval(pollIncoming, 3000);
+  pollIncoming();
+});
+</script>
+{% endblock %}

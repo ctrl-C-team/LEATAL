@@ -1,0 +1,348 @@
+{% extends "matching_social/layout.html" %}
+{% block title %}Ghép cặp luyện nói — LEATAL{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <section class="card">
+    <h2>Thiết lập tiêu chí &amp; Tìm đối tác</h2>
+    <p class="muted">Chọn trình độ và chủ đề bạn muốn luyện tập, sau đó bắt đầu ghép cặp.</p>
+
+    <div id="criteriaAlert" role="status" aria-live="polite"></div>
+
+    <form id="criteriaForm">
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="field-label" for="levelFrom">Trình độ từ</label>
+          <select id="levelFrom" name="ma_trinh_do_tu">
+            <option value="">Tất cả trình độ</option>
+            {% for lvl in catalogs.levels %}
+              <option value="{{ lvl.ma_trinh_do }}" {% if criteria.ma_trinh_do_tu == lvl.ma_trinh_do %}selected{% endif %}>
+                {{ lvl.ten_trinh_do }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="levelTo">Đến trình độ</label>
+          <select id="levelTo" name="ma_trinh_do_den">
+            <option value="">Tất cả trình độ</option>
+            {% for lvl in catalogs.levels %}
+              <option value="{{ lvl.ma_trinh_do }}" {% if criteria.ma_trinh_do_den == lvl.ma_trinh_do %}selected{% endif %}>
+                {{ lvl.ten_trinh_do }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="field-label" for="countryCode">Khu vực / Mã quốc gia (2 ký tự, VD: VN, US — để trống nếu toàn cầu)</label>
+        <input type="text" id="countryCode" maxlength="2" placeholder="VD: VN" value="{{ criteria.ma_quoc_gia or '' }}">
+      </div>
+
+      <fieldset class="chip-fieldset">
+        <legend class="field-label">Nhóm tuổi ưu tiên</legend>
+        <div class="chip-list">
+          {% for ag in catalogs.age_groups %}
+            <label class="chip">
+              <input type="checkbox" name="age_groups" value="{{ ag.ma_nhom_tuoi }}"
+                {% if ag.ma_nhom_tuoi in criteria.age_groups %}checked{% endif %}>
+              {{ ag.ten_nhom }}
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <fieldset class="chip-fieldset">
+        <legend class="field-label">Chủ đề muốn luyện tập</legend>
+        <div class="chip-list">
+          {% for tp in catalogs.topics %}
+            <label class="chip">
+              <input type="checkbox" name="topics" value="{{ tp.ma_chu_de }}"
+                {% if tp.ma_chu_de in criteria.topics %}checked{% endif %}>
+              {{ tp.ten_tieng_viet }} ({{ tp.ten_tieng_anh }})
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px;">
+        <button type="submit" id="btnSaveCriteria" class="btn btn-outline">Lưu tiêu chí</button>
+        <button type="button" id="btnStartQueue" class="btn btn-primary">Bắt đầu tìm đối tác</button>
+        <button type="button" id="btnCancelQueue" class="btn btn-danger" style="display:none;">Hủy tìm kiếm</button>
+      </div>
+    </form>
+
+    <div id="queueBox" class="alert alert-info" style="display:none; margin-top: 18px;" aria-live="polite">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap: 12px;">
+        <strong>Đang tìm đối tác phù hợp...</strong>
+        <span id="queueTimer" class="badge badge-level tabular">00:00</span>
+      </div>
+      <p id="queueMeta" class="muted" style="margin: 8px 0 0;"></p>
+      <div id="expandPrompt" style="display:none; margin-top: 12px;" class="alert alert-warning">
+        Đã chờ hơn {{ expand_seconds }} giây chưa có đối tác khớp tuyệt đối. Bạn có muốn mở rộng tiêu chí để ghép nhanh hơn?
+        <div style="margin-top: 8px;">
+          <button type="button" id="btnExpand" class="btn btn-warning btn-sm">Mở rộng tiêu chí ngay</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Kiểm tra Camera &amp; Microphone</h2>
+    <p class="muted">Kiểm tra thiết bị trước khi vào phòng gọi trực tuyến.</p>
+
+    <video id="previewVideo" autoplay muted playsinline
+           style="width: 100%; aspect-ratio: 16/10; background: #0f172a; border-radius: 10px; object-fit: cover;"></video>
+
+    <div style="margin-top: 12px;">
+      <div style="display:flex; justify-content:space-between; font-size:0.86rem; margin-bottom:4px;">
+        <span>Mức âm thanh Microphone</span>
+        <span id="deviceStatus" class="muted" aria-live="polite">Chưa bật kiểm tra</span>
+      </div>
+      <div class="mic-meter-track" role="progressbar" aria-label="Mức âm thanh Microphone" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="micLevelBar" class="mic-meter-fill"></div>
+      </div>
+    </div>
+
+    <div style="display:flex; gap: 10px; margin-top: 14px; flex-wrap: wrap;">
+      <button type="button" id="btnTestDevices" class="btn btn-success">Bật kiểm tra Cam / Mic</button>
+      <button type="button" id="btnStopDevices" class="btn btn-outline" disabled>Tắt xem trước</button>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous" defer></script>
+<script>
+(() => {
+  const criteriaForm = document.getElementById("criteriaForm");
+  const criteriaAlert = document.getElementById("criteriaAlert");
+  const btnSave = document.getElementById("btnSaveCriteria");
+  const btnStart = document.getElementById("btnStartQueue");
+  const btnCancel = document.getElementById("btnCancelQueue");
+  const btnExpand = document.getElementById("btnExpand");
+  const queueBox = document.getElementById("queueBox");
+  const queueTimer = document.getElementById("queueTimer");
+  const queueMeta = document.getElementById("queueMeta");
+  const expandPrompt = document.getElementById("expandPrompt");
+
+  let pollTimer = null;
+  let mediaStream = null;
+  let audioCtx = null;
+  let rafId = null;
+
+  function showAlert(msg, type = "info") {
+    criteriaAlert.innerHTML = `<div class="alert alert-${type}">${escapeHtml(msg)}</div>`;
+  }
+
+  function formatTime(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, "0");
+    const s = String(sec % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
+  function gatherCriteria() {
+    const ageGroups = [...document.querySelectorAll('input[name="age_groups"]:checked')].map(el => el.value);
+    const topics = [...document.querySelectorAll('input[name="topics"]:checked')].map(el => el.value);
+    return {
+      ma_trinh_do_tu: document.getElementById("levelFrom").value || null,
+      ma_trinh_do_den: document.getElementById("levelTo").value || null,
+      ma_quoc_gia: document.getElementById("countryCode").value.trim() || null,
+      age_groups: ageGroups,
+      topics: topics,
+    };
+  }
+
+  async function saveCriteria(silentSuccess = false) {
+    btnSave.disabled = true;
+    try {
+      const res = await fetch("/matching/api/criteria", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(gatherCriteria()),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        showAlert(data.error || "Không thể lưu tiêu chí. Vui lòng thử lại.", "danger");
+        return false;
+      }
+      if (!silentSuccess) {
+        showAlert("Đã lưu tiêu chí ghép cặp.", "success");
+      }
+      return true;
+    } catch (_) {
+      showAlert("Không kết nối được tới máy chủ khi lưu tiêu chí. Kiểm tra mạng và thử lại.", "danger");
+      return false;
+    } finally {
+      btnSave.disabled = false;
+    }
+  }
+
+  criteriaForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await saveCriteria(false);
+  });
+
+  function setSearchingUI(isSearching) {
+    queueBox.style.display = isSearching ? "block" : "none";
+    btnStart.style.display = isSearching ? "none" : "inline-flex";
+    btnCancel.style.display = isSearching ? "inline-flex" : "none";
+    if (!isSearching) {
+      expandPrompt.style.display = "none";
+    }
+  }
+
+  function handleQueueState(data) {
+    if (data.status === "matched" && data.redirect_url) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+      window.location.href = data.redirect_url;
+      return;
+    }
+    if (data.status === "searching") {
+      setSearchingUI(true);
+      queueTimer.textContent = formatTime(data.elapsed_seconds || 0);
+      queueMeta.textContent = data.expanded
+        ? "Đang tìm ở chế độ mở rộng tiêu chí..."
+        : `Đang tìm theo bộ lọc ưu tiên (người đang chờ: ${data.waiting_count || 1}).`;
+      expandPrompt.style.display = data.suggest_expand ? "block" : "none";
+    } else {
+      setSearchingUI(false);
+    }
+  }
+
+  async function pollQueue() {
+    try {
+      const res = await fetch("/matching/api/queue/status");
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.ok) handleQueueState(data);
+    } catch (_) {
+      queueMeta.textContent = "Mất kết nối tạm thời, đang tự động thử lại...";
+    }
+  }
+
+  btnStart.addEventListener("click", async () => {
+    btnStart.disabled = true;
+    try {
+      const saved = await saveCriteria(true);
+      if (!saved) return;
+
+      const res = await fetch("/matching/api/queue/start", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        showAlert(data.error || "Không thể tham gia hàng chờ.", "danger");
+        return;
+      }
+      criteriaAlert.innerHTML = "";
+      handleQueueState(data);
+      if (data.status === "searching" && !pollTimer) {
+        pollTimer = setInterval(pollQueue, 2000);
+      }
+    } catch (_) {
+      showAlert("Lỗi kết nối khi bắt đầu tìm đối tác. Vui lòng thử lại.", "danger");
+    } finally {
+      btnStart.disabled = false;
+    }
+  });
+
+  btnCancel.addEventListener("click", async () => {
+    btnCancel.disabled = true;
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+    try {
+      await fetch("/matching/api/queue/cancel", { method: "POST" });
+      setSearchingUI(false);
+    } catch (_) {
+      showAlert("Không thể hủy tìm kiếm do lỗi kết nối. Vui lòng thử lại.", "danger");
+    } finally {
+      btnCancel.disabled = false;
+    }
+  });
+
+  btnExpand.addEventListener("click", async () => {
+    btnExpand.disabled = true;
+    try {
+      const res = await fetch("/matching/api/queue/expand", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        showAlert(data.error || "Không thể mở rộng tiêu chí lúc này.", "danger");
+        return;
+      }
+      handleQueueState(data);
+    } catch (_) {
+      showAlert("Lỗi kết nối khi mở rộng tiêu chí.", "danger");
+    } finally {
+      btnExpand.disabled = false;
+    }
+  });
+
+  window.addEventListener("load", () => {
+    if (typeof io !== "undefined") {
+      const socket = io();
+      socket.on("match_found", (payload) => {
+        if (payload && payload.redirect_url) {
+          window.location.href = payload.redirect_url;
+        }
+      });
+    }
+  });
+
+  const previewVideo = document.getElementById("previewVideo");
+  const micLevelBar = document.getElementById("micLevelBar");
+  const micMeterTrack = micLevelBar.parentElement;
+  const deviceStatus = document.getElementById("deviceStatus");
+  const btnTestDevices = document.getElementById("btnTestDevices");
+  const btnStopDevices = document.getElementById("btnStopDevices");
+
+  btnTestDevices.addEventListener("click", async () => {
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      previewVideo.srcObject = mediaStream;
+      deviceStatus.textContent = "Camera & Mic sẵn sàng";
+      btnTestDevices.disabled = true;
+      btnStopDevices.disabled = false;
+
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const source = audioCtx.createMediaStreamSource(mediaStream);
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      const buffer = new Uint8Array(analyser.frequencyBinCount);
+
+      const updateMeter = () => {
+        analyser.getByteFrequencyData(buffer);
+        const avg = buffer.reduce((a, b) => a + b, 0) / buffer.length;
+        const pct = Math.min(100, Math.round(avg * 1.8));
+        micLevelBar.style.transform = `scaleX(${pct / 100})`;
+        micMeterTrack.setAttribute("aria-valuenow", String(pct));
+        rafId = requestAnimationFrame(updateMeter);
+      };
+      updateMeter();
+    } catch (err) {
+      deviceStatus.textContent = "Không truy cập được Camera/Mic: " + err.message;
+    }
+  });
+
+  btnStopDevices.addEventListener("click", () => {
+    if (rafId) cancelAnimationFrame(rafId);
+    if (audioCtx) { audioCtx.close(); audioCtx = null; }
+    if (mediaStream) {
+      mediaStream.getTracks().forEach(t => t.stop());
+      mediaStream = null;
+    }
+    previewVideo.srcObject = null;
+    micLevelBar.style.transform = "scaleX(0)";
+    micMeterTrack.setAttribute("aria-valuenow", "0");
+    deviceStatus.textContent = "Đã tắt xem trước";
+    btnTestDevices.disabled = false;
+    btnStopDevices.disabled = true;
+  });
+})();
+</script>
+{% endblock %}

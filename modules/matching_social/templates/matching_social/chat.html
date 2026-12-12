@@ -1,0 +1,388 @@
+{% extends "matching_social/layout.html" %}
+{% block title %}Nhắn tin bạn bè — LEATAL{% endblock %}
+
+{% block content %}
+<div class="chat-layout">
+  <aside class="card" style="padding: 14px;" aria-label="Danh sách cuộc trò chuyện">
+    <h3 style="margin: 4px 6px 12px;">Cuộc trò chuyện</h3>
+    {% if conversations %}
+      {% for c in conversations %}
+        <a href="{{ url_for('matching_social.chat_page', conversation_id=c.ma_cuoc_tro_chuyen) }}"
+           data-conv-id="{{ c.ma_cuoc_tro_chuyen }}"
+           class="conv-item {% if c.ma_cuoc_tro_chuyen == selected_conversation_id %}is-selected{% endif %}"
+           {% if c.ma_cuoc_tro_chuyen == selected_conversation_id %}aria-current="page"{% endif %}>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong>{{ c.friend_name or ('Người học #' ~ c.friend_id) }}</strong>
+            {% if c.unread_count > 0 %}
+              <span class="badge tabular" style="background: var(--primary); color:#ffffff;">{{ c.unread_count }}</span>
+            {% endif %}
+          </div>
+          <div class="muted conv-preview" style="font-size:0.84rem; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+            {% if c.is_online %}<span class="online-dot" aria-hidden="true">●</span><span class="sr-only">Đang trực tuyến </span> {% endif %}
+            {% if c.last_message_recalled %}
+              Tin nhắn đã thu hồi
+            {% elif c.last_message %}
+              {{ c.last_message }}
+            {% elif c.last_message_type %}
+              [{{ c.last_message_type }}]
+            {% else %}
+              Chưa có tin nhắn
+            {% endif %}
+          </div>
+        </a>
+      {% endfor %}
+    {% else %}
+      <p class="muted" style="margin: 6px;">Chưa có cuộc trò chuyện nào. Kết bạn trước để bắt đầu nhắn tin.</p>
+    {% endif %}
+  </aside>
+
+  <section class="card" style="display:flex; flex-direction:column; min-height: 540px;">
+    {% if selected_conversation_id %}
+      <div id="chatHeader" style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+        <div>
+          <strong id="partnerTitle">Đang tải...</strong>
+          <span id="partnerOnline" class="badge badge-online" style="display:none;">Trực tuyến</span>
+        </div>
+        <button type="button" id="btnLoadOlder" class="btn btn-outline btn-sm" style="display:none;">Tải tin nhắn cũ hơn</button>
+      </div>
+
+      <div id="chatError" role="alert" aria-live="assertive"></div>
+
+      <div id="messagesBox" style="flex:1; overflow-y:auto; padding:14px 4px; display:flex; flex-direction:column; gap:10px; max-height:420px;"></div>
+
+      <div id="typingHint" class="muted" style="min-height: 20px; font-size:0.82rem;" aria-live="polite"></div>
+
+      <form id="chatForm" class="chat-composer">
+        <label class="sr-only" for="chatFile">Đính kèm tệp</label>
+        <input type="file" id="chatFile">
+        <button type="button" id="btnEmoji" class="btn btn-outline btn-sm" title="Chèn emoji" aria-label="Chèn biểu cảm mỉm cười">😊</button>
+        <label class="sr-only" for="chatInput">Nhập tin nhắn</label>
+        <input type="text" id="chatInput" placeholder="Nhập tin nhắn cho bạn bè..." autocomplete="off">
+        <button type="submit" id="btnSend" class="btn btn-primary">Gửi</button>
+      </form>
+    {% else %}
+      <div style="margin:auto; text-align:center;" class="muted">
+        Chọn một người bạn ở cột bên trái để bắt đầu nhắn tin.
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if selected_conversation_id %}
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous" defer></script>
+<script>
+(() => {
+  const convId = {{ selected_conversation_id }};
+  const currentUserId = {{ current_user.ma_nguoi_dung }};
+  const box = document.getElementById("messagesBox");
+  const chatError = document.getElementById("chatError");
+  const partnerTitle = document.getElementById("partnerTitle");
+  const partnerOnline = document.getElementById("partnerOnline");
+  const btnLoadOlder = document.getElementById("btnLoadOlder");
+  const chatForm = document.getElementById("chatForm");
+  const chatInput = document.getElementById("chatInput");
+  const chatFile = document.getElementById("chatFile");
+  const typingHint = document.getElementById("typingHint");
+
+  let oldestId = null;
+  let socket = null;
+
+  const safeEscapeHtml = typeof escapeHtml === "function"
+    ? escapeHtml
+    : (str) => String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+
+  function showChatError(msg) {
+    chatError.innerHTML = msg
+      ? `<div class="alert alert-danger" style="margin-top:10px; margin-bottom:0;">${safeEscapeHtml(msg)}</div>`
+      : "";
+  }
+
+  function updateSidebarPreview(text) {
+    const previewEl = document.querySelector(`a[data-conv-id="${convId}"] .conv-preview`);
+    if (previewEl && text) {
+      previewEl.textContent = text;
+    }
+  }
+
+  function renderReactionsHtml(reactions) {
+    if (!reactions || !reactions.length) return "";
+    return reactions.map(r => safeEscapeHtml(r.bieu_tuong_cam_xuc)).join(" ");
+  }
+
+  function renderMessageNode(msg) {
+    const isMine = msg.ma_nguoi_gui === currentUserId;
+    const div = document.createElement("div");
+    div.dataset.msgId = msg.ma_tin_nhan;
+    div.style.alignSelf = isMine ? "flex-end" : "flex-start";
+    div.style.maxWidth = "72%";
+    div.style.padding = "9px 13px";
+    div.style.borderRadius = "12px";
+    div.style.background = isMine ? "var(--primary)" : "var(--surface-subtle)";
+    div.style.color = isMine ? "#ffffff" : "var(--text)";
+
+    const statusText = isMine ? (msg.thoi_diem_xem ? "Đã xem" : "Đã gửi") : "";
+    const safeText = msg.noi_dung ? safeEscapeHtml(msg.noi_dung) : "";
+    const safeFileUrl = msg.duong_dan_tep ? encodeURI(msg.duong_dan_tep) : "";
+    let attachmentHtml = "";
+    if (safeFileUrl) {
+      if (msg.loai_tin_nhan === "Ảnh") {
+        attachmentHtml = `<div><img src="${safeFileUrl}" alt="Ảnh đính kèm" width="220" height="165" loading="lazy" style="max-width:220px; height:auto; border-radius:8px; margin-bottom:4px; display:block;"></div>`;
+      } else {
+        attachmentHtml = `<div><a href="${safeFileUrl}" target="_blank" rel="noopener noreferrer" style="color:inherit; text-decoration:underline;">Tệp đính kèm (${safeEscapeHtml(msg.loai_tin_nhan)})</a></div>`;
+      }
+    }
+    const reactionsHtml = renderReactionsHtml(msg.reactions);
+    div.innerHTML = `
+      ${attachmentHtml}
+      ${safeText ? `<div>${safeText}</div>` : ""}
+      <div class="msg-reactions" style="margin-top:4px; font-size:0.82rem;${reactionsHtml ? "" : " display:none;"}">${reactionsHtml}</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:0.75rem; opacity:0.85; margin-top:4px;">
+        <span class="msg-status">${statusText}</span>
+        <button type="button" class="btn-react" aria-label="Thả biểu cảm thích" onclick="reactMsg(${Number(msg.ma_tin_nhan)}, '👍')">👍</button>
+      </div>
+    `;
+    return div;
+  }
+
+  function createTempMessageNode(text, file) {
+    const div = document.createElement("div");
+    div.dataset.tempMsg = "true";
+    div.style.alignSelf = "flex-end";
+    div.style.maxWidth = "72%";
+    div.style.padding = "9px 13px";
+    div.style.borderRadius = "12px";
+    div.style.background = "var(--primary)";
+    div.style.color = "#ffffff";
+    div.style.opacity = "0.85";
+
+    const fileHtml = file ? `<div style="font-size:0.85rem; margin-bottom:4px;">Tệp: ${safeEscapeHtml(file.name)}</div>` : "";
+    const textHtml = text ? `<div>${safeEscapeHtml(text)}</div>` : "";
+    div.innerHTML = `
+      ${fileHtml}
+      ${textHtml}
+      <div style="display:flex; justify-content:space-between; gap:10px; font-size:0.75rem; opacity:0.85; margin-top:4px;">
+        <span>Đang gửi...</span>
+      </div>
+    `;
+    return div;
+  }
+
+  window.reactMsg = async (msgId, emoji) => {
+    try {
+      const res = await fetch(`/matching/api/chat/messages/${msgId}/react`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ emoji }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        showChatError(data.error || "Không thể thả biểu cảm lúc này.");
+        return;
+      }
+      showChatError("");
+      const node = box.querySelector(`[data-msg-id="${msgId}"] .msg-reactions`);
+      if (node) {
+        const current = node.textContent.trim();
+        node.textContent = current ? `${current} ${emoji}` : emoji;
+        node.style.display = "block";
+      }
+    } catch (_) {
+      showChatError("Lỗi kết nối khi thả biểu cảm.");
+    }
+  };
+
+  async function markSeen() {
+    try {
+      await fetch(`/matching/api/chat/${convId}/seen`, { method: "POST" });
+    } catch (_) {}
+  }
+
+  async function loadMessages(prepend = false) {
+    const url = prepend && oldestId
+      ? `/matching/api/chat/${convId}/messages?before_id=${oldestId}&limit=30`
+      : `/matching/api/chat/${convId}/messages?limit=30`;
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        showChatError(data.error || "Không thể tải tin nhắn.");
+        return;
+      }
+      showChatError("");
+
+      partnerTitle.textContent = data.partner.ten_hien_thi || ("Người học #" + data.partner.ma_nguoi_dung);
+      partnerOnline.style.display = data.partner.is_online ? "inline-block" : "none";
+      btnLoadOlder.style.display = data.has_more ? "inline-flex" : "none";
+
+      if (!prepend) {
+        box.innerHTML = "";
+      }
+      const fragment = document.createDocumentFragment();
+      data.messages.forEach(m => fragment.appendChild(renderMessageNode(m)));
+
+      if (prepend) {
+        box.prepend(fragment);
+      } else {
+        box.appendChild(fragment);
+        box.scrollTop = box.scrollHeight;
+      }
+      if (data.messages.length) {
+        if (!prepend || !oldestId || data.messages[0].ma_tin_nhan < oldestId) {
+          oldestId = data.messages[0].ma_tin_nhan;
+        }
+      }
+      await markSeen();
+    } catch (_) {
+      showChatError("Lỗi kết nối khi tải lịch sử tin nhắn. Vui lòng thử lại.");
+    }
+  }
+
+  async function syncNewMessagesFallback() {
+    if (socket && socket.connected) return;
+    try {
+      const res = await fetch(`/matching/api/chat/${convId}/messages?limit=15`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data.ok) return;
+
+      let hasNewFromPartner = false;
+      data.messages.forEach(m => {
+        const existing = box.querySelector(`[data-msg-id="${m.ma_tin_nhan}"]`);
+        if (!existing) {
+          box.appendChild(renderMessageNode(m));
+          box.scrollTop = box.scrollHeight;
+          updateSidebarPreview(m.noi_dung || `[${m.loai_tin_nhan}]`);
+          if (m.ma_nguoi_gui !== currentUserId) hasNewFromPartner = true;
+        } else if (m.ma_nguoi_gui === currentUserId && m.thoi_diem_xem) {
+          const st = existing.querySelector(".msg-status");
+          if (st) st.textContent = "Đã xem";
+        }
+      });
+      if (hasNewFromPartner) await markSeen();
+    } catch (_) {}
+  }
+
+  btnLoadOlder.addEventListener("click", () => loadMessages(true));
+
+  document.getElementById("btnEmoji").addEventListener("click", () => {
+    chatInput.value += " 😊";
+    chatInput.focus();
+  });
+
+  chatInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      chatForm.requestSubmit();
+    }
+  });
+
+  chatForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = chatInput.value.trim();
+    const file = chatFile.files[0];
+    if (!text && !file) return;
+
+    showChatError("");
+    chatInput.value = "";
+    chatFile.value = "";
+    chatInput.focus();
+
+    const tempNode = createTempMessageNode(text, file);
+    box.appendChild(tempNode);
+    box.scrollTop = box.scrollHeight;
+    updateSidebarPreview(text || `[${file.name}]`);
+
+    try {
+      let res;
+      if (file) {
+        const formData = new FormData();
+        formData.append("noi_dung", text);
+        formData.append("file", file);
+        res = await fetch(`/matching/api/chat/${convId}/messages`, { method: "POST", body: formData });
+      } else {
+        res = await fetch(`/matching/api/chat/${convId}/messages`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ noi_dung: text }),
+        });
+      }
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        tempNode.remove();
+        if (text && !chatInput.value) chatInput.value = text;
+        showChatError(data.error || "Không thể gửi tin nhắn. Nội dung đã được giữ lại trong ô nhập.");
+        return;
+      }
+
+      const existingReal = box.querySelector(`[data-msg-id="${data.message.ma_tin_nhan}"]`);
+      if (existingReal) {
+        tempNode.remove();
+      } else {
+        tempNode.replaceWith(renderMessageNode(data.message));
+      }
+      box.scrollTop = box.scrollHeight;
+    } catch (_) {
+      tempNode.remove();
+      if (text && !chatInput.value) chatInput.value = text;
+      showChatError("Lỗi kết nối khi gửi tin nhắn. Nội dung đã được giữ lại trong ô nhập để bạn thử lại.");
+    }
+  });
+
+  function setupSocket() {
+    if (typeof io === "undefined") return;
+    socket = io();
+    socket.on("connect", () => {
+      socket.emit("join_conversation", { conversation_id: convId });
+    });
+    socket.on("new_chat_message", async (msg) => {
+      if (msg.ma_cuoc_tro_chuyen === convId) {
+        if (msg.ma_nguoi_gui === currentUserId) {
+          const pendingTemp = box.querySelector('[data-temp-msg="true"]');
+          if (pendingTemp) pendingTemp.remove();
+        }
+        if (!box.querySelector(`[data-msg-id="${msg.ma_tin_nhan}"]`)) {
+          box.appendChild(renderMessageNode(msg));
+          box.scrollTop = box.scrollHeight;
+        }
+        updateSidebarPreview(msg.noi_dung || (msg.loai_tin_nhan ? `[${msg.loai_tin_nhan}]` : ""));
+        if (msg.ma_nguoi_gui !== currentUserId) {
+          await markSeen();
+        }
+      }
+    });
+    socket.on("messages_seen", (info) => {
+      if (info.conversation_id === convId) {
+        box.querySelectorAll(".msg-status").forEach(el => {
+          if (el.textContent === "Đã gửi") el.textContent = "Đã xem";
+        });
+      }
+    });
+    socket.on("partner_typing", (info) => {
+      if (info.conversation_id === convId) {
+        typingHint.textContent = "Bạn bè đang nhập...";
+        clearTimeout(window.__typingTimer);
+        window.__typingTimer = setTimeout(() => { typingHint.textContent = ""; }, 1800);
+      }
+    });
+    chatInput.addEventListener("input", () => {
+      if (socket && socket.connected) {
+        socket.emit("typing_in_conversation", { conversation_id: convId });
+      }
+    });
+  }
+
+  window.addEventListener("load", setupSocket);
+  setInterval(syncNewMessagesFallback, 2000);
+  chatInput.focus();
+  loadMessages(false);
+})();
+</script>
+{% endif %}
+{% endblock %}
