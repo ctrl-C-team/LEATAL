@@ -32,6 +32,15 @@ def ensure_practice_schema(conn):
             ngay_tao TEXT
         )
     """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS webrtc_peers (
+            ma_phien INTEGER NOT NULL,
+            ma_nguoi_dung INTEGER NOT NULL,
+            peer_id TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY (ma_phien, ma_nguoi_dung)
+        )
+    """)
     conn.commit()
 
 
@@ -92,29 +101,41 @@ def room(session_id=None):
 
     if not phien or not partner:
         if req_partner_id:
+            # Kiểm tra nếu đã có phiên "Đang gọi" chung giữa 2 người thì dùng lại để 2 máy vào cùng phòng
+            existing_shared = conn.execute("""
+                SELECT p.* FROM phien_luyen_tap p
+                JOIN tham_gia tg1 ON tg1.ma_phien = p.ma_phien AND tg1.ma_nguoi_dung = ?
+                JOIN tham_gia tg2 ON tg2.ma_phien = p.ma_phien AND tg2.ma_nguoi_dung = ?
+                WHERE p.trang_thai = 'Đang gọi'
+                ORDER BY p.ma_phien DESC LIMIT 1
+            """, (uid, req_partner_id)).fetchone()
+            if existing_shared:
+                phien = existing_shared
             partner = conn.execute("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ?", (req_partner_id,)).fetchone()
-        if not partner:
-            partner = conn.execute("""
-                SELECT * FROM nguoi_dung
-                WHERE ma_nguoi_dung != ? AND trang_thai_tai_khoan = 'Hoạt động'
-                ORDER BY ma_nguoi_dung ASC LIMIT 1
-            """, (uid,)).fetchone()
 
-        partner_id = partner["ma_nguoi_dung"] if partner else uid
-        loai = "Gọi bạn bè" if req_partner_id else "Ghép cặp"
-        cur = conn.cursor()
-        cur.execute("""
-            INSERT INTO phien_luyen_tap (loai_phien, ma_chu_de, thoi_diem_bat_dau, thoi_diem_ket_noi, trang_thai)
-            VALUES (?, 'TOP-01', ?, ?, 'Đang gọi')
-        """, (loai, now_str, now_str))
-        new_sid = cur.lastrowid
+        if not phien:
+            if not partner:
+                partner = conn.execute("""
+                    SELECT * FROM nguoi_dung
+                    WHERE ma_nguoi_dung != ? AND trang_thai_tai_khoan = 'Hoạt động'
+                    ORDER BY ma_nguoi_dung ASC LIMIT 1
+                """, (uid,)).fetchone()
 
-        insert_tham_gia(conn, new_sid, uid, "Được ghép", now_str)
-        if partner_id != uid:
-            insert_tham_gia(conn, new_sid, partner_id, "Được ghép", now_str)
+            partner_id = partner["ma_nguoi_dung"] if partner else uid
+            loai = "Gọi bạn bè" if req_partner_id else "Ghép cặp"
+            cur = conn.cursor()
+            cur.execute("""
+                INSERT INTO phien_luyen_tap (loai_phien, ma_chu_de, thoi_diem_bat_dau, thoi_diem_ket_noi, trang_thai)
+                VALUES (?, 'TOP-01', ?, ?, 'Đang gọi')
+            """, (loai, now_str, now_str))
+            new_sid = cur.lastrowid
 
-        conn.commit()
-        phien = conn.execute("SELECT * FROM phien_luyen_tap WHERE ma_phien = ?", (new_sid,)).fetchone()
+            insert_tham_gia(conn, new_sid, uid, "Được ghép", now_str)
+            if partner_id != uid:
+                insert_tham_gia(conn, new_sid, partner_id, "Được ghép", now_str)
+
+            conn.commit()
+            phien = conn.execute("SELECT * FROM phien_luyen_tap WHERE ma_phien = ?", (new_sid,)).fetchone()
 
     topic_row = conn.execute("SELECT * FROM chu_de WHERE ma_chu_de = ?", (phien["ma_chu_de"] or "TOP-01",)).fetchone()
     topic_name = topic_row["ten_tieng_anh"] if topic_row else "Daily Life & Routines"
@@ -131,10 +152,63 @@ def room(session_id=None):
     return render_template(
         "practice/room.html",
         user=user,
+        current_user=user,
         phien=phien,
         partner=partner_info,
         topic_name=topic_name
     )
+
+
+@practice_bp.route("/api/peer/register", methods=["POST"])
+@login_required
+def api_peer_register():
+    uid = session["user_id"]
+    data = request.get_json(silent=True) or {}
+    session_id = int(data.get("session_id") or 0)
+    peer_id = (data.get("peer_id") or "").strip()
+
+    if not session_id or not peer_id:
+        return jsonify({"ok": False, "error": "Thiếu session_id hoặc peer_id"}), 400
+
+    conn = get_db()
+    ensure_practice_schema(conn)
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    conn.execute("""
+        INSERT INTO webrtc_peers (ma_phien, ma_nguoi_dung, peer_id, updated_at)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(ma_phien, ma_nguoi_dung)
+        DO UPDATE SET peer_id = excluded.peer_id, updated_at = excluded.updated_at
+    """, (session_id, uid, peer_id, now_str))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+
+@practice_bp.route("/api/peer/partner/<int:session_id>", methods=["GET"])
+@login_required
+def api_peer_partner(session_id):
+    uid = session["user_id"]
+    conn = get_db()
+    ensure_practice_schema(conn)
+    row = conn.execute("""
+        SELECT wp.peer_id, u.ten_hien_thi, u.ma_trinh_do
+        FROM webrtc_peers wp
+        JOIN nguoi_dung u ON u.ma_nguoi_dung = wp.ma_nguoi_dung
+        WHERE wp.ma_phien = ? AND wp.ma_nguoi_dung != ?
+        ORDER BY wp.updated_at DESC LIMIT 1
+    """, (session_id, uid)).fetchone()
+    conn.close()
+
+    if not row:
+        return jsonify({"ok": True, "ready": False})
+
+    return jsonify({
+        "ok": True,
+        "ready": True,
+        "partner_peer_id": row["peer_id"],
+        "partner_name": row["ten_hien_thi"],
+        "partner_level": row["ma_trinh_do"] or "B1"
+    })
 
 
 @practice_bp.route("/api/end", methods=["POST"])
@@ -170,6 +244,8 @@ def api_end_call():
     conn.commit()
     conn.close()
     return jsonify({"ok": True})
+
+
 @practice_bp.route("/api/next", methods=["POST"])
 @login_required
 def api_next_partner():
@@ -245,3 +321,63 @@ def api_next_partner():
         "partner_name": candidate["ten_hien_thi"] or "Bạn học LEATAL",
         "partner_level": candidate["ma_trinh_do"] or "B1"
     })
+@practice_bp.route("/api/incoming-call", methods=["GET"])
+@login_required
+def api_incoming_call():
+    uid = session["user_id"]
+    conn = get_db()
+    ensure_practice_schema(conn)
+
+    # Tìm phiên đang ở trạng thái 'Đang gọi' mà user hiện tại là người được mời (không phải người tạo đầu tiên)
+    row = conn.execute("""
+        SELECT p.ma_phien, p.thoi_diem_bat_dau,
+               u.ma_nguoi_dung AS caller_id,
+               u.ten_hien_thi AS caller_name,
+               u.ma_trinh_do AS caller_level,
+               u.anh_dai_dien AS caller_avatar
+        FROM phien_luyen_tap p
+        JOIN tham_gia tg_me ON tg_me.ma_phien = p.ma_phien AND tg_me.ma_nguoi_dung = ?
+        JOIN tham_gia tg_caller ON tg_caller.ma_phien = p.ma_phien AND tg_caller.ma_nguoi_dung != ?
+        JOIN nguoi_dung u ON u.ma_nguoi_dung = tg_caller.ma_nguoi_dung
+        WHERE p.trang_thai = 'Đang gọi'
+          AND p.loai_phien = 'Gọi bạn bè'
+          AND tg_caller.rowid < tg_me.rowid
+          AND p.ma_phien NOT IN (
+              SELECT ma_phien FROM webrtc_peers WHERE ma_nguoi_dung = ?
+          )
+        ORDER BY p.ma_phien DESC
+        LIMIT 1
+    """, (uid, uid, uid)).fetchone()
+    conn.close()
+
+    if not row:
+        return jsonify({"ok": True, "has_call": False})
+
+    return jsonify({
+        "ok": True,
+        "has_call": True,
+        "session_id": row["ma_phien"],
+        "caller_id": row["caller_id"],
+        "caller_name": row["caller_name"] or "Bạn học LEATAL",
+        "caller_level": row["caller_level"] or "B1",
+        "caller_avatar": row["caller_avatar"]
+    })
+
+
+@practice_bp.route("/api/decline-call", methods=["POST"])
+@login_required
+def api_decline_call():
+    data = request.get_json(silent=True) or {}
+    session_id = int(data.get("session_id") or 0)
+    if session_id:
+        conn = get_db()
+        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        conn.execute("""
+            UPDATE phien_luyen_tap
+            SET trang_thai = 'Đã từ chối',
+                thoi_diem_ket_thuc = ?
+            WHERE ma_phien = ?
+        """, (now_str, session_id))
+        conn.commit()
+        conn.close()
+    return jsonify({"ok": True})

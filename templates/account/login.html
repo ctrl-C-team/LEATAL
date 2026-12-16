@@ -58,18 +58,82 @@
             color: var(--text-main);
         }
 
-        /* Nền toàn màn hình tự đổi ảnh theo Sáng / Tối */
+        /* Nền toàn màn hình dùng chung 1 tỷ lệ để 2 ảnh khớp hoàn toàn */
         .page-bg {
+            position: relative;
             display: flex;
             justify-content: flex-end;
             height: 100vh;
             width: 100vw;
             background-color: var(--bg-fallback);
             background-image: var(--bg-image);
-            background-size: auto 100%;
-            background-position: left center;
+            background-size: 100% 100%;
+            background-position: center center;
             background-repeat: no-repeat;
-            transition: background-image 0.25s ease, background-color 0.25s ease;
+            transition: background-image 0.2s ease, background-color 0.2s ease;
+        }
+
+        /* Cụm Logo góc trên bên trái chỉ hiện ở nền sáng (nền tối đã có sẵn logo chuẩn trong ảnh) */
+        .brand-corner {
+            position: absolute;
+            top: 44px;
+            left: 74px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            z-index: 10;
+            text-decoration: none;
+        }
+
+        [data-theme="dark"] .brand-corner {
+            display: none;
+        }
+
+        .brand-corner-icon {
+            width: 54px;
+            height: 54px;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 55%, #38bdf8 100%);
+            box-shadow: 0 8px 24px rgba(79, 70, 229, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3.5px;
+            padding: 0 11px;
+        }
+
+        .brand-corner-icon span {
+            display: block;
+            width: 3.5px;
+            border-radius: 99px;
+            background: #ffffff;
+        }
+        .brand-corner-icon span:nth-child(1) { height: 11px; }
+        .brand-corner-icon span:nth-child(2) { height: 20px; }
+        .brand-corner-icon span:nth-child(3) { height: 29px; }
+        .brand-corner-icon span:nth-child(4) { height: 17px; }
+        .brand-corner-icon span:nth-child(5) { height: 24px; }
+        .brand-corner-icon span:nth-child(6) { height: 12px; }
+
+        .brand-corner-text {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand-corner-name {
+            font-size: 1.45rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: #ffffff;
+            line-height: 1.15;
+            text-shadow: 0 2px 10px rgba(15, 23, 42, 0.25);
+        }
+
+        .brand-corner-tagline {
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.88);
+            margin-top: 2px;
         }
 
         /* Khung chứa Form bên phải (~42% chiều rộng) */
@@ -394,6 +458,7 @@
                 justify-content: center;
                 background-image: none;
             }
+            .brand-corner { display: none; }
             .panel-right {
                 width: 100%;
                 min-width: 0;
@@ -405,6 +470,17 @@
 </head>
 <body>
     <div class="page-bg">
+        <!-- Logo góc trên bên trái chỉ hiện ở nền sáng -->
+        <a href="{{ url_for('account.login') }}" class="brand-corner">
+            <div class="brand-corner-icon">
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="brand-corner-text">
+                <span class="brand-corner-name">LEATAL</span>
+                <span class="brand-corner-tagline">English Speaking Practice</span>
+            </div>
+        </a>
+
         <main class="panel-right">
             <div class="top-bar">
                 <button type="button" class="theme-switch" id="themeToggle" aria-label="Đổi chế độ sáng/tối">

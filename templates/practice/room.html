@@ -120,6 +120,10 @@
             box-shadow: 0 0 0 4px rgba(91, 70, 255, 0.18);
             animation: pulseLive 1.8s infinite;
         }
+        .live-dot.p2p-live {
+            background: #22c55e;
+            box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.22);
+        }
         @keyframes pulseLive {
             0%, 100% { transform: scale(1); opacity: 1; }
             50% { transform: scale(1.2); opacity: 0.75; }
@@ -204,8 +208,21 @@
             background: linear-gradient(135deg, #162038 0%, #1e293b 50%, #0f172a 100%);
         }
 
-        /* Khung mô phỏng đối tác đang nói chuyện trực tiếp */
+        /* Video luồng trực tiếp của đối tác (WebRTC) */
+        .remote-partner-video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+            z-index: 2;
+        }
+
+        /* Khung mô phỏng đối tác khi chưa có luồng camera P2P */
         .partner-stage-visual {
+            position: relative;
+            z-index: 3;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -618,8 +635,8 @@
     </a>
 
     <div class="room-status-pill">
-        <span class="live-dot"></span>
-        <span>Phòng luyện nói 1-1</span>
+        <span class="live-dot" id="liveStatusDot"></span>
+        <span id="roomStatusText">Phòng luyện nói 1-1</span>
         <span class="pill-divider"></span>
         <span class="call-timer-text" id="callTimerDisplay">00:00</span>
     </div>
@@ -631,7 +648,7 @@
             </svg>
         </button>
 
-        <button type="button" class="round-icon-btn" id="speakerBtn" title="Âm lượng loa">
+        <button type="button" class="round-icon-btn" id="speakerBtn" title="Bật/Tắt tiếng đối tác">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
                 <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
@@ -648,7 +665,11 @@
         <div class="main-video-frame">
             <button type="button" class="more-options-btn" title="Tùy chọn phòng" onclick="toggleSideDrawer('topicDrawer')">•••</button>
 
-            <div class="partner-stage-visual">
+            <!-- Video luồng 2 chiều thật từ đối tác (WebRTC) -->
+            <video id="remotePartnerVideo" class="remote-partner-video" autoplay playsinline></video>
+
+            <!-- Giao diện dự phòng khi đối tác chưa vào phòng / tắt camera -->
+            <div class="partner-stage-visual" id="partnerStageVisual">
                 <div class="partner-avatar-ring">
                     {% if partner['avatar'] %}
                     <img src="{{ url_for('static', filename=partner['avatar']) }}" class="partner-avatar-circle" alt="Partner">
@@ -693,13 +714,13 @@
             <div class="drawer-body">
                 <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Gợi ý câu hỏi luyện nói</div>
                 <div class="prompt-card-item" onclick="sendQuickChat(this.textContent)">
-                    1. What does your typical weekday morning look like?
+1. What does your typical weekday morning look like?
                 </div>
                 <div class="prompt-card-item" onclick="sendQuickChat(this.textContent)">
-                    2. How do you usually unwind after a long day of studying or working?
+2. How do you usually unwind after a long day of studying or working?
                 </div>
                 <div class="prompt-card-item" onclick="sendQuickChat(this.textContent)">
-                    3. If you had an extra hour every day, how would you spend it?
+3. If you had an extra hour every day, how would you spend it?
                 </div>
                 <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-top:6px;">Từ vựng hữu ích</div>
                 <div class="prompt-card-item">
@@ -827,14 +848,21 @@
     </div>
 </div>
 
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
     const sessionId = {{ phien['ma_phien'] }};
+    const myUserId = {{ user['ma_nguoi_dung'] }};
     const partnerId = {{ partner['id'] }};
     let secondsElapsed = 0;
     let micOn = true;
     let videoOn = true;
     let localStream = null;
     let chosenRating = 5;
+
+    let peerInstance = null;
+    let activeMediaConn = null;
+    let activeDataConn = null;
+    let peerPollTimer = null;
 
     // 1. Đồng hồ đếm thời gian cuộc gọi
     function formatMMSS(sec) {
@@ -848,8 +876,28 @@
         document.getElementById('callTimerDisplay').textContent = formatMMSS(secondsElapsed);
     }, 1000);
 
-    // 2. Kết nối Webcam & Micro thật của trình duyệt cho khung PiP ("Bạn")
-    async function initLocalMedia() {
+    // Hiển thị luồng Video & Audio thật của đối tác lên khung chính
+    function attachRemotePartnerStream(remoteStream) {
+        const remoteVid = document.getElementById('remotePartnerVideo');
+        remoteVid.srcObject = remoteStream;
+        remoteVid.style.display = 'block';
+        document.getElementById('partnerStageVisual').style.display = 'none';
+        document.getElementById('liveStatusDot').classList.add('p2p-live');
+        document.getElementById('roomStatusText').textContent = 'Phòng luyện nói 1-1 • Trực tiếp';
+    }
+
+    // Thiết lập kênh nhắn tin P2P trong phòng gọi
+    function setupDataChannel(conn) {
+        activeDataConn = conn;
+        conn.on('data', (payload) => {
+            if (payload && payload.type === 'chat' && payload.text) {
+                appendInCallMsg(payload.text, false);
+            }
+        });
+    }
+
+    // 2. Kết nối Webcam & Micro thật + Khởi tạo WebRTC PeerJS 2 chiều
+    async function initLocalMediaAndWebRTC() {
         try {
             localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
             document.getElementById('localWebcam').srcObject = localStream;
@@ -857,8 +905,70 @@
             document.getElementById('localWebcam').style.display = 'none';
             document.getElementById('camOffPlaceholder').style.display = 'flex';
         }
+
+        if (typeof Peer === 'undefined') return;
+
+        peerInstance = new Peer({
+            config: {
+                iceServers: [
+                    { urls: 'stun:stun.l.google.com:19302' },
+                    { urls: 'stun:stun1.l.google.com:19302' }
+                ]
+            }
+        });
+
+        peerInstance.on('open', (myPeerId) => {
+            fetch("{{ url_for('practice.api_peer_register') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ session_id: sessionId, peer_id: myPeerId })
+            }).catch(() => {});
+
+            peerPollTimer = setInterval(() => {
+                if (activeMediaConn) return;
+                fetch(`/practice/api/peer/partner/${sessionId}`)
+                    .then(r => r.json())
+                    .then(res => {
+                        if (res.ok && res.ready && res.partner_peer_id) {
+                            document.getElementById('partnerSubtitle').textContent =
+                                `Đang kết nối hình ảnh trực tiếp với ${res.partner_name}...`;
+
+                            // Chỉ bên có user_id lớn hơn chủ động gọi để tránh gọi trùng 2 chiều
+                            if (myUserId > partnerId) {
+                                const call = peerInstance.call(res.partner_peer_id, localStream || new MediaStream());
+                                if (call) {
+                                    activeMediaConn = call;
+                                    call.on('stream', attachRemotePartnerStream);
+                                    call.on('close', () => { activeMediaConn = null; });
+                                }
+                                const dConn = peerInstance.connect(res.partner_peer_id);
+                                if (dConn) setupDataChannel(dConn);
+                            }
+                        }
+                    })
+                    .catch(() => {});
+            }, 2500);
+        });
+
+        peerInstance.on('call', (incomingCall) => {
+            activeMediaConn = incomingCall;
+            incomingCall.answer(localStream || new MediaStream());
+            incomingCall.on('stream', attachRemotePartnerStream);
+            incomingCall.on('close', () => { activeMediaConn = null; });
+        });
+
+        peerInstance.on('connection', (incomingDataConn) => {
+            setupDataChannel(incomingDataConn);
+        });
     }
-    initLocalMedia();
+    initLocalMediaAndWebRTC();
+
+    // Nút bật/tắt âm thanh loa của video đối tác
+    document.getElementById('speakerBtn').addEventListener('click', function () {
+        const remoteVid = document.getElementById('remotePartnerVideo');
+        remoteVid.muted = !remoteVid.muted;
+        this.style.opacity = remoteVid.muted ? '0.45' : '1';
+    });
 
     // 3. Bật / Tắt Mic & Video & Mờ nền
     document.getElementById('btnToggleMic').addEventListener('click', function () {
@@ -919,23 +1029,42 @@
     }
 
     function sendQuickChat(text) {
+        const cleanText = text.trim();
         toggleSideDrawer('chatDrawer');
-        appendInCallMsg(text.trim(), true);
+        appendInCallMsg(cleanText, true);
+        if (activeDataConn && activeDataConn.open) {
+            activeDataConn.send({ type: 'chat', text: cleanText });
+        }
     }
 
     document.getElementById('inCallChatForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const inp = document.getElementById('inCallInput');
-        if (!inp.value.trim()) return;
-        appendInCallMsg(inp.value.trim(), true);
+        const msgText = inp.value.trim();
+        if (!msgText) return;
+        appendInCallMsg(msgText, true);
+        if (activeDataConn && activeDataConn.open) {
+            activeDataConn.send({ type: 'chat', text: msgText });
+        }
         inp.value = '';
     });
+
+    function cleanupMediaAndPeer() {
+        if (peerPollTimer) clearInterval(peerPollTimer);
+        if (activeMediaConn) activeMediaConn.close();
+        if (activeDataConn) activeDataConn.close();
+        if (peerInstance) peerInstance.destroy();
+        if (localStream) {
+            localStream.getTracks().forEach(t => t.stop());
+        }
+    }
 
     // 5. Chuyển sang người dùng mới (Next)
     document.getElementById('btnNextPartner').addEventListener('click', function () {
         const lbl = document.getElementById('lblNext');
         this.disabled = true;
         lbl.textContent = 'Đang tìm...';
+        cleanupMediaAndPeer();
 
         fetch("{{ url_for('practice.api_next_partner') }}", {
             method: 'POST',
@@ -965,9 +1094,7 @@
     // 6. Kết thúc cuộc gọi & Đánh giá sao
     document.getElementById('btnHangup').addEventListener('click', () => {
         clearInterval(timerInterval);
-        if (localStream) {
-            localStream.getTracks().forEach(t => t.stop());
-        }
+        cleanupMediaAndPeer();
         document.getElementById('finalDurationLabel').textContent = formatMMSS(secondsElapsed);
         document.getElementById('reviewModal').classList.add('open');
     });

@@ -2,12 +2,19 @@ import os
 import re
 import hashlib
 import random
+import secrets
+from urllib.parse import urlencode
 from datetime import datetime, timedelta
 from functools import wraps
+import requests
+from dotenv import load_dotenv
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from core.database import get_db
+from core.mailer import send_otp_email
+
+load_dotenv()
 
 account_bp = Blueprint("account", __name__, url_prefix="/auth")
 profile_bp = Blueprint("profile", __name__, url_prefix="/account")
@@ -92,8 +99,13 @@ def register():
         conn.close()
 
         session["user_id"] = uid
-        session["demo_otp"] = otp
-        flash(f"Đã gửi mã xác minh 6 số tới {email_raw} (Mã thử nghiệm: {otp}).", "info")
+        sent_ok, err_msg = send_otp_email(email_raw, otp, "xác minh tài khoản")
+        if sent_ok:
+            session.pop("demo_otp", None)
+            flash(f"Đã gửi mã xác minh 6 số tới hộp thư {email_raw}. Vui lòng kiểm tra email (kể cả mục Spam).", "success")
+        else:
+            session["demo_otp"] = otp
+            flash(f"Chưa gửi được email ({err_msg}). Mã OTP dự phòng: {otp}", "info")
         return redirect(url_for("profile.security"))
 
     return render_template("account/register.html")
@@ -177,7 +189,11 @@ def forgot_password():
         conn.close()
 
         session["reset_email"] = email_norm
-        flash(f"Mã xác thực OTP đã được gửi tới {email_raw}. (Mã test nhanh: {otp_code})", "success")
+        sent_ok, err_msg = send_otp_email(email_raw, otp_code, "khôi phục mật khẩu")
+        if sent_ok:
+            flash(f"Mã xác thực OTP 6 số đã được gửi tới email {email_raw}. Vui lòng kiểm tra hộp thư.", "success")
+        else:
+            flash(f"Lỗi gửi email ({err_msg}). Mã OTP dự phòng: {otp_code}", "info")
         return redirect(url_for("account.reset_password"))
 
     return render_template("account/forgot_password.html", email="")
@@ -274,8 +290,104 @@ def reset_password():
 
 @account_bp.route("/google-login")
 def google_login():
-    flash("Đăng nhập Google OAuth2 (TK-01-03) cần cấu hình Google Client ID.", "info")
-    return redirect(url_for("account.login"))
+    client_id = (os.getenv("GOOGLE_CLIENT_ID") or "").strip()
+    if not client_id or "your-google-client-id" in client_id:
+        flash("Chưa cấu hình GOOGLE_CLIENT_ID trong file .env.", "danger")
+        return redirect(url_for("account.login"))
+
+    state_token = secrets.token_urlsafe(24)
+    session["google_oauth_state"] = state_token
+    redirect_uri = url_for("account.google_callback", _external=True)
+
+    params = {
+        "client_id": client_id,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": "openid email profile",
+        "state": state_token,
+        "prompt": "select_account"
+    }
+    return redirect(f"https://accounts.google.com/o/oauth2/v2/auth?{urlencode(params)}")
+
+
+@account_bp.route("/google/callback")
+def google_callback():
+    state_param = request.args.get("state", "")
+    code = request.args.get("code", "")
+    if not code or state_param != session.pop("google_oauth_state", None):
+        flash("Phiên xác thực Google không hợp lệ hoặc đã bị hủy.", "danger")
+        return redirect(url_for("account.login"))
+
+    client_id = (os.getenv("GOOGLE_CLIENT_ID") or "").strip()
+    client_secret = (os.getenv("GOOGLE_CLIENT_SECRET") or "").strip()
+    redirect_uri = url_for("account.google_callback", _external=True)
+
+    try:
+        token_res = requests.post(
+            "https://oauth2.googleapis.com/token",
+            data={
+                "code": code,
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "redirect_uri": redirect_uri,
+                "grant_type": "authorization_code"
+            },
+            timeout=12
+        ).json()
+
+        access_token = token_res.get("access_token")
+        if not access_token:
+            flash("Không lấy được mã truy cập từ Google OAuth2.", "danger")
+            return redirect(url_for("account.login"))
+
+        userinfo = requests.get(
+            "https://www.googleapis.com/oauth2/v3/userinfo",
+            headers={"Authorization": f"Bearer {access_token}"},
+            timeout=12
+        ).json()
+    except Exception as exc:
+        flash(f"Lỗi kết nối tới máy chủ Google: {exc}", "danger")
+        return redirect(url_for("account.login"))
+
+    email_raw = (userinfo.get("email") or "").strip()
+    email_norm = email_raw.lower()
+    full_name = (userinfo.get("name") or email_norm.split("@")[0]).strip()[:30]
+
+    if not email_norm:
+        flash("Tài khoản Google không cung cấp địa chỉ email.", "danger")
+        return redirect(url_for("account.login"))
+
+    conn = get_db()
+    user = conn.execute("SELECT * FROM nguoi_dung WHERE email_chuan_hoa = ?", (email_norm,)).fetchone()
+
+    if user:
+        if user["trang_thai_tai_khoan"] == "Đã ẩn danh":
+            conn.close()
+            flash("Tài khoản này đã bị xóa vĩnh viễn.", "danger")
+            return redirect(url_for("account.login"))
+        uid = user["ma_nguoi_dung"]
+        if user["trang_thai_tai_khoan"] == "Chờ xác minh":
+            conn.execute("UPDATE nguoi_dung SET trang_thai_tai_khoan = 'Hoạt động' WHERE ma_nguoi_dung = ?", (uid,))
+            conn.commit()
+    else:
+        uname = re.sub(r"[^a-z0-9]", "", email_norm.split("@")[0])[:16] + str(random.randint(10, 99))
+        cur = conn.cursor()
+        cur.execute("""
+            INSERT INTO nguoi_dung (email, email_chuan_hoa, username, ten_hien_thi, trang_thai_tai_khoan, ngay_tao)
+            VALUES (?, ?, ?, ?, 'Hoạt động', ?)
+        """, (email_raw, email_norm, uname, full_name, datetime.now().strftime("%m/%Y")))
+        uid = cur.lastrowid
+        cur.execute("INSERT INTO cai_dat_rieng_tu (ma_nguoi_dung) VALUES (?)", (uid,))
+        cur.execute("""
+            INSERT INTO phien_dang_nhap (ma_nguoi_dung, thiet_bi, dia_chi, dang_hoat_dong, thoi_diem)
+            VALUES (?, 'Google OAuth2 (Web)', 'Việt Nam', 1, 'Đang hoạt động')
+        """, (uid,))
+        conn.commit()
+
+    conn.close()
+    session["user_id"] = uid
+    flash(f"Đăng nhập Google thành công ({email_raw})!", "success")
+    return redirect(url_for("profile.profile_view"))
 
 
 # ================= 1. HỒ SƠ CÁ NHÂN (ẢNH 1: TK-02) =================
@@ -654,8 +766,14 @@ def security():
                 VALUES (?, 'Xác minh email', ?, ?, ?)
             """, (uid, hashlib.sha256(otp.encode()).hexdigest(), (datetime.now() + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S"), now))
             conn.commit()
-            session["demo_otp"] = otp
-            flash(f"Đã gửi lại mã OTP mới tới {user['email']} (Mã thử nghiệm: {otp}).", "info")
+
+            sent_ok, err_msg = send_otp_email(user["email"], otp, "xác minh email")
+            if sent_ok:
+                session.pop("demo_otp", None)
+                flash(f"Đã gửi lại mã OTP 6 số tới hộp thư {user['email']}.", "success")
+            else:
+                session["demo_otp"] = otp
+                flash(f"Lỗi gửi email ({err_msg}). Mã OTP dự phòng: {otp}", "info")
 
         elif action == "change_password":
             old_pw = request.form.get("old_password", "")
@@ -690,3 +808,13 @@ def security():
         demo_otp=session.get("demo_otp", "482915"),
         profile_ready=is_profile_complete(user)
     )
+
+
+@account_bp.route("/terms")
+def terms():
+    return render_template("account/legal.html", doc_type="terms")
+
+
+@account_bp.route("/privacy")
+def privacy():
+    return render_template("account/legal.html", doc_type="privacy")

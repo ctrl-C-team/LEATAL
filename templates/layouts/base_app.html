@@ -4,11 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}LEATAL{% endblock %}</title>
+    <script>
+        (function () {
+            const savedTheme = localStorage.getItem('leatal_theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/leatal_app.css') }}">
     <style>
         :root {
             --primary: #5b46ff;
             --primary-hover: #4834e8;
+            --bg-page: #f5f7fb;
             --bg-surface: #ffffff;
             --bg-subtle: #f1f5f9;
             --bg-pill-active: #ede9fe;
@@ -22,6 +29,7 @@
         [data-theme="dark"] {
             --primary: #7c6bff;
             --primary-hover: #6a58f5;
+            --bg-page: #0a0f1e;
             --bg-surface: #131c31;
             --bg-subtle: #1e293b;
             --bg-pill-active: rgba(124, 107, 255, 0.2);
@@ -32,7 +40,7 @@
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-        body { color: var(--text-main); }
+        body { background-color: var(--bg-page); color: var(--text-main); min-height: 100vh; }
 
         .topbar {
             display: flex;
@@ -108,6 +116,7 @@
         }
 
         .circle-btn {
+            position: relative;
             width: 38px;
             height: 38px;
             border-radius: 50%;
@@ -118,10 +127,158 @@
             align-items: center;
             justify-content: center;
             text-decoration: none;
+            cursor: pointer;
             transition: all 0.15s;
         }
         .circle-btn:hover,
         .circle-btn.active { border-color: var(--primary); color: var(--primary); background: var(--bg-pill-active); }
+
+        .notif-badge-dot {
+            position: absolute;
+            top: 6px;
+            right: 7px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ef4444;
+            border: 1.5px solid var(--bg-surface);
+            display: none;
+        }
+        .notif-badge-dot.show { display: block; }
+
+        /* ================= POPOVER THÔNG BÁO (MOD-04) ================= */
+        .notif-menu-wrap { position: relative; }
+        .notif-popover {
+            display: none;
+            position: absolute;
+            right: -46px;
+            top: 48px;
+            width: 400px;
+            max-width: calc(100vw - 24px);
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+            z-index: 150;
+            overflow: hidden;
+        }
+        .notif-popover.open { display: block; }
+
+        .notif-pop-header {
+            padding: 18px 20px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .notif-pop-header h3 { font-size: 1.15rem; font-weight: 800; }
+
+        .btn-mark-all {
+            padding: 5px 11px;
+            border-radius: 9px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            color: var(--text-main);
+            font-size: 0.76rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-mark-all:hover { background: var(--bg-subtle); color: var(--primary); }
+
+        .notif-tabs-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            margin: 0 18px 10px;
+            padding: 3px;
+            border-radius: 11px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+        }
+        .notif-tab-btn {
+            height: 30px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .notif-tab-btn.active {
+            background: var(--bg-surface);
+            color: var(--primary);
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+        }
+
+        .notif-scroll-area {
+            max-height: 390px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .notif-item-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 13px 20px;
+            border-top: 1px solid var(--border-color);
+            text-decoration: none;
+            color: var(--text-main);
+            transition: background 0.15s;
+            position: relative;
+        }
+        .notif-item-row:hover { background: var(--bg-subtle); }
+        .notif-item-row.unread { background: rgba(91, 70, 255, 0.04); }
+
+        .notif-icon-circle {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+        .notif-icon-circle.support { background: #e0e7ff; color: #4f46e5; }
+        .notif-icon-circle.report { background: #dcfce7; color: #16a34a; }
+        .notif-icon-circle.friend_request,
+        .notif-icon-circle.friend_accept { background: linear-gradient(135deg, #5b46ff, #8b5cf6); color: #ffffff; }
+        .notif-icon-circle.security { background: #dbeafe; color: #2563eb; }
+
+        .notif-item-content { flex: 1; min-width: 0; padding-right: 10px; }
+        .notif-item-title { font-size: 0.84rem; font-weight: 700; line-height: 1.35; }
+        .notif-item-body { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; line-height: 1.35; }
+        .notif-item-time { font-size: 0.72rem; color: var(--text-muted); margin-top: 5px; }
+
+        .notif-unread-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--primary);
+            margin-top: 14px;
+            flex-shrink: 0;
+        }
+
+        .notif-inline-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .notif-pop-footer {
+            padding: 12px 20px;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+        .notif-pop-footer a { text-decoration: none; color: var(--text-main); }
+        .notif-pop-footer a:hover { color: var(--primary); }
 
         .avatar-menu-wrap { position: relative; }
         .avatar-trigger {
@@ -190,7 +347,7 @@
             cursor: pointer;
             text-decoration: none;
         }
-        .btn-sm { height: 32px; padding: 0 12px; font-size: 0.8rem; border-radius: 8px; }
+        .btn-sm { height: 30px; padding: 0 12px; font-size: 0.78rem; border-radius: 8px; }
         .btn-primary { background: var(--primary); color: #ffffff; border-color: var(--primary); }
         .btn-primary:hover { background: var(--primary-hover); }
 
@@ -275,9 +432,33 @@
         <a href="{{ url_for('connect.chat') }}" class="circle-btn {% if request.endpoint == 'connect.chat' %}active{% endif %}" title="Tin nhắn">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
         </a>
-        <a href="#" class="circle-btn" title="Thông báo" onclick="alert('Không có thông báo mới.'); return false;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-        </a>
+
+        <!-- NÚT & POPOVER THÔNG BÁO (MOD-04) -->
+        <div class="notif-menu-wrap">
+            <button type="button" class="circle-btn {% if request.endpoint == 'notifications.list_view' %}active{% endif %}" id="notifBellBtn" title="Thông báo">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0" fill="none"/></svg>
+                <span class="notif-badge-dot" id="notifBellDot"></span>
+            </button>
+
+            <div class="notif-popover" id="notifPopover">
+                <div class="notif-pop-header">
+                    <h3>Thông báo</h3>
+                    <button type="button" class="btn-mark-all" id="markAllNotifBtn">✓ Đánh dấu đã đọc</button>
+                </div>
+
+                <div class="notif-tabs-bar">
+                    <button type="button" class="notif-tab-btn active" id="tabNotifAll" onclick="switchNotifTab('all')">Tất cả</button>
+                    <button type="button" class="notif-tab-btn" id="tabNotifUnread" onclick="switchNotifTab('unread')">Chưa đọc (0)</button>
+                </div>
+
+                <div class="notif-scroll-area" id="notifPopList"></div>
+
+                <div class="notif-pop-footer">
+                    <a href="{{ url_for('notifications.list_view') }}">Xem tất cả thông báo &nbsp;›</a>
+                    <a href="{{ url_for('profile.settings') }}" style="color:var(--text-muted); font-weight:600;">Cài đặt thông báo</a>
+                </div>
+            </div>
+        </div>
 
         <div class="avatar-menu-wrap">
             <button type="button" class="avatar-trigger" id="avatarMenuBtn">
@@ -291,6 +472,7 @@
 
             <div class="dropdown-menu" id="avatarDropdown">
                 <a href="{{ url_for('profile.settings') }}" class="dropdown-item">⚙️ Cài đặt & Riêng tư</a>
+                <a href="{{ url_for('safety.center') }}" class="dropdown-item">🛡️ Bảo vệ & Hỗ trợ</a>
                 <hr style="border:none;border-top:1px solid var(--border-color);margin:4px 0;">
                 <a href="{{ url_for('account.logout') }}" class="dropdown-item" style="color:var(--danger);">🚪 Đăng xuất</a>
             </div>
@@ -312,19 +494,218 @@
 
 {% block content %}{% endblock %}
 
-<script>
-    const savedTheme = localStorage.getItem('leatal_theme') || 'light';
-    document.documentElement.setAttribute('data-theme', savedTheme);
+<!-- POPUP THÔNG BÁO CUỘC GỌI ĐẾN TOÀN HỆ THỐNG -->
+<div id="incomingCallToast" style="display:none; position:fixed; right:24px; bottom:24px; width:340px; max-width:calc(100vw - 32px); background:var(--bg-surface); border:1.5px solid var(--primary); border-radius:20px; padding:18px 20px; box-shadow:0 20px 50px rgba(15, 23, 42, 0.25); z-index:9999;">
+    <div style="display:flex; align-items:center; gap:13px; margin-bottom:14px;">
+        <div id="incCallerAvatar" style="width:48px; height:48px; border-radius:50%; background:linear-gradient(135deg, #5b46ff, #8b5cf6); color:#fff; font-weight:800; font-size:1.15rem; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 0 0 4px rgba(91,70,255,0.2);">
+            U
+        </div>
+        <div style="min-width:0; flex:1;">
+            <div style="font-size:0.74rem; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.4px;">📞 Cuộc gọi luyện nói 1-1</div>
+            <div id="incCallerName" style="font-size:1rem; font-weight:800; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Bạn học LEATAL</div>
+            <div id="incCallerLevel" style="font-size:0.78rem; color:var(--text-muted);">Trình độ B1 • Đang mời bạn vào phòng</div>
+        </div>
+    </div>
 
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <button type="button" id="btnDeclineIncoming" style="height:38px; border-radius:11px; border:1px solid var(--border-color); background:var(--bg-subtle); color:var(--danger); font-size:0.84rem; font-weight:700; cursor:pointer;">
+            Từ chối
+        </button>
+        <a href="#" id="btnAcceptIncoming" style="height:38px; border-radius:11px; background:#16a34a; color:#ffffff; font-size:0.84rem; font-weight:700; text-decoration:none; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 6px 16px rgba(22, 163, 74, 0.3);">
+            ✓ Chấp nhận
+        </a>
+    </div>
+</div>
+
+<script>
     const menuBtn = document.getElementById('avatarMenuBtn');
     const dropdown = document.getElementById('avatarDropdown');
     if (menuBtn && dropdown) {
         menuBtn.addEventListener('click', (e) => {
             e.stopPropagation();
+            document.getElementById('notifPopover')?.classList.remove('open');
             dropdown.classList.toggle('open');
         });
-        document.addEventListener('click', () => dropdown.classList.remove('open'));
     }
+
+    const bellBtn = document.getElementById('notifBellBtn');
+    const notifPop = document.getElementById('notifPopover');
+    let allNotificationsCache = [];
+    let currentNotifFilter = 'all';
+
+    function getNotifIcon(type, title) {
+        if (type === 'support') return '🎧';
+        if (type === 'report') return '🛡️';
+        if (type === 'security') return '🔒';
+        return (title || 'U').trim()[0].toUpperCase();
+    }
+
+    function renderNotifPopover() {
+        const container = document.getElementById('notifPopList');
+        if (!container) return;
+
+        const filtered = currentNotifFilter === 'unread'
+            ? allNotificationsCache.filter(n => !n.is_read)
+            : allNotificationsCache;
+
+        if (!filtered.length) {
+            container.innerHTML = `<div style="padding:28px 20px; text-align:center; font-size:0.82rem; color:var(--text-muted);">Không có thông báo nào trong mục này.</div>`;
+            return;
+        }
+
+        container.innerHTML = filtered.map(n => `
+            <div class="notif-item-row ${n.is_read ? '' : 'unread'}" onclick="openNotificationItem(${n.id}, '${n.link}')" style="cursor:pointer;">
+                <div class="notif-icon-circle ${n.type}">${getNotifIcon(n.type, n.title)}</div>
+                <div class="notif-item-content">
+                    <div class="notif-item-title">${n.title}</div>
+                    <div class="notif-item-body">${n.body}</div>
+                    ${n.type === 'friend_request' ? `
+                        <div class="notif-inline-actions" onclick="event.stopPropagation();">
+                            <button type="button" class="btn btn-sm btn-primary" onclick="handleNotifFriend(${n.id}, ${n.target_id || 0}, 'accept')">Chấp nhận</button>
+                            <button type="button" class="btn btn-sm" onclick="handleNotifFriend(${n.id}, ${n.target_id || 0}, 'reject')">Từ chối</button>
+                        </div>
+                    ` : ''}
+                    <div class="notif-item-time">${n.time_ago}</div>
+                </div>
+                ${n.is_read ? '' : '<span class="notif-unread-dot"></span>'}
+            </div>
+        `).join('');
+    }
+
+    function loadNotifications() {
+        fetch("{{ url_for('notifications.api_list') }}")
+            .then(r => r.json())
+            .then(res => {
+                if (!res.ok) return;
+                allNotificationsCache = res.items;
+                const dot = document.getElementById('notifBellDot');
+                const unreadTab = document.getElementById('tabNotifUnread');
+                if (dot) dot.classList.toggle('show', res.unread_count > 0);
+                if (unreadTab) unreadTab.textContent = `Chưa đọc (${res.unread_count})`;
+                renderNotifPopover();
+            })
+            .catch(() => {});
+    }
+
+    function switchNotifTab(tab) {
+        currentNotifFilter = tab;
+        document.getElementById('tabNotifAll').classList.toggle('active', tab === 'all');
+        document.getElementById('tabNotifUnread').classList.toggle('active', tab === 'unread');
+        renderNotifPopover();
+    }
+
+    function openNotificationItem(id, link) {
+        fetch("{{ url_for('notifications.api_mark_read') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id })
+        }).finally(() => {
+            if (link && link !== '#') window.location.href = link;
+            else loadNotifications();
+        });
+    }
+
+    function handleNotifFriend(notifId, senderId, decision) {
+        fetch("{{ url_for('notifications.api_friend_action') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ notif_id: notifId, sender_id: senderId, decision: decision })
+        }).then(() => loadNotifications());
+    }
+
+    if (bellBtn && notifPop) {
+        bellBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            dropdown?.classList.remove('open');
+            notifPop.classList.toggle('open');
+            bellBtn.classList.toggle('active', notifPop.classList.contains('open'));
+            if (notifPop.classList.contains('open')) loadNotifications();
+        });
+        notifPop.addEventListener('click', (e) => e.stopPropagation());
+    }
+
+    document.getElementById('markAllNotifBtn')?.addEventListener('click', () => {
+        fetch("{{ url_for('notifications.api_mark_read') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: 'all' })
+        }).then(() => loadNotifications());
+    });
+
+    document.addEventListener('click', () => {
+        dropdown?.classList.remove('open');
+        if (notifPop) {
+            notifPop.classList.remove('open');
+            bellBtn?.classList.remove('active');
+        }
+    });
+
+    loadNotifications();
+
+    // Lắng nghe thông báo cuộc gọi đến toàn hệ thống
+    (function () {
+        let activeIncomingSession = null;
+        let dismissedSessions = new Set();
+
+        function playRingtoneOnce() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(659.25, ctx.currentTime);
+                osc.frequency.setValueAtTime(880, ctx.currentTime + 0.16);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.38);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.38);
+            } catch (e) {}
+        }
+
+        function checkIncomingCalls() {
+            if (window.location.pathname.startsWith('/practice/room')) return;
+
+            fetch("{{ url_for('practice.api_incoming_call') }}")
+                .then(r => r.json())
+                .then(res => {
+                    const toast = document.getElementById('incomingCallToast');
+                    if (!toast) return;
+
+                    if (res.ok && res.has_call && !dismissedSessions.has(res.session_id)) {
+                        if (activeIncomingSession !== res.session_id) {
+                            activeIncomingSession = res.session_id;
+                            document.getElementById('incCallerName').textContent = res.caller_name;
+                            document.getElementById('incCallerLevel').textContent = `Trình độ ${res.caller_level} • Đang mời bạn vào phòng`;
+                            document.getElementById('incCallerAvatar').textContent = (res.caller_name || 'U')[0].toUpperCase();
+                            document.getElementById('btnAcceptIncoming').href = `/practice/room/${res.session_id}`;
+                            toast.style.display = 'block';
+                            playRingtoneOnce();
+                        }
+                    } else if (!res.has_call) {
+                        activeIncomingSession = null;
+                        toast.style.display = 'none';
+                    }
+                })
+                .catch(() => {});
+        }
+
+        document.getElementById('btnDeclineIncoming')?.addEventListener('click', () => {
+            if (!activeIncomingSession) return;
+            const sid = activeIncomingSession;
+            dismissedSessions.add(sid);
+            document.getElementById('incomingCallToast').style.display = 'none';
+            fetch("{{ url_for('practice.api_decline_call') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ session_id: sid })
+            }).catch(() => {});
+        });
+
+        setInterval(checkIncomingCalls, 3000);
+        checkIncomingCalls();
+    })();
 </script>
 {% block scripts %}{% endblock %}
 </body>

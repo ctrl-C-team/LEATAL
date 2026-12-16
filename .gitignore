@@ -1,0 +1,33 @@
+# Biến môi trường & Khóa bí mật (Tuyệt đối không đẩy lên GitHub)
+.env
+.env.*
+!.env.example
+
+# Môi trường ảo Python
+venv/
+.venv/
+env/
+ENV/
+
+# Bộ nhớ đệm & file biên dịch Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Cơ sở dữ liệu SQLite cục bộ
+*.db
+*.sqlite
+*.sqlite3
+instance/
+
+# Ảnh đại diện & ảnh bìa do người dùng upload khi test
+static/uploads/*
+!static/uploads/.gitkeep
+
+# Cấu hình IDE & Hệ điều hành
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -271,7 +271,7 @@
         width: 3px;
         border-radius: 999px;
         background: linear-gradient(180deg, #6366f1, #38bdf8);
-        transition: height 0.15s ease;
+        transition: height 0.12s ease;
     }
     .wave-preview-strip.testing .wave-bar {
         animation: barWave 0.45s infinite alternate ease-in-out;
@@ -529,13 +529,22 @@
             </div>
 
             <ul class="device-list">
-                <li><span class="green-tick">✓</span> <span>Micro: Đã kết nối (Realtek Audio)</span></li>
-                <li><span class="green-tick">✓</span> <span>Camera: Sẵn sàng (Logitech HD)</span></li>
-                <li><span class="green-tick">✓</span> <span>Âm thanh: Ổn định</span></li>
+                <li>
+                    <span class="green-tick" id="tickMic">✓</span>
+                    <span id="txtMicLobby">Micro: Đã kết nối (Sẵn sàng)</span>
+                </li>
+                <li>
+                    <span class="green-tick" id="tickCam">✓</span>
+                    <span id="txtCamLobby">Camera: Sẵn sàng</span>
+                </li>
+                <li>
+                    <span class="green-tick" id="tickSpk">✓</span>
+                    <span id="txtSpkLobby">Âm thanh: Ổn định</span>
+                </li>
             </ul>
 
-            <div>
-                <button type="button" class="btn btn-sm" id="testSoundBtn" style="height:33px; padding:0 15px;">Kiểm tra âm thanh</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" id="testSoundBtn" onclick="openDeviceTestModal()" style="height:33px; padding:0 15px;">Kiểm tra thiết bị</button>
             </div>
         </div>
 
@@ -575,7 +584,39 @@
     </div>
 </div>
 
-<!-- MODAL GHÉP ĐÔI -->
+<!-- MODAL 1: KIỂM TRA MICRO, CAMERA & LOA THẬT -->
+<div class="modal-backdrop" id="deviceTestModal">
+    <div class="modal-box" style="max-width:480px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="font-size:1.12rem; font-weight:800;">Kiểm tra Micro, Camera & Loa</h3>
+            <button type="button" style="background:none;border:none;font-size:1.1rem;cursor:pointer;color:var(--text-muted);" onclick="closeDeviceTestModal()">✕</button>
+        </div>
+
+        <div style="width:100%; height:220px; border-radius:14px; background:#0f172a; overflow:hidden; position:relative; display:flex; align-items:center; justify-content:center; margin-bottom:14px;">
+            <video id="testCamVideo" autoplay muted playsinline style="width:100%; height:100%; object-fit:cover; transform:scaleX(-1);"></video>
+            <div id="testCamFallback" style="display:none; color:#f8fafc; font-size:0.84rem; text-align:center; padding:16px;">
+                ⚠️ Không thể truy cập Camera. Vui lòng cấp quyền trên trình duyệt.
+            </div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:700; margin-bottom:6px;">
+                <span>🎙️ Mức âm lượng Micro (Hãy thử nói "Hello")</span>
+                <span id="micTestStatusText" style="color:var(--primary);">Đang kết nối...</span>
+            </div>
+            <div style="width:100%; height:10px; border-radius:999px; background:var(--bg-subtle); overflow:hidden; border:1px solid var(--border-color);">
+                <div id="micLevelBar" style="width:0%; height:100%; background:linear-gradient(90deg, #22c55e, #5b46ff); transition:width 0.08s;"></div>
+            </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:16px;">
+            <button type="button" class="btn" onclick="playTestBeep()">🔊 Phát âm thanh thử loa</button>
+            <button type="button" class="btn btn-primary" onclick="closeDeviceTestModal()">Hoàn tất</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 2: GHÉP ĐÔI -->
 <div class="modal-backdrop" id="matchingModal">
     <div class="modal-box" style="max-width:400px; text-align:center;">
         <div id="searchingState">
@@ -609,17 +650,90 @@
         });
     }
 
-    const testBtn = document.getElementById('testSoundBtn');
-    const waveStrip = document.getElementById('wavePreviewStrip');
-    testBtn.addEventListener('click', function () {
-        waveStrip.classList.add('testing');
-        this.textContent = 'Đang kiểm tra...';
-        setTimeout(() => {
-            waveStrip.classList.remove('testing');
-            this.textContent = 'Kiểm tra âm thanh';
-        }, 2500);
-    });
+    // Kiểm tra Micro, Camera & Loa thật
+    let testMediaStream = null;
+    let testAudioCtx = null;
+    let testAnimId = null;
 
+    async function openDeviceTestModal() {
+        const modal = document.getElementById('deviceTestModal');
+        const waveStrip = document.getElementById('wavePreviewStrip');
+        const vidEl = document.getElementById('testCamVideo');
+        const fbEl = document.getElementById('testCamFallback');
+        const micTxt = document.getElementById('micTestStatusText');
+
+        modal.classList.add('open');
+        waveStrip.classList.add('testing');
+
+        try {
+            testMediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            vidEl.style.display = 'block';
+            fbEl.style.display = 'none';
+            vidEl.srcObject = testMediaStream;
+
+            const micTrack = testMediaStream.getAudioTracks()[0];
+            const camTrack = testMediaStream.getVideoTracks()[0];
+            document.getElementById('txtMicLobby').textContent = `Micro: ${micTrack ? micTrack.label.slice(0, 28) : 'Hoạt động tốt'}`;
+            document.getElementById('txtCamLobby').textContent = `Camera: ${camTrack ? camTrack.label.slice(0, 28) : 'Hoạt động tốt'}`;
+            document.getElementById('tickMic').style.background = '#22c55e';
+            document.getElementById('tickCam').style.background = '#22c55e';
+            micTxt.textContent = 'Đang thu âm';
+
+            testAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const source = testAudioCtx.createMediaStreamSource(testMediaStream);
+            const analyser = testAudioCtx.createAnalyser();
+            analyser.fftSize = 256;
+            source.connect(analyser);
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+            function updateMicMeter() {
+                analyser.getByteFrequencyData(dataArray);
+                const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+                const pct = Math.min(100, Math.round(avg * 2.2));
+                document.getElementById('micLevelBar').style.width = pct + '%';
+                testAnimId = requestAnimationFrame(updateMicMeter);
+            }
+            updateMicMeter();
+        } catch (err) {
+            vidEl.style.display = 'none';
+            fbEl.style.display = 'block';
+            micTxt.textContent = 'Chưa cấp quyền';
+            document.getElementById('txtMicLobby').textContent = 'Micro: Chưa được cấp quyền';
+            document.getElementById('txtCamLobby').textContent = 'Camera: Chưa được cấp quyền';
+            document.getElementById('tickMic').style.background = '#ef4444';
+            document.getElementById('tickCam').style.background = '#ef4444';
+        }
+    }
+
+    function playTestBeep() {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.45);
+    }
+
+    function closeDeviceTestModal() {
+        document.getElementById('deviceTestModal').classList.remove('open');
+        document.getElementById('wavePreviewStrip').classList.remove('testing');
+        if (testAnimId) cancelAnimationFrame(testAnimId);
+        if (testAudioCtx) {
+            testAudioCtx.close().catch(() => {});
+            testAudioCtx = null;
+        }
+        if (testMediaStream) {
+            testMediaStream.getTracks().forEach(t => t.stop());
+            testMediaStream = null;
+        }
+    }
+
+    // Ghép đôi 1-1
     let timer = null;
     document.getElementById('startMatchBtn').addEventListener('click', () => {
         const form = document.getElementById('criteriaForm');
