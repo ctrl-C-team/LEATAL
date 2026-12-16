@@ -1,0 +1,80 @@
+{% extends "layouts/base_auth.html" %}
+{% block title %}Đăng ký - LEATAL{% endblock %}
+
+{% block auth_content %}
+<div class="auth-tabs">
+    <a href="{{ url_for('account.login') }}" class="auth-tab" data-vi="Đăng nhập" data-en="Sign In">Đăng nhập</a>
+    <a href="{{ url_for('account.register') }}" class="auth-tab active" data-vi="Đăng ký" data-en="Sign Up">Đăng ký</a>
+</div>
+
+<div class="auth-card">
+    <h2 data-vi="Tạo tài khoản" data-en="Create account">Tạo tài khoản</h2>
+    <p class="auth-subtitle" data-vi="Bắt đầu luyện nói tiếng Anh cùng LEATAL" data-en="Start practicing English speaking with LEATAL">Bắt đầu luyện nói tiếng Anh cùng LEATAL</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+            <div class="alert-box alert-{{ cat }}">{{ msg }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('account.register') }}">
+        <div class="form-group">
+            <div class="label-row">
+                <label class="form-label" for="email">Email</label>
+            </div>
+            <div class="input-wrap">
+                <span class="input-icon-left">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <rect x="3" y="5" width="18" height="14" rx="2"/>
+                        <path d="M3 7l9 6 9-6"/>
+                    </svg>
+                </span>
+                <input type="email" id="email" name="email" class="form-input with-left-icon" placeholder="example@gmail.com" required autocomplete="email">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <div class="label-row">
+                <label class="form-label" for="ngay_sinh" data-vi="Ngày sinh (Từ đủ 18 tuổi)" data-en="Date of birth (18+)">Ngày sinh</label>
+            </div>
+            <input type="date" id="ngay_sinh" name="ngay_sinh" class="form-input" required>
+        </div>
+
+        <div class="form-group">
+            <div class="label-row">
+                <label class="form-label" for="mat_khau" data-vi="Mật khẩu" data-en="Password">Mật khẩu</label>
+            </div>
+            <div class="input-wrap">
+                <input type="password" id="mat_khau" name="mat_khau" class="form-input" style="padding-right: 42px;" placeholder="Tối thiểu 8 ký tự" minlength="8" required autocomplete="new-password">
+                <button type="button" class="toggle-pw" id="togglePwReg" aria-label="Hiện/ẩn mật khẩu">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <label class="agree-row">
+            <input type="checkbox" name="dong_y" value="1" required>
+            <span data-vi="Tôi đồng ý với Điều khoản sử dụng, Chính sách quyền riêng tư và Quy tắc cộng đồng của LEATAL." data-en="I agree to LEATAL's Terms of Service, Privacy Policy, and Community Guidelines.">Tôi đồng ý với Điều khoản sử dụng, Chính sách quyền riêng tư và Quy tắc cộng đồng của LEATAL.</span>
+        </label>
+
+        <button type="submit" class="btn-submit" data-vi="Đăng ký tài khoản" data-en="Create account">Đăng ký tài khoản</button>
+    </form>
+
+    <p class="auth-footer">
+        <span data-vi="Đã có tài khoản?" data-en="Already have an account?">Đã có tài khoản?</span>
+        <a href="{{ url_for('account.login') }}" data-vi="Đăng nhập ngay" data-en="Sign in now">Đăng nhập ngay</a>
+    </p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('togglePwReg').addEventListener('click', () => {
+        const pw = document.getElementById('mat_khau');
+        pw.type = pw.type === 'password' ? 'text' : 'password';
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,428 @@
+{% extends "layouts/base_app.html" %}
+{% block title %}Hồ sơ cá nhân - LEATAL{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: radial-gradient(circle at 12% 8%, rgba(91, 70, 255, 0.08), transparent 36%),
+                    radial-gradient(circle at 88% 85%, rgba(139, 92, 246, 0.07), transparent 40%),
+                    #f4f6fb;
+        min-height: 100vh;
+    }
+
+    [data-theme="dark"] body {
+        background: radial-gradient(circle at 12% 8%, rgba(124, 107, 255, 0.14), transparent 38%),
+                    radial-gradient(circle at 88% 85%, rgba(56, 189, 248, 0.08), transparent 42%),
+                    #0b1120;
+    }
+
+    .profile-container {
+        max-width: 1020px;
+        margin: 26px auto 48px;
+        padding: 0 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .surface-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-radius: 18px;
+        box-shadow: var(--shadow-card);
+    }
+
+    /* ================= KHỐI 1: COVER + AVATAR + TÊN ================= */
+    .hero-card {
+        overflow: hidden;
+    }
+
+    .cover-zone {
+        height: 175px;
+        width: 100%;
+        background: linear-gradient(120deg, #4f46e5 0%, #7c3aed 52%, #ec4899 100%);
+        background-size: cover;
+        background-position: center;
+        padding: 16px 20px;
+        display: flex;
+        justify-content: flex-end;
+        align-items: flex-start;
+        position: relative;
+    }
+
+    .cover-btn {
+        background: rgba(255, 255, 255, 0.92);
+        color: #0f172a;
+        border: none;
+        height: 32px;
+        padding: 0 13px;
+        border-radius: 9px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        transition: transform 0.15s;
+    }
+    .cover-btn:hover { transform: translateY(-1px); }
+
+    .hero-info-zone {
+        padding: 0 28px 22px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .profile-identity {
+        display: flex;
+        align-items: flex-end;
+        gap: 18px;
+    }
+
+    .avatar-upload-wrap {
+        position: relative;
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        cursor: pointer;
+        margin-top: -46px;
+        flex-shrink: 0;
+    }
+
+    .avatar-xl {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        border: 4px solid var(--bg-surface);
+        object-fit: cover;
+        background: linear-gradient(135deg, #5b46ff, #8b5cf6);
+        color: #fff;
+        font-size: 2.1rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.15);
+    }
+
+    .avatar-cam-badge {
+        position: absolute;
+        right: 2px;
+        bottom: 2px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.78rem;
+        color: var(--text-main);
+    }
+    .avatar-upload-wrap:hover .avatar-xl { filter: brightness(0.92); }
+
+    .profile-name-block h1 { font-size: 1.35rem; font-weight: 800; line-height: 1.25; }
+    .profile-username { font-size: 0.84rem; color: var(--text-muted); margin-bottom: 7px; }
+    .profile-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .pill-level {
+        background: var(--bg-pill-active);
+        color: var(--primary);
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+    }
+
+    /* ================= LƯỚI 2 CỘT BÊN DƯỚI ================= */
+    .profile-bottom-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        align-items: start;
+    }
+
+    @media (max-width: 820px) {
+        .profile-bottom-grid { grid-template-columns: 1fr; }
+    }
+
+    .card-pad {
+        padding: 22px 24px;
+    }
+
+    .section-title {
+        font-size: 1rem;
+        font-weight: 800;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .info-table { width: 100%; border-collapse: collapse; }
+    .info-table td {
+        padding: 7px 0;
+        font-size: 0.85rem;
+        line-height: 1.4;
+        vertical-align: top;
+        border-bottom: 1px solid var(--border-color);
+    }
+    .info-table tr:last-child td { border-bottom: none; }
+    .info-table td:first-child { width: 112px; color: var(--text-muted); font-weight: 500; }
+
+    .bio-box {
+        margin-top: 14px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: var(--bg-subtle);
+        font-size: 0.83rem;
+        line-height: 1.5;
+        color: var(--text-main);
+    }
+
+    .right-col-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .tag-mini {
+        display: inline-block;
+        padding: 4px 11px;
+        border-radius: 999px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-subtle);
+        font-size: 0.77rem;
+        font-weight: 600;
+    }
+
+    .achievement-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 8px;
+    }
+    .ach-item {
+        border: 1px solid var(--border-color);
+        background: var(--bg-subtle);
+        border-radius: 11px;
+        padding: 10px 12px;
+        font-size: 0.79rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .history-link-card {
+        padding: 18px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        text-decoration: none;
+        color: var(--text-main);
+        font-weight: 700;
+        font-size: 0.9rem;
+        transition: all 0.15s;
+    }
+    .history-link-card:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+        transform: translateY(-1px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-container">
+    <!-- Khối 1: Cover + Avatar + Chỉnh sửa hồ sơ -->
+    <div class="surface-card hero-card">
+        <div class="cover-zone" {% if user['anh_bia'] %}style="background-image: url('{{ url_for('static', filename=user['anh_bia']) }}');"{% endif %}>
+            <form method="POST" enctype="multipart/form-data" id="coverForm">
+                <input type="hidden" name="action" value="update_cover">
+                <input type="file" name="anh_bia" id="coverInput" accept=".jpg,.jpeg,.png,.webp" style="display:none;" onchange="document.getElementById('coverForm').submit();">
+                <button type="button" class="cover-btn" onclick="document.getElementById('coverInput').click();">
+                    📷 Đổi ảnh bìa
+                </button>
+            </form>
+        </div>
+
+        <div class="hero-info-zone">
+            <div class="profile-identity">
+                <form method="POST" enctype="multipart/form-data" id="avatarQuickForm">
+                    <input type="hidden" name="action" value="update_avatar">
+                    <input type="file" name="anh_dai_dien" id="avatarQuickInput" accept=".jpg,.jpeg,.png,.webp" style="display:none;" onchange="document.getElementById('avatarQuickForm').submit();">
+                    <div class="avatar-upload-wrap" title="Bấm để đổi ảnh đại diện" onclick="document.getElementById('avatarQuickInput').click();">
+                        {% if user['anh_dai_dien'] %}
+                        <img src="{{ url_for('static', filename=user['anh_dai_dien']) }}" class="avatar-xl" alt="Avatar">
+                        {% else %}
+                        <div class="avatar-xl">{{ (user['ten_hien_thi'] or user['email'])[0]|upper }}</div>
+                        {% endif %}
+                        <span class="avatar-cam-badge">📷</span>
+                    </div>
+                </form>
+
+                <div class="profile-name-block">
+                    <h1>{{ user['ten_hien_thi'] or 'Người dùng mới' }}</h1>
+                    <div class="profile-username">@{{ user['username'] or 'learner' }}</div>
+                    <div class="profile-badges">
+                        <span class="pill-level">Trình độ: {{ level_name }}</span>
+                        <span style="font-size:0.8rem; color:var(--text-muted);">📅 Tham gia: {{ user['ngay_tao'] }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('editProfileModal').classList.add('open')">
+                ✏️ Chỉnh sửa hồ sơ
+            </button>
+        </div>
+    </div>
+
+    <!-- Lưới 2 cột bên dưới -->
+    <div class="profile-bottom-grid">
+        <!-- Cột trái: Thông tin cá nhân -->
+        <div class="surface-card card-pad">
+            <h3 class="section-title">Thông tin cá nhân</h3>
+            <table class="info-table">
+                <tr><td>Họ tên:</td><td><strong>{{ user['ten_hien_thi'] or 'Chưa cập nhật' }}</strong></td></tr>
+                <tr><td>User name:</td><td>@{{ user['username'] or 'Chưa cập nhật' }}</td></tr>
+                <tr><td>Email:</td><td>{{ user['email'] }}</td></tr>
+                <tr><td>Điện thoại:</td><td>{{ user['so_dien_thoai'] or 'Chưa cập nhật' }}</td></tr>
+                <tr><td>Giới tính:</td><td>{{ user['gioi_tinh'] or 'Chưa cập nhật' }}</td></tr>
+                <tr><td>Ngày sinh:</td><td>{{ dob_display or 'Chưa cập nhật' }}</td></tr>
+                <tr><td>Mục tiêu:</td><td>{{ goal_name }}</td></tr>
+                <tr>
+                    <td>Trình độ:</td>
+                    <td>
+                        {{ level_name }}
+                        {% if user['ma_trinh_do_muc_tieu'] %} → Mục tiêu {{ user['ma_trinh_do_muc_tieu'] }}{% endif %}
+                    </td>
+                </tr>
+            </table>
+            <div class="bio-box">{{ user['gioi_thieu'] or 'Chưa có mô tả giới thiệu bản thân.' }}</div>
+        </div>
+
+        <!-- Cột phải: Chủ đề & Thành tích + Lịch sử cuộc gọi -->
+        <div class="right-col-stack">
+            <div class="surface-card card-pad">
+                <h3 class="section-title">Chủ đề quan tâm & Thành tích</h3>
+                <div style="font-size:0.8rem; font-weight:700; color:var(--text-muted); margin-bottom:8px;">Chủ đề quan tâm</div>
+                <div style="display:flex; flex-wrap:wrap; gap:7px; margin-bottom:16px;">
+                    {% if user_topics %}
+                        {% for t in user_topics %}
+                        <span class="tag-mini">#{{ t['ten_tieng_anh'] }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <span style="font-size:0.8rem; color:var(--text-muted);">Chưa chọn chủ đề quan tâm</span>
+                    {% endif %}
+                </div>
+
+                <div style="font-size:0.8rem; font-weight:700; color:var(--text-muted);">Thành tích</div>
+                <div class="achievement-grid">
+                    <div class="ach-item">🏅 Chuỗi 5 ngày luyện nói</div>
+                    <div class="ach-item">🎖️ Hoàn thành {{ total_calls }} cuộc gọi 1-1</div>
+                    <div class="ach-item" style="grid-column: 1 / -1;">👥 Đồng hành cùng {{ total_friends }} bạn học</div>
+                </div>
+            </div>
+
+            <a href="{{ url_for('profile.history') }}" class="surface-card history-link-card">
+                <span>🕒 Lịch sử cuộc gọi gần đây</span>
+                <span style="color:var(--text-muted); font-size:1.2rem;">›</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Chỉnh sửa hồ sơ (TK-02-01..03) -->
+<div class="modal-backdrop" id="editProfileModal">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h3 style="font-size:1.15rem; font-weight:800;">Cập nhật hồ sơ cá nhân</h3>
+            <button type="button" class="btn btn-sm" onclick="document.getElementById('editProfileModal').classList.remove('open')">✕</button>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                <div class="form-group">
+                    <label class="form-label">Họ tên hiển thị *</label>
+                    <input type="text" name="ten_hien_thi" class="form-input" maxlength="30" value="{{ user['ten_hien_thi'] or '' }}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">User name</label>
+                    <input type="text" name="username" class="form-input" value="{{ user['username'] or '' }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Giới tính *</label>
+                    <select name="gioi_tinh" class="form-select" required>
+                        <option value="Nam" {% if user['gioi_tinh']=='Nam' %}selected{% endif %}>Nam</option>
+                        <option value="Nữ" {% if user['gioi_tinh']=='Nữ' %}selected{% endif %}>Nữ</option>
+                        <option value="Khác" {% if user['gioi_tinh']=='Khác' %}selected{% endif %}>Khác</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Số điện thoại</label>
+                    <input type="text" name="so_dien_thoai" class="form-input" value="{{ user['so_dien_thoai'] or '' }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Trình độ hiện tại *</label>
+                    <select name="ma_trinh_do" class="form-select" required>
+                        {% for lv in levels %}
+                        <option value="{{ lv['ma_trinh_do'] }}" {% if user['ma_trinh_do']==lv['ma_trinh_do'] %}selected{% endif %}>{{ lv['ten_trinh_do'] }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Trình độ mục tiêu</label>
+                    <select name="ma_trinh_do_muc_tieu" class="form-select">
+                        <option value="">-- Không chọn --</option>
+                        {% for lv in levels %}
+                        <option value="{{ lv['ma_trinh_do'] }}" {% if user['ma_trinh_do_muc_tieu']==lv['ma_trinh_do'] %}selected{% endif %}>{{ lv['ma_trinh_do'] }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Mục tiêu luyện tập *</label>
+                <select name="ma_muc_tieu" class="form-select" required>
+                    {% for g in goals %}
+                    <option value="{{ g['ma_muc_tieu'] }}" {% if user['ma_muc_tieu']==g['ma_muc_tieu'] %}selected{% endif %}>{{ g['ten_muc_tieu'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Ảnh đại diện mới (JPG/PNG/WebP ≤ 5MB)</label>
+                <input type="file" name="anh_dai_dien" accept=".jpg,.jpeg,.png,.webp" class="form-input" style="padding-top:7px;">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Chủ đề quan tâm</label>
+                <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                    {% for t in topics %}
+                    <label class="tag-chip" style="cursor:pointer;">
+                        <input type="checkbox" name="chu_de" value="{{ t['ma_chu_de'] }}" {% if t['ma_chu_de'] in user_topic_ids %}checked{% endif %}>
+                        #{{ t['ten_tieng_anh'] }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Giới thiệu bản thân (tối đa 300 ký tự)</label>
+                <textarea name="gioi_thieu" rows="3" maxlength="300" class="form-input" style="height:auto;padding:10px;">{{ user['gioi_thieu'] or '' }}</textarea>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn" onclick="document.getElementById('editProfileModal').classList.remove('open')">Hủy</button>
+                <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

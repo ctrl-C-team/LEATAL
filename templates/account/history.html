@@ -1,0 +1,289 @@
+{% extends "layouts/base_app.html" %}
+{% block title %}Lịch sử luyện tập - LEATAL{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: radial-gradient(circle at 12% 8%, rgba(91, 70, 255, 0.08), transparent 36%),
+                    radial-gradient(circle at 88% 85%, rgba(139, 92, 246, 0.07), transparent 40%),
+                    #f4f6fb;
+        min-height: 100vh;
+    }
+
+    [data-theme="dark"] body {
+        background: radial-gradient(circle at 12% 8%, rgba(124, 107, 255, 0.14), transparent 38%),
+                    radial-gradient(circle at 88% 85%, rgba(56, 189, 248, 0.08), transparent 42%),
+                    #0b1120;
+    }
+
+    .history-container {
+        max-width: 1180px;
+        margin: 28px auto 56px;
+        padding: 0 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .surface-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-radius: 18px;
+        box-shadow: var(--shadow-card);
+    }
+
+    .history-top-row {
+        display: flex;
+        align-items: stretch;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .history-title-box {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        flex: 1;
+        min-width: 280px;
+    }
+    .history-title-box h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 6px; }
+    .history-title-box p { font-size: 0.88rem; color: var(--text-muted); }
+
+    .kpi-group {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(155px, 1fr));
+        gap: 14px;
+    }
+
+    @media (max-width: 640px) {
+        .kpi-group { grid-template-columns: 1fr; width: 100%; }
+    }
+
+    .kpi-card {
+        padding: 15px 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .kpi-label { font-size: 0.76rem; color: var(--text-muted); margin-bottom: 5px; font-weight: 600; }
+    .kpi-val { font-size: 1.38rem; font-weight: 800; line-height: 1.15; }
+    .kpi-sub { font-size: 0.73rem; color: var(--text-muted); margin-top: 4px; }
+
+    .filter-bar-card {
+        padding: 14px 18px;
+        display: grid;
+        grid-template-columns: 1.8fr 1fr 1fr;
+        gap: 12px;
+        align-items: center;
+    }
+
+    @media (max-width: 760px) {
+        .filter-bar-card { grid-template-columns: 1fr; }
+    }
+
+    .search-input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+    .search-input-wrap span {
+        position: absolute;
+        left: 12px;
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        pointer-events: none;
+    }
+    .search-input-wrap input { padding-left: 34px; }
+
+    .history-table-card { overflow: hidden; }
+    .table-responsive { width: 100%; overflow-x: auto; }
+
+    .history-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 720px;
+    }
+    .history-table th {
+        background: var(--bg-subtle);
+        text-align: left;
+        font-size: 0.79rem;
+        color: var(--text-muted);
+        font-weight: 700;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .history-table td {
+        padding: 14px 18px;
+        font-size: 0.86rem;
+        border-bottom: 1px solid var(--border-color);
+        vertical-align: middle;
+    }
+    .history-table tr:last-child td { border-bottom: none; }
+    .history-table tbody tr:hover { background: rgba(91, 70, 255, 0.03); }
+
+    .partner-cell { display: flex; align-items: center; gap: 11px; }
+    .partner-ava {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #5b46ff, #8b5cf6);
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.88rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .badge-friend {
+        background: var(--bg-pill-active);
+        color: var(--primary);
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.71rem;
+        font-weight: 700;
+    }
+    .badge-lvl {
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-color);
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.74rem;
+        font-weight: 700;
+    }
+
+    .pagination-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 18px;
+        border-top: 1px solid var(--border-color);
+        font-size: 0.82rem;
+        color: var(--text-muted);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="history-container">
+    <div class="history-top-row">
+        <div class="history-title-box">
+            <h1>Lịch sử luyện tập</h1>
+            <p>Xem lại các phiên luyện nói 1-1 đã tham gia và kết nối lại với bạn học</p>
+        </div>
+
+        <div class="kpi-group">
+            <div class="surface-card kpi-card">
+                <div class="kpi-label">Tổng thời gian luyện</div>
+                <div class="kpi-val">{{ total_minutes or 0 }} phút</div>
+                <div class="kpi-sub">Tích lũy luyện nói</div>
+            </div>
+            <div class="surface-card kpi-card">
+                <div class="kpi-label">Số phiên đã tham gia</div>
+                <div class="kpi-val">{{ count_all or 0 }} phiên</div>
+                <div class="kpi-sub">{{ count_random or 0 }} ghép cặp • {{ count_friend or 0 }} bạn bè</div>
+            </div>
+            <div class="surface-card kpi-card">
+                <div class="kpi-label">Bạn học đã gặp</div>
+                <div class="kpi-val">{{ unique_partners_count or 0 }} người</div>
+                <div class="kpi-sub">Đối tác khác nhau</div>
+            </div>
+        </div>
+    </div>
+
+    <form method="GET" id="filterForm" class="surface-card filter-bar-card">
+        <div class="search-input-wrap">
+            <span>🔍</span>
+            <input type="text" name="q" value="{{ q }}" class="form-input" placeholder="Tìm kiếm theo tên đối tác..." onchange="document.getElementById('filterForm').submit();">
+        </div>
+
+        <select name="topic" class="form-select" onchange="document.getElementById('filterForm').submit();">
+            <option value="all">Tất cả chủ đề</option>
+            {% for t in topics %}
+            <option value="{{ t['ma_chu_de'] }}" {% if topic_filter==t['ma_chu_de'] %}selected{% endif %}>#{{ t['ten_tieng_anh'] }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="type" class="form-select" onchange="document.getElementById('filterForm').submit();">
+            <option value="all" {% if tab_type=='all' %}selected{% endif %}>Loại phiên: Tất cả ({{ count_all }})</option>
+            <option value="random" {% if tab_type=='random' %}selected{% endif %}>Ghép ngẫu nhiên ({{ count_random }})</option>
+            <option value="friend" {% if tab_type=='friend' %}selected{% endif %}>Gọi bạn bè ({{ count_friend }})</option>
+        </select>
+    </form>
+
+    <div class="surface-card history-table-card">
+        <div class="table-responsive">
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Đối tác</th>
+                        <th>Loại phiên</th>
+                        <th>Chủ đề</th>
+                        <th>Thời gian gọi</th>
+                        <th>Thời lượng</th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if sessions %}
+                        {% for r in sessions %}
+                        <tr>
+                            <td>
+                                <div class="partner-cell">
+                                    <div class="partner-ava">{{ r['partner_name'][0]|upper }}</div>
+                                    <div>
+                                        <div style="font-weight:700; display:flex; align-items:center; gap:6px;">
+                                            <span>{{ r['partner_name'] }}</span>
+                                            {% if r['partner_country'] %}<span style="font-size:0.75rem; color:var(--text-muted);">{{ r['partner_country'] }}</span>{% endif %}
+                                            {% if r['is_friend'] %}<span class="badge-friend">Bạn bè</span>{% endif %}
+                                        </div>
+                                        <div style="margin-top:3px;"><span class="badge-lvl">{{ r['partner_level'] }}</span></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td style="color:var(--text-muted);">{{ r['loai_label'] }}</td>
+                            <td><span class="tag-chip">{{ r['topic_tag'] }}</span></td>
+                            <td style="color:var(--text-muted);">{{ r['time_label'] }}</td>
+                            <td style="font-weight:700;">{{ r['duration_label'] }}</td>
+                            <td>
+                                {% if r['is_friend'] %}
+                                <a href="{{ url_for('connect.chat', friend_id=r['partner_id']) }}" class="btn btn-sm">💬 Nhắn tin</a>
+                                {% elif r['partner_id'] %}
+                                <form method="POST" action="{{ url_for('connect.friends') }}" style="display:inline;">
+                                    <input type="hidden" name="action" value="send_request">
+                                    <input type="hidden" name="target_id" value="{{ r['partner_id'] }}">
+                                    <button type="submit" class="btn btn-sm btn-primary">➕ Kết bạn</button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" style="text-align:center; padding:42px; color:var(--text-muted);">
+                                Không tìm thấy lịch sử luyện tập nào khớp với bộ lọc.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if total_pages > 1 %}
+        <div class="pagination-bar">
+            <span>Trang {{ page }} / {{ total_pages }} ({{ total_filtered }} phiên)</span>
+            <div style="display:flex; gap:8px;">
+                {% if page > 1 %}
+                <a href="{{ url_for('profile.history', page=page-1, type=tab_type, topic=topic_filter, q=q) }}" class="btn btn-sm">← Trước</a>
+                {% endif %}
+                {% if page < total_pages %}
+                <a href="{{ url_for('profile.history', page=page+1, type=tab_type, topic=topic_filter, q=q) }}" class="btn btn-sm">Sau →</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

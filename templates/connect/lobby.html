@@ -1,0 +1,672 @@
+{% extends "layouts/base_app.html" %}
+{% block title %}Tìm bạn học & Luyện nói 1-1 - LEATAL{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background-color: var(--bg-page);
+        min-height: 100vh;
+        margin: 0;
+    }
+
+    [data-theme="dark"] body {
+        background-color: #0b1120;
+    }
+
+    /* Viên pill "Tìm bạn học" nằm ngay dưới icon tai nghe của topbar */
+    .sub-nav-pill-wrap {
+        display: flex;
+        justify-content: center;
+        margin-top: -8px;
+        margin-bottom: 14px;
+        position: relative;
+        z-index: 40;
+    }
+    .lobby-nav-pill {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        padding: 4px 16px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        color: var(--text-main);
+        box-shadow: 0 4px 12px rgba(45, 36, 22, 0.08);
+    }
+
+    /* Khung lưới chính 2 cột */
+    .lobby-shell {
+        max-width: 1220px;
+        margin: 0 auto 40px;
+        padding: 0 28px;
+        display: grid;
+        grid-template-columns: 1.54fr 1fr;
+        gap: 22px;
+        align-items: stretch;
+    }
+
+    @media (max-width: 960px) {
+        .lobby-shell {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .card-panel {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-radius: 22px;
+        box-shadow: var(--shadow-card);
+    }
+
+    /* ================= CỘT TRÁI: THẺ LUYỆN NÓI 1-1 ================= */
+    .left-lobby-card {
+        padding: 22px 26px 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    /* Banner sóng âm lụa + tai nghe vẽ bằng SVG thuần */
+    .hero-wave-banner {
+        width: 100%;
+        height: 175px;
+        border-radius: 16px;
+        background: linear-gradient(90deg, #ece7fa 0%, #f6f2e9 45%, #e5eef5 100%);
+        border: 1px solid var(--border-color);
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 18px;
+    }
+
+    [data-theme="dark"] .hero-wave-banner {
+        background: linear-gradient(90deg, rgba(91, 70, 255, 0.26) 0%, rgba(23, 32, 54, 0.92) 50%, rgba(14, 165, 233, 0.22) 100%);
+        border: 1px solid rgba(124, 107, 255, 0.25);
+    }
+
+    .hero-wave-banner svg.silk-waves {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    .headset-center-icon {
+        position: relative;
+        z-index: 2;
+        width: 96px;
+        height: 96px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        filter: drop-shadow(0 12px 20px rgba(91, 70, 255, 0.28));
+    }
+
+    .criteria-title-main {
+        font-size: 1.52rem;
+        font-weight: 800;
+        line-height: 1.2;
+        color: var(--text-main);
+    }
+
+    .criteria-sub-main {
+        font-size: 0.86rem;
+        color: var(--text-muted);
+        margin-top: 4px;
+    }
+
+    .criteria-block-title {
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.3px;
+        text-transform: uppercase;
+        color: var(--text-main);
+        margin: 14px 0 8px;
+    }
+
+    .filter-label-xs {
+        font-size: 0.73rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        margin-bottom: 6px;
+        display: block;
+    }
+
+    .pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-bottom: 10px;
+    }
+
+    .pill-check {
+        cursor: pointer;
+        user-select: none;
+    }
+    .pill-check input { display: none; }
+    .pill-check span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-surface);
+        color: var(--text-main);
+        font-size: 0.78rem;
+        font-weight: 600;
+        transition: all 0.15s;
+    }
+    .pill-check:hover span {
+        border-color: var(--primary);
+    }
+    .pill-check input:checked + span {
+        background: var(--bg-pill-active);
+        border-color: var(--primary);
+        color: var(--primary);
+        font-weight: 700;
+    }
+    .pill-check input:checked + span::after {
+        content: "✓";
+        font-size: 0.73rem;
+        font-weight: 800;
+    }
+
+    .inline-select-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px 22px;
+        margin: 10px 0 18px;
+    }
+
+    .inline-select-item {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+    .inline-select-item label {
+        font-size: 0.73rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .inline-select-item select {
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 9px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-surface);
+        color: var(--text-main);
+        font-size: 0.8rem;
+        font-weight: 600;
+        outline: none;
+        cursor: pointer;
+    }
+    [data-theme="dark"] .inline-select-item select option {
+        background: #131c31;
+        color: #f8fafc;
+    }
+
+    .btn-match-big {
+        width: 100%;
+        height: 46px;
+        border: none;
+        border-radius: 12px;
+        background: linear-gradient(90deg, #5b46ff, #7c3aed);
+        color: #ffffff;
+        font-size: 0.94rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        box-shadow: 0 8px 20px rgba(91, 70, 255, 0.3);
+        transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-match-big:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 12px 24px rgba(91, 70, 255, 0.4);
+    }
+
+    .match-status-note {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        margin-top: 10px;
+    }
+
+    /* ================= CỘT PHẢI: 2 KHỐI XẾP DỌC ================= */
+    .right-column-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .right-panel-pad {
+        padding: 20px 22px;
+    }
+
+    .wave-preview-strip {
+        height: 62px;
+        border-radius: 12px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 3.5px;
+        padding: 0 14px;
+        margin: 14px 0;
+    }
+
+    .wave-bar {
+        width: 3px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #6366f1, #38bdf8);
+        transition: height 0.15s ease;
+    }
+    .wave-preview-strip.testing .wave-bar {
+        animation: barWave 0.45s infinite alternate ease-in-out;
+    }
+    @keyframes barWave {
+        0% { transform: scaleY(0.4); }
+        100% { transform: scaleY(1.25); }
+    }
+
+    .device-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        font-size: 0.82rem;
+        margin-bottom: 14px;
+        padding: 0;
+    }
+    .device-list li {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+    .green-tick {
+        width: 17px;
+        height: 17px;
+        border-radius: 50%;
+        background: #22c55e;
+        color: #ffffff;
+        font-size: 0.66rem;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    /* Danh sách bạn bè trực tuyến */
+    .online-scroll-list {
+        margin-top: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+    }
+
+    .online-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .ava-wrap {
+        position: relative;
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+    }
+    .ava-img {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #5b46ff, #8b5cf6);
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        object-fit: cover;
+    }
+    .dot-online-sm {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #22c55e;
+        border: 2px solid var(--bg-surface);
+    }
+
+    .lvl-tag-xs {
+        display: inline-block;
+        margin-top: 2px;
+        padding: 1px 8px;
+        border-radius: 6px;
+        background: var(--bg-pill-active);
+        color: var(--primary);
+        font-size: 0.7rem;
+        font-weight: 700;
+    }
+
+    .btn-invite-sm {
+        height: 30px;
+        padding: 0 14px;
+        border-radius: 8px;
+        border: 1.5px solid rgba(91, 70, 255, 0.35);
+        background: var(--bg-surface);
+        color: var(--primary);
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        transition: all 0.15s;
+    }
+    .btn-invite-sm:hover {
+        background: var(--primary);
+        color: #fff;
+        border-color: var(--primary);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sub-nav-pill-wrap">
+    <div class="lobby-nav-pill">Tìm bạn học</div>
+</div>
+
+<div class="lobby-shell">
+    <!-- KHỐI TRÁI -->
+    <div class="card-panel left-lobby-card">
+        <div>
+            <!-- Banner sóng âm lụa & tai nghe 3D vẽ bằng SVG thuần -->
+            <div class="hero-wave-banner">
+                <svg class="silk-waves" viewBox="0 0 700 180" preserveAspectRatio="none">
+                    <defs>
+                        <linearGradient id="waveGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.45"/>
+                            <stop offset="50%" stop-color="#6366f1" stop-opacity="0.25"/>
+                            <stop offset="100%" stop-color="#06b6d4" stop-opacity="0.45"/>
+                        </linearGradient>
+                        <linearGradient id="waveGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#a855f7" stop-opacity="0.35"/>
+                            <stop offset="50%" stop-color="#3b82f6" stop-opacity="0.2"/>
+                            <stop offset="100%" stop-color="#14b8a6" stop-opacity="0.35"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M0,95 C110,15 190,165 350,90 C510,15 590,165 700,85" fill="none" stroke="url(#waveGrad1)" stroke-width="2"/>
+                    <path d="M0,85 C120,25 200,155 350,90 C500,25 580,155 700,95" fill="none" stroke="url(#waveGrad1)" stroke-width="1.6"/>
+                    <path d="M0,105 C100,5 180,175 350,90 C520,5 600,175 700,75" fill="none" stroke="url(#waveGrad2)" stroke-width="1.4"/>
+                    <path d="M0,75 C130,35 210,145 350,90 C490,35 570,145 700,105" fill="none" stroke="url(#waveGrad2)" stroke-width="1.2"/>
+                    <path d="M0,115 C90,0 170,180 350,90 C530,0 610,180 700,65" fill="none" stroke="url(#waveGrad1)" stroke-width="1"/>
+                    <path d="M0,65 C140,45 220,135 350,90 C480,45 560,135 700,115" fill="none" stroke="url(#waveGrad2)" stroke-width="1"/>
+                </svg>
+
+                <div class="headset-center-icon">
+                    <svg width="86" height="86" viewBox="0 0 96 96" fill="none">
+                        <defs>
+                            <linearGradient id="bandGrad" x1="16" y1="12" x2="80" y2="60" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#c4b5fd"/>
+                                <stop offset="50%" stop-color="#7c3aed"/>
+                                <stop offset="100%" stop-color="#4f46e5"/>
+                            </linearGradient>
+                            <linearGradient id="cupGrad" x1="18" y1="44" x2="40" y2="78" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#a78bfa"/>
+                                <stop offset="100%" stop-color="#5b21b6"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M22 52V44C22 29.6406 33.6406 18 48 18C62.3594 18 74 29.6406 74 44V52" stroke="url(#bandGrad)" stroke-width="7.5" stroke-linecap="round"/>
+                        <path d="M28 48V44C28 32.9543 36.9543 24 48 24C59.0457 24 68 32.9543 68 44V48" stroke="#ddd6fe" stroke-width="2.5" stroke-linecap="round" opacity="0.75"/>
+                        <rect x="16" y="46" width="14" height="28" rx="7" fill="url(#cupGrad)"/>
+                        <rect x="28" y="49" width="5" height="22" rx="2.5" fill="#c4b5fd"/>
+                        <rect x="66" y="46" width="14" height="28" rx="7" fill="url(#cupGrad)"/>
+                        <rect x="63" y="49" width="5" height="22" rx="2.5" fill="#c4b5fd"/>
+                    </svg>
+                </div>
+            </div>
+
+            <h1 class="criteria-title-main">Luyện nói tiếng Anh 1-1</h1>
+            <p class="criteria-sub-main">Kết nối và phản xạ nói tự nhiên cùng bạn học phù hợp</p>
+
+            <form method="POST" id="criteriaForm">
+                <input type="hidden" name="action" value="save_criteria">
+                <div class="criteria-block-title">Thiết lập tiêu chí tìm đối tác</div>
+
+                <span class="filter-label-xs">Trình độ đối tác</span>
+                <div class="pill-row">
+                    <label class="pill-check">
+                        <input type="checkbox" id="allLevelsCheck" {% if selected_levels|length >= all_levels|length %}checked{% endif %}>
+                        <span>Mọi trình độ</span>
+                    </label>
+                    {% for lv in all_levels %}
+                    <label class="pill-check">
+                        <input type="checkbox" name="levels" class="level-item-check" value="{{ lv['ma_trinh_do'] }}"
+                               {% if lv['ma_trinh_do'] in selected_levels %}checked{% endif %}>
+                        <span>{{ lv['ma_trinh_do'] }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+
+                <span class="filter-label-xs">Chủ đề luyện tập</span>
+                <div class="pill-row">
+                    {% for tp in all_topics %}
+                    <label class="pill-check">
+                        <input type="checkbox" name="topics" value="{{ tp['ma_chu_de'] }}"
+                               {% if tp['ma_chu_de'] in selected_topics %}checked{% endif %}>
+                        <span>#{{ tp['ten_tieng_anh'] }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+
+                <div class="inline-select-row">
+                    <div class="inline-select-item">
+                        <label for="age_group">Nhóm tuổi mong muốn</label>
+                        <select name="age_group" id="age_group">
+                            <option value="AGE-ALL" {% if selected_age=='AGE-ALL' %}selected{% endif %}>Tất cả (18+)</option>
+                            {% for ag in all_ages %}
+                            <option value="{{ ag['ma_nhom_tuoi'] }}" {% if selected_age==ag['ma_nhom_tuoi'] %}selected{% endif %}>
+                                {{ ag['ten_nhom_tuoi'] or ag['khoang_tuoi'] or '18 - 24 tuổi' }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="inline-select-item">
+                        <label for="region">Quốc gia / Khu vực</label>
+                        <select name="region" id="region">
+                            <option value="GLOBAL" {% if selected_region=='GLOBAL' %}selected{% endif %}>Toàn cầu / Châu Á</option>
+                            <option value="VN" {% if selected_region=='VN' %}selected{% endif %}>Việt Nam</option>
+                            <option value="ASIA" {% if selected_region=='ASIA' %}selected{% endif %}>Châu Á</option>
+                        </select>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div>
+            <button type="button" class="btn-match-big" id="startMatchBtn">
+                🎙️ Bắt đầu ghép đôi 1-1
+            </button>
+            <div class="match-status-note">
+                <span style="width:8px; height:8px; border-radius:50%; background:var(--primary); display:inline-block; box-shadow:0 0 0 3px rgba(91,70,255,0.2);"></span>
+                <span>142 người đang sẵn sàng &nbsp;•&nbsp; Thời gian chờ trung bình ~15s</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- CỘT PHẢI: 2 THẺ XẾP DỌC -->
+    <div class="right-column-stack">
+        <!-- THẺ PHẢI TRÊN: KIỂM TRA NHANH THIẾT BỊ -->
+        <div class="card-panel right-panel-pad">
+            <div style="font-size:0.98rem; font-weight:800; display:flex; align-items:center; gap:8px;">
+                <span style="color:var(--text-muted);">⚙️</span>
+                <span>Kiểm tra nhanh thiết bị</span>
+            </div>
+
+            <div class="wave-preview-strip" id="wavePreviewStrip">
+                {% set bars = [8, 14, 24, 12, 32, 42, 20, 10, 28, 46, 36, 16, 22, 38, 26, 12, 18, 36, 44, 24, 14, 30, 20, 10, 26, 40, 28, 16, 12, 8] %}
+                {% for b in bars %}
+                <span class="wave-bar" style="height: {{ b }}px; animation-delay: {{ loop.index0 * 0.03 }}s;"></span>
+                {% endfor %}
+            </div>
+
+            <ul class="device-list">
+                <li><span class="green-tick">✓</span> <span>Micro: Đã kết nối (Realtek Audio)</span></li>
+                <li><span class="green-tick">✓</span> <span>Camera: Sẵn sàng (Logitech HD)</span></li>
+                <li><span class="green-tick">✓</span> <span>Âm thanh: Ổn định</span></li>
+            </ul>
+
+            <div>
+                <button type="button" class="btn btn-sm" id="testSoundBtn" style="height:33px; padding:0 15px;">Kiểm tra âm thanh</button>
+            </div>
+        </div>
+
+        <!-- THẺ PHẢI DƯỚI: BẠN BÈ TRỰC TUYẾN -->
+        <div class="card-panel right-panel-pad" style="flex:1;">
+            <div style="font-size:0.98rem; font-weight:800; display:flex; align-items:center; gap:8px;">
+                <span style="width:9px; height:9px; border-radius:50%; background:var(--primary); display:inline-block; box-shadow:0 0 0 3px rgba(91,70,255,0.18);"></span>
+                <span>Bạn bè trực tuyến</span>
+            </div>
+
+            <div class="online-scroll-list">
+                {% if friends %}
+                    {% for f in friends %}
+                    <div class="online-row">
+                        <div style="display:flex; align-items:center; gap:11px;">
+                            <div class="ava-wrap">
+                                {% if f['anh_dai_dien'] %}
+                                <img src="{{ url_for('static', filename=f['anh_dai_dien']) }}" class="ava-img" alt="Ava">
+                                {% else %}
+                                <div class="ava-img">{{ (f['ten_hien_thi'] or 'U')[0]|upper }}</div>
+                                {% endif %}
+                                <span class="dot-online-sm" style="background:{{ '#22c55e' if f['is_online'] else '#94a3b8' }};"></span>
+                            </div>
+                            <div>
+                                <div style="font-size:0.86rem; font-weight:700;">{{ f['ten_hien_thi'] }}</div>
+                                <span class="lvl-tag-xs">{{ f['ma_trinh_do'] or 'B1' }}</span>
+                            </div>
+                        </div>
+                        <a href="{{ url_for('practice.room', partner_id=f['ma_nguoi_dung']) }}" class="btn-invite-sm">Mời gọi</a>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div style="font-size:0.82rem; color:var(--text-muted);">Chưa có bạn bè trực tuyến.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL GHÉP ĐÔI -->
+<div class="modal-backdrop" id="matchingModal">
+    <div class="modal-box" style="max-width:400px; text-align:center;">
+        <div id="searchingState">
+            <h3 style="font-size:1.1rem; font-weight:800;">Đang tìm bạn học phù hợp...</h3>
+            <p style="font-size:0.82rem; color:var(--text-muted); margin:8px 0 16px;">Thời gian chờ: <strong id="waitSec">0s</strong></p>
+            <button type="button" class="btn" style="width:100%;" onclick="closeMatchModal()">Hủy tìm kiếm</button>
+        </div>
+        <div id="foundState" style="display:none;">
+            <h3 style="font-size:1.12rem; font-weight:800;">Đã ghép đôi thành công!</h3>
+            <p style="font-size:0.84rem; color:var(--text-muted); margin:8px 0 16px;">
+                Đối tác: <strong id="partnerName"></strong> (<span id="partnerLvl"></span>)
+            </p>
+            <a href="{{ url_for('practice.room') }}" id="enterRoomLink" class="btn btn-primary" style="width:100%;">Vào phòng luyện nói 1-1</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const allLevelsCheck = document.getElementById('allLevelsCheck');
+    const levelChecks = Array.from(document.querySelectorAll('.level-item-check'));
+    if (allLevelsCheck) {
+        allLevelsCheck.addEventListener('change', () => {
+            levelChecks.forEach(cb => cb.checked = allLevelsCheck.checked);
+        });
+        levelChecks.forEach(cb => {
+            cb.addEventListener('change', () => {
+                allLevelsCheck.checked = levelChecks.every(i => i.checked);
+            });
+        });
+    }
+
+    const testBtn = document.getElementById('testSoundBtn');
+    const waveStrip = document.getElementById('wavePreviewStrip');
+    testBtn.addEventListener('click', function () {
+        waveStrip.classList.add('testing');
+        this.textContent = 'Đang kiểm tra...';
+        setTimeout(() => {
+            waveStrip.classList.remove('testing');
+            this.textContent = 'Kiểm tra âm thanh';
+        }, 2500);
+    });
+
+    let timer = null;
+    document.getElementById('startMatchBtn').addEventListener('click', () => {
+        const form = document.getElementById('criteriaForm');
+        const topics = Array.from(form.querySelectorAll('input[name="topics"]:checked')).map(el => el.value);
+        document.getElementById('searchingState').style.display = 'block';
+        document.getElementById('foundState').style.display = 'none';
+        document.getElementById('matchingModal').classList.add('open');
+
+        let s = 0;
+        document.getElementById('waitSec').textContent = '0s';
+        timer = setInterval(() => {
+            s++;
+            document.getElementById('waitSec').textContent = s + 's';
+        }, 1000);
+
+        fetch("{{ url_for('connect.lobby') }}", {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            body: new FormData(form)
+        }).finally(() => {
+            setTimeout(() => {
+                fetch("{{ url_for('connect.api_match') }}", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ topics })
+                })
+                .then(r => r.json())
+                .then(res => {
+                    clearInterval(timer);
+                    if (res.matched) {
+                        document.getElementById('partnerName').textContent = res.partner_name;
+                        document.getElementById('partnerLvl').textContent = res.partner_level;
+                        document.getElementById('enterRoomLink').href = `/practice/room/${res.session_id}`;
+                        document.getElementById('searchingState').style.display = 'none';
+                        document.getElementById('foundState').style.display = 'block';
+                    } else {
+                        closeMatchModal();
+                        alert('Chưa tìm thấy đối tác trực tuyến phù hợp.');
+                    }
+                });
+            }, 1000);
+        });
+    });
+
+    function closeMatchModal() {
+        clearInterval(timer);
+        document.getElementById('matchingModal').classList.remove('open');
+    }
+</script>
+{% endblock %}

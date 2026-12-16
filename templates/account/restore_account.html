@@ -1,0 +1,37 @@
+{% extends "layouts/base_auth.html" %}
+{% block title %}Khôi phục tài khoản - LEATAL{% endblock %}
+
+{% block auth_content %}
+<div class="auth-card" style="text-align: center;">
+    <div style="width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 15px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.25); color: #ef4444; display: flex; align-items: center; justify-content: center;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+        </svg>
+    </div>
+
+    <h2 data-vi="Tài khoản đang chờ xóa" data-en="Account Scheduled for Deletion">Tài khoản đang chờ xóa</h2>
+    <p class="auth-subtitle" style="margin-bottom: 14px;">
+        <span data-vi="Tài khoản" data-en="Account">Tài khoản</span>
+        <strong>{{ user['email'] }}</strong>
+        <span data-vi="sẽ bị ẩn danh vĩnh viễn vào ngày" data-en="will be permanently anonymized on">sẽ bị ẩn danh vĩnh viễn vào ngày</span>
+        <strong>{{ deadline }}</strong>.
+    </p>
+
+    <div style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.24); border-radius: 11px; padding: 10px 14px; margin-bottom: 18px; font-size: 0.85rem; color: #ef4444; font-weight: 700;">
+        <span data-vi="Thời gian khôi phục còn lại:" data-en="Remaining recovery window:">Thời gian khôi phục còn lại:</span>
+        <span>{{ days_left }}</span>
+        <span data-vi="ngày" data-en="days">ngày</span>
+    </div>
+
+    <form method="POST" style="margin-bottom: 14px;">
+        <button type="submit" class="btn-submit" data-vi="Hủy yêu cầu xóa & Khôi phục ngay" data-en="Cancel Deletion & Restore Now">
+            Hủy yêu cầu xóa & Khôi phục ngay
+        </button>
+    </form>
+
+    <p class="auth-footer">
+        <a href="{{ url_for('account.logout') }}" data-vi="Đăng xuất" data-en="Sign out">Đăng xuất</a>
+    </p>
+</div>
+{% endblock %}

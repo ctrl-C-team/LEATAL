@@ -1,0 +1,692 @@
+import os
+import re
+import hashlib
+import random
+from datetime import datetime, timedelta
+from functools import wraps
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app
+from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
+from core.database import get_db
+
+account_bp = Blueprint("account", __name__, url_prefix="/auth")
+profile_bp = Blueprint("profile", __name__, url_prefix="/account")
+
+BANNED_WORDS = ["admin", "leatal", "zalo", "facebook", "http", "www", "@"]
+
+
+def calc_age(dob_str):
+    dob = datetime.strptime(dob_str, "%Y-%m-%d").date()
+    today = datetime.today().date()
+    return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+
+
+def is_profile_complete(user):
+    return all([user["ten_hien_thi"], user["gioi_tinh"], user["ngay_sinh"], user["ma_trinh_do"], user["ma_muc_tieu"]])
+
+
+def login_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        uid = session.get("user_id")
+        if not uid:
+            return redirect(url_for("account.login"))
+        conn = get_db()
+        user = conn.execute("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
+        conn.close()
+        if not user:
+            session.clear()
+            return redirect(url_for("account.login"))
+        if user["trang_thai_tai_khoan"] == "Chờ xóa":
+            return redirect(url_for("profile.restore_account"))
+        return f(*args, **kwargs)
+    return decorated
+
+
+# ================= ĐĂNG KÝ / ĐĂNG NHẬP / ĐĂNG XUẤT / QUÊN MẬT KHẨU =================
+
+@account_bp.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        email_raw = request.form.get("email", "").strip()
+        email_norm = email_raw.lower()
+        ngay_sinh = request.form.get("ngay_sinh", "").strip()
+        mat_khau = request.form.get("mat_khau", "")
+        dong_y = request.form.get("dong_y")
+
+        if not dong_y:
+            flash("Bạn cần đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư.", "danger")
+            return render_template("account/register.html")
+
+        try:
+            if calc_age(ngay_sinh) < 18:
+                flash("Người đăng ký phải từ đủ 18 tuổi trở lên.", "danger")
+                return render_template("account/register.html")
+        except ValueError:
+            flash("Ngày sinh không hợp lệ.", "danger")
+            return render_template("account/register.html")
+
+        conn = get_db()
+        if conn.execute("SELECT 1 FROM nguoi_dung WHERE email_chuan_hoa = ?", (email_norm,)).fetchone():
+            conn.close()
+            flash("Email này đã được đăng ký. Vui lòng đăng nhập.", "danger")
+            return redirect(url_for("account.login"))
+
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        uname = re.sub(r"[^a-z0-9]", "", email_norm.split("@")[0])[:16] + str(random.randint(10, 99))
+        cur = conn.cursor()
+        cur.execute("""
+            INSERT INTO nguoi_dung (email, email_chuan_hoa, username, mat_khau_da_bam, ngay_sinh, trang_thai_tai_khoan, ngay_tao)
+            VALUES (?, ?, ?, ?, ?, 'Chờ xác minh', ?)
+        """, (email_raw, email_norm, uname, generate_password_hash(mat_khau), ngay_sinh, datetime.now().strftime("%m/%Y")))
+        uid = cur.lastrowid
+
+        otp = f"{random.randint(100000, 999999)}"
+        cur.execute("""
+            INSERT INTO ma_xac_thuc (ma_nguoi_dung, loai_xac_thuc, ma_bam, het_han, ngay_tao)
+            VALUES (?, 'Xác minh email', ?, ?, ?)
+        """, (uid, hashlib.sha256(otp.encode()).hexdigest(), (datetime.now() + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S"), now))
+        cur.execute("INSERT INTO cai_dat_rieng_tu (ma_nguoi_dung) VALUES (?)", (uid,))
+        cur.execute("INSERT INTO phien_dang_nhap (ma_nguoi_dung, thiet_bi, dia_chi, dang_hoat_dong, thoi_diem) VALUES (?, 'Trình duyệt Web hiện tại', 'Việt Nam', 1, 'Đang hoạt động')", (uid,))
+        conn.commit()
+        conn.close()
+
+        session["user_id"] = uid
+        session["demo_otp"] = otp
+        flash(f"Đã gửi mã xác minh 6 số tới {email_raw} (Mã thử nghiệm: {otp}).", "info")
+        return redirect(url_for("profile.security"))
+
+    return render_template("account/register.html")
+
+
+@account_bp.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        email_norm = request.form.get("email", "").strip().lower()
+        mat_khau = request.form.get("mat_khau", "")
+
+        conn = get_db()
+        user = conn.execute("SELECT * FROM nguoi_dung WHERE email_chuan_hoa = ?", (email_norm,)).fetchone()
+        conn.close()
+
+        if not user or not user["mat_khau_da_bam"] or not check_password_hash(user["mat_khau_da_bam"], mat_khau):
+            flash("Email hoặc mật khẩu không chính xác.", "danger")
+            return render_template("account/login.html")
+
+        if user["trang_thai_tai_khoan"] == "Đã ẩn danh":
+            flash("Tài khoản đã bị xóa vĩnh viễn.", "danger")
+            return render_template("account/login.html")
+
+        session["user_id"] = user["ma_nguoi_dung"]
+        if user["trang_thai_tai_khoan"] == "Chờ xóa":
+            return redirect(url_for("profile.restore_account"))
+        if user["trang_thai_tai_khoan"] == "Chờ xác minh":
+            return redirect(url_for("profile.security"))
+
+        return redirect(url_for("profile.profile_view"))
+
+    return render_template("account/login.html")
+
+
+@account_bp.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("account.login"))
+
+
+@account_bp.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    if request.method == "POST":
+        email_raw = (request.form.get("email") or "").strip()
+        email_norm = email_raw.lower()
+
+        if not email_norm:
+            flash("Vui lòng nhập địa chỉ email đã đăng ký.", "danger")
+            return render_template("account/forgot_password.html", email=email_raw)
+
+        conn = get_db()
+        user = conn.execute(
+            "SELECT ma_nguoi_dung, email FROM nguoi_dung WHERE email_chuan_hoa = ? AND trang_thai_tai_khoan = 'Hoạt động'",
+            (email_norm,)
+        ).fetchone()
+
+        if not user:
+            conn.close()
+            flash("Không tìm thấy tài khoản hoạt động gắn với email này.", "danger")
+            return render_template("account/forgot_password.html", email=email_raw)
+
+        # Tạo mã OTP 6 số ngẫu nhiên, hiệu lực 10 phút
+        otp_code = f"{random.randint(100000, 999999)}"
+        now_dt = datetime.now()
+        now_str = now_dt.strftime("%Y-%m-%d %H:%M:%S")
+        exp_str = (now_dt + timedelta(minutes=10)).strftime("%Y-%m-%d %H:%M:%S")
+
+        # Vô hiệu hóa các mã OTP cũ chưa dùng của user này
+        conn.execute("""
+            UPDATE ma_xac_thuc
+            SET thoi_diem_dung = ?
+            WHERE ma_nguoi_dung = ? AND loai_xac_thuc = 'QUEN_MAT_KHAU' AND thoi_diem_dung IS NULL
+        """, (now_str, user["ma_nguoi_dung"]))
+
+        conn.execute("""
+            INSERT INTO ma_xac_thuc (ma_nguoi_dung, loai_xac_thuc, ma_bam, het_han, so_lan_sai, ngay_tao)
+            VALUES (?, 'QUEN_MAT_KHAU', ?, ?, 0, ?)
+        """, (user["ma_nguoi_dung"], generate_password_hash(otp_code), exp_str, now_str))
+
+        conn.commit()
+        conn.close()
+
+        session["reset_email"] = email_norm
+        flash(f"Mã xác thực OTP đã được gửi tới {email_raw}. (Mã test nhanh: {otp_code})", "success")
+        return redirect(url_for("account.reset_password"))
+
+    return render_template("account/forgot_password.html", email="")
+
+
+@account_bp.route("/reset-password", methods=["GET", "POST"])
+def reset_password():
+    email_norm = session.get("reset_email")
+    if not email_norm:
+        flash("Vui lòng nhập email để nhận mã khôi phục mật khẩu.", "danger")
+        return redirect(url_for("account.forgot_password"))
+
+    if request.method == "POST":
+        otp_input = (request.form.get("otp") or "").strip()
+        new_pw = request.form.get("new_password") or ""
+        confirm_pw = request.form.get("confirm_password") or ""
+
+        if len(new_pw) < 8:
+            flash("Mật khẩu mới phải có ít nhất 8 ký tự.", "danger")
+            return render_template("account/reset_password.html", email=email_norm)
+
+        if new_pw != confirm_pw:
+            flash("Mật khẩu xác nhận không khớp.", "danger")
+            return render_template("account/reset_password.html", email=email_norm)
+
+        conn = get_db()
+        user = conn.execute(
+            "SELECT ma_nguoi_dung FROM nguoi_dung WHERE email_chuan_hoa = ?",
+            (email_norm,)
+        ).fetchone()
+
+        if not user:
+            conn.close()
+            return redirect(url_for("account.forgot_password"))
+
+        token_row = conn.execute("""
+            SELECT * FROM ma_xac_thuc
+            WHERE ma_nguoi_dung = ? AND loai_xac_thuc = 'QUEN_MAT_KHAU' AND thoi_diem_dung IS NULL
+            ORDER BY ma_xac_thuc DESC LIMIT 1
+        """, (user["ma_nguoi_dung"],)).fetchone()
+
+        if not token_row:
+            conn.close()
+            flash("Mã xác thực không tồn tại hoặc đã được sử dụng. Vui lòng yêu cầu mã mới.", "danger")
+            return redirect(url_for("account.forgot_password"))
+
+        now_dt = datetime.now()
+        now_str = now_dt.strftime("%Y-%m-%d %H:%M:%S")
+        exp_dt = datetime.strptime(token_row["het_han"], "%Y-%m-%d %H:%M:%S")
+
+        if now_dt > exp_dt:
+            conn.close()
+            flash("Mã OTP đã hết hạn (quá 10 phút). Vui lòng gửi lại yêu cầu mới.", "danger")
+            return redirect(url_for("account.forgot_password"))
+
+        if token_row["so_lan_sai"] >= 5:
+            conn.close()
+            flash("Bạn đã nhập sai mã OTP quá 5 lần. Vui lòng lấy mã mới.", "danger")
+            return redirect(url_for("account.forgot_password"))
+
+        if not check_password_hash(token_row["ma_bam"], otp_input):
+            new_fails = token_row["so_lan_sai"] + 1
+            conn.execute(
+                "UPDATE ma_xac_thuc SET so_lan_sai = ? WHERE ma_xac_thuc = ?",
+                (new_fails, token_row["ma_xac_thuc"])
+            )
+            conn.commit()
+            conn.close()
+            flash(f"Mã OTP không chính xác (còn {5 - new_fails} lần thử).", "danger")
+            return render_template("account/reset_password.html", email=email_norm)
+
+        # Cập nhật mật khẩu mới & đánh dấu đã dùng mã OTP
+        conn.execute(
+            "UPDATE nguoi_dung SET mat_khau_da_bam = ? WHERE ma_nguoi_dung = ?",
+            (generate_password_hash(new_pw), user["ma_nguoi_dung"])
+        )
+        conn.execute(
+            "UPDATE ma_xac_thuc SET thoi_diem_dung = ? WHERE ma_xac_thuc = ?",
+            (now_str, token_row["ma_xac_thuc"])
+        )
+        conn.execute(
+            "UPDATE phien_dang_nhap SET dang_hoat_dong = 0 WHERE ma_nguoi_dung = ?",
+            (user["ma_nguoi_dung"],)
+        )
+        conn.commit()
+        conn.close()
+
+        session.pop("reset_email", None)
+        flash("Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.", "success")
+        return redirect(url_for("account.login"))
+
+    return render_template("account/reset_password.html", email=email_norm)
+
+
+@account_bp.route("/google-login")
+def google_login():
+    flash("Đăng nhập Google OAuth2 (TK-01-03) cần cấu hình Google Client ID.", "info")
+    return redirect(url_for("account.login"))
+
+
+# ================= 1. HỒ SƠ CÁ NHÂN (ẢNH 1: TK-02) =================
+
+@profile_bp.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile_view():
+    uid = session["user_id"]
+    conn = get_db()
+    user = conn.execute("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
+
+    if request.method == "POST":
+        action = request.form.get("action", "update_profile")
+
+        if action == "update_cover":
+            file = request.files.get("anh_bia")
+            if file and file.filename:
+                ext = os.path.splitext(file.filename)[1].lower()
+                if ext in (".jpg", ".jpeg", ".png", ".webp"):
+                    upload_dir = os.path.join(current_app.static_folder, "uploads", "covers")
+                    os.makedirs(upload_dir, exist_ok=True)
+                    fname = secure_filename(f"cover_{uid}_{int(datetime.now().timestamp())}{ext}")
+                    file.save(os.path.join(upload_dir, fname))
+                    conn.execute("UPDATE nguoi_dung SET anh_bia = ? WHERE ma_nguoi_dung = ?", (f"uploads/covers/{fname}", uid))
+                    conn.commit()
+                    flash("Đã cập nhật ảnh bìa hồ sơ!", "success")
+            conn.close()
+            return redirect(url_for("profile.profile_view"))
+
+        ten_hien_thi = request.form.get("ten_hien_thi", "").strip()
+        username = request.form.get("username", "").strip().lstrip("@")
+        so_dien_thoai = request.form.get("so_dien_thoai", "").strip()
+        gioi_tinh = request.form.get("gioi_tinh", "").strip()
+        ma_trinh_do = request.form.get("ma_trinh_do", "").strip()
+        ma_trinh_do_muc_tieu = request.form.get("ma_trinh_do_muc_tieu", "").strip()
+        ma_muc_tieu = request.form.get("ma_muc_tieu", "").strip()
+        gioi_thieu = request.form.get("gioi_thieu", "").strip()
+        selected_topics = request.form.getlist("chu_de")
+
+        if not ten_hien_thi or len(ten_hien_thi) > 30 or any(w in ten_hien_thi.lower() for w in BANNED_WORDS):
+            flash("Họ tên hiển thị không hợp lệ hoặc chứa từ khóa bị cấm.", "danger")
+        elif len(gioi_thieu) > 300:
+            flash("Giới thiệu bản thân tối đa 300 ký tự.", "danger")
+        else:
+            avatar_path = user["anh_dai_dien"]
+            file = request.files.get("anh_dai_dien")
+            if file and file.filename:
+                ext = os.path.splitext(file.filename)[1].lower()
+                if ext not in (".jpg", ".jpeg", ".png", ".webp"):
+                    flash("Ảnh đại diện chỉ hỗ trợ JPG, PNG hoặc WebP.", "danger")
+                    conn.close()
+                    return redirect(url_for("profile.profile_view"))
+                file.seek(0, os.SEEK_END)
+                if file.tell() > 5 * 1024 * 1024:
+                    flash("Dung lượng ảnh đại diện tối đa 5MB.", "danger")
+                    conn.close()
+                    return redirect(url_for("profile.profile_view"))
+                file.seek(0)
+                upload_dir = os.path.join(current_app.static_folder, "uploads", "avatars")
+                os.makedirs(upload_dir, exist_ok=True)
+                fname = secure_filename(f"avatar_{uid}_{int(datetime.now().timestamp())}{ext}")
+                file.save(os.path.join(upload_dir, fname))
+                avatar_path = f"uploads/avatars/{fname}"
+
+            conn.execute("""
+                UPDATE nguoi_dung
+                SET ten_hien_thi = ?, username = ?, so_dien_thoai = ?, gioi_tinh = ?,
+                    ma_trinh_do = ?, ma_trinh_do_muc_tieu = ?, ma_muc_tieu = ?,
+                    gioi_thieu = ?, anh_dai_dien = ?
+                WHERE ma_nguoi_dung = ?
+            """, (
+                ten_hien_thi, username or user["username"], so_dien_thoai or None, gioi_tinh,
+                ma_trinh_do, ma_trinh_do_muc_tieu or None, ma_muc_tieu,
+                gioi_thieu or None, avatar_path, uid
+            ))
+
+            conn.execute("DELETE FROM quan_tam WHERE ma_nguoi_dung = ?", (uid,))
+            for idx, tid in enumerate(selected_topics, start=1):
+                conn.execute("INSERT INTO quan_tam VALUES (?, ?, ?)", (uid, tid, idx))
+
+            conn.commit()
+            flash("Đã cập nhật thông tin hồ sơ cá nhân!", "success")
+
+        conn.close()
+        return redirect(url_for("profile.profile_view"))
+
+    levels = conn.execute("SELECT * FROM trinh_do WHERE trang_thai = 'Hiện' ORDER BY thu_tu").fetchall()
+    goals = conn.execute("SELECT * FROM muc_tieu WHERE trang_thai = 'Hiện'").fetchall()
+    topics = conn.execute("SELECT * FROM chu_de WHERE trang_thai = 'Hiện'").fetchall()
+    user_topics = conn.execute("""
+        SELECT cd.* FROM quan_tam qt JOIN chu_de cd ON qt.ma_chu_de = cd.ma_chu_de
+        WHERE qt.ma_nguoi_dung = ? ORDER BY qt.muc_do_uu_tien
+    """, (uid,)).fetchall()
+    user_topic_ids = [t["ma_chu_de"] for t in user_topics]
+
+    level_row = conn.execute("SELECT * FROM trinh_do WHERE ma_trinh_do = ?", (user["ma_trinh_do"],)).fetchone()
+    goal_row = conn.execute("SELECT * FROM muc_tieu WHERE ma_muc_tieu = ?", (user["ma_muc_tieu"],)).fetchone()
+
+    total_calls = conn.execute("SELECT COUNT(*) FROM tham_gia WHERE ma_nguoi_dung = ?", (uid,)).fetchone()[0]
+    total_friends = conn.execute("SELECT COUNT(*) FROM ban_be WHERE (ma_nguoi_dung_a = ? OR ma_nguoi_dung_b = ?) AND trang_thai = 'Đang hoạt động'", (uid, uid)).fetchone()[0]
+
+    dob_display = ""
+    if user["ngay_sinh"]:
+        try:
+            dob_display = datetime.strptime(user["ngay_sinh"], "%Y-%m-%d").strftime("%d/%m/%Y")
+        except ValueError:
+            dob_display = user["ngay_sinh"]
+
+    conn.close()
+    return render_template(
+        "account/profile.html",
+        user=user,
+        levels=levels,
+        goals=goals,
+        topics=topics,
+        user_topics=user_topics,
+        user_topic_ids=user_topic_ids,
+        level_name=level_row["ten_trinh_do"] if level_row else "Chưa cập nhật",
+        goal_name=goal_row["ten_muc_tieu"] if goal_row else "Chưa cập nhật",
+        dob_display=dob_display,
+        total_calls=total_calls,
+        total_friends=total_friends,
+        profile_ready=is_profile_complete(user)
+    )
+
+
+# ================= 2. CÀI ĐẶT TÀI KHOẢN & QUYỀN RIÊNG TƯ (ẢNH 2: TK-04 & TK-05) =================
+
+@profile_bp.route("/settings", methods=["GET", "POST"])
+@login_required
+def settings():
+    uid = session["user_id"]
+    conn = get_db()
+    user = conn.execute("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
+    privacy = conn.execute("SELECT * FROM cai_dat_rieng_tu WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
+
+    if request.method == "POST":
+        action = request.form.get("action", "save_settings")
+
+        if action == "save_settings":
+            show_avatar_bio = 1 if request.form.get("cong_khai_avatar_bio") else 0
+            lang_ui = request.form.get("ngon_ngu_giao_dien", "vi")
+
+            conn.execute("""
+                UPDATE cai_dat_rieng_tu
+                SET hien_trang_thai_truc_tuyen = ?, hien_nhom_tuoi = ?,
+                    hien_anh_dai_dien = ?, hien_gioi_thieu = ?, hien_quoc_gia = ?,
+                    tb_cuoc_goi_ban_be = ?, tb_tin_nhan_moi = ?,
+                    tb_ket_qua_bao_cao = ?, tb_goi_y_ban_hoc = ?
+                WHERE ma_nguoi_dung = ?
+            """, (
+                1 if request.form.get("hien_trang_thai_truc_tuyen") else 0,
+                1 if request.form.get("hien_nhom_tuoi") else 0,
+                show_avatar_bio, show_avatar_bio,
+                1 if request.form.get("hien_quoc_gia") else 0,
+                1 if request.form.get("tb_cuoc_goi_ban_be") else 0,
+                1 if request.form.get("tb_tin_nhan_moi") else 0,
+                1 if request.form.get("tb_ket_qua_bao_cao") else 0,
+                1 if request.form.get("tb_goi_y_ban_hoc") else 0,
+                uid
+            ))
+            conn.execute("UPDATE nguoi_dung SET ngon_ngu_giao_dien = ? WHERE ma_nguoi_dung = ?", (lang_ui, uid))
+            conn.commit()
+            flash("Đã lưu cài đặt tài khoản & quyền riêng tư!", "success")
+
+        elif action == "delete_account":
+            pw_del = request.form.get("pw_for_delete", "")
+            if not user["mat_khau_da_bam"] or not check_password_hash(user["mat_khau_da_bam"], pw_del):
+                flash("Mật khẩu xác nhận không chính xác.", "danger")
+            else:
+                now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                conn.execute("UPDATE nguoi_dung SET trang_thai_tai_khoan = 'Chờ xóa', ngay_yeu_cau_xoa = ? WHERE ma_nguoi_dung = ?", (now, uid))
+                conn.commit()
+                conn.close()
+                return redirect(url_for("profile.restore_account"))
+
+        conn.close()
+        return redirect(url_for("profile.settings"))
+
+    conn.close()
+    return render_template("account/settings.html", user=user, privacy=privacy, profile_ready=is_profile_complete(user))
+
+
+@profile_bp.route("/restore", methods=["GET", "POST"])
+def restore_account():
+    uid = session.get("user_id")
+    if not uid:
+        return redirect(url_for("account.login"))
+    conn = get_db()
+    user = conn.execute("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
+    if not user or user["trang_thai_tai_khoan"] != "Chờ xóa":
+        conn.close()
+        return redirect(url_for("profile.profile_view"))
+
+    req_time = datetime.strptime(user["ngay_yeu_cau_xoa"], "%Y-%m-%d %H:%M:%S")
+    deadline = req_time + timedelta(days=90)
+    days_left = max(0, (deadline - datetime.now()).days)
+
+    if request.method == "POST":
+        if days_left > 0:
+            conn.execute("UPDATE nguoi_dung SET trang_thai_tai_khoan = 'Hoạt động', ngay_yeu_cau_xoa = NULL WHERE ma_nguoi_dung = ?", (uid,))
+            conn.commit()
+            conn.close()
+            flash("Đã hủy yêu cầu xóa và khôi phục tài khoản thành công!", "success")
+            return redirect(url_for("profile.profile_view"))
+        flash("Đã quá hạn 90 ngày khôi phục.", "danger")
+
+    conn.close()
+    return render_template("account/restore_account.html", user=user, deadline=deadline.strftime("%d/%m/%Y"), days_left=days_left)
+
+
+# ================= 3. LỊCH SỬ LUYỆN TẬP (ẢNH 3: TK-06-01) =================
+
+@profile_bp.route("/history")
+@login_required
+def history():
+    uid = session["user_id"]
+    tab_type = request.args.get("type", "all")
+    topic_filter = request.args.get("topic", "all")
+    q = request.args.get("q", "").strip().lower()
+    page = max(1, int(request.args.get("page", 1)))
+    per_page = 5
+
+    conn = get_db()
+    user = conn.execute("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
+    topics = conn.execute("SELECT * FROM chu_de WHERE trang_thai = 'Hiện'").fetchall()
+
+    rows = conn.execute("""
+        SELECT p.*, cd.ten_tieng_anh AS topic_en, cd.ma_chu_de,
+               u2.ma_nguoi_dung AS partner_id, u2.ten_hien_thi AS partner_name,
+               u2.ma_trinh_do AS partner_level, u2.ma_quoc_gia AS partner_country
+        FROM phien_luyen_tap p
+        JOIN tham_gia tg1 ON p.ma_phien = tg1.ma_phien AND tg1.ma_nguoi_dung = ?
+        LEFT JOIN tham_gia tg2 ON p.ma_phien = tg2.ma_phien AND tg2.ma_nguoi_dung != ?
+        LEFT JOIN nguoi_dung u2 ON tg2.ma_nguoi_dung = u2.ma_nguoi_dung
+        LEFT JOIN chu_de cd ON p.ma_chu_de = cd.ma_chu_de
+        ORDER BY p.thoi_diem_bat_dau DESC
+    """, (uid, uid)).fetchall()
+
+    friend_rows = conn.execute("""
+        SELECT CASE WHEN ma_nguoi_dung_a = ? THEN ma_nguoi_dung_b ELSE ma_nguoi_dung_a END AS fid
+        FROM ban_be WHERE (ma_nguoi_dung_a = ? OR ma_nguoi_dung_b = ?) AND trang_thai = 'Đang hoạt động'
+    """, (uid, uid, uid)).fetchall()
+    friend_ids = {r["fid"] for r in friend_rows}
+    conn.close()
+
+    all_items = []
+    total_seconds = 0
+    unique_partners = set()
+
+    for r in rows:
+        mins, secs = 0, 0
+        can_report = False
+        if r["thoi_diem_ket_noi"] and r["thoi_diem_ket_thuc"]:
+            t1 = datetime.strptime(r["thoi_diem_ket_noi"], "%Y-%m-%d %H:%M:%S")
+            t2 = datetime.strptime(r["thoi_diem_ket_thuc"], "%Y-%m-%d %H:%M:%S")
+            diff = max(0, int((t2 - t1).total_seconds()))
+            total_seconds += diff
+            mins, secs = divmod(diff, 60)
+            can_report = (datetime.now() - t2).total_seconds() <= 72 * 3600
+
+        if r["partner_id"]:
+            unique_partners.add(r["partner_id"])
+
+        dt_obj = datetime.strptime(r["thoi_diem_bat_dau"], "%Y-%m-%d %H:%M:%S")
+        if dt_obj.date() == datetime.today().date():
+            time_label = f"Hôm nay, {dt_obj.strftime('%H:%M')}"
+        elif dt_obj.date() == (datetime.today() - timedelta(days=1)).date():
+            time_label = f"Hôm qua, {dt_obj.strftime('%H:%M')}"
+        else:
+            time_label = dt_obj.strftime("%d/%m/%Y, %H:%M")
+
+        all_items.append({
+            "ma_phien": r["ma_phien"],
+            "loai_phien": r["loai_phien"],
+            "loai_label": "Ghép ngẫu nhiên" if r["loai_phien"] == "Ghép cặp" else "Gọi bạn bè",
+            "ma_chu_de": r["ma_chu_de"],
+            "topic_tag": f"#{r['topic_en']}" if r["topic_en"] else "#FreeTalk",
+            "time_label": time_label,
+            "duration_label": f"{mins:02d} phút {secs:02d} giây",
+            "partner_id": r["partner_id"],
+            "partner_name": r["partner_name"] or "Người học",
+            "partner_level": r["partner_level"] or "B1",
+            "partner_country": r["partner_country"],
+            "is_friend": r["partner_id"] in friend_ids,
+            "can_report": can_report
+        })
+
+    count_all = len(all_items)
+    count_random = sum(1 for x in all_items if x["loai_phien"] == "Ghép cặp")
+    count_friend = sum(1 for x in all_items if x["loai_phien"] == "Gọi bạn bè")
+
+    filtered = all_items
+    if tab_type == "random":
+        filtered = [x for x in filtered if x["loai_phien"] == "Ghép cặp"]
+    elif tab_type == "friend":
+        filtered = [x for x in filtered if x["loai_phien"] == "Gọi bạn bè"]
+
+    if topic_filter != "all":
+        filtered = [x for x in filtered if x["ma_chu_de"] == topic_filter]
+
+    if q:
+        filtered = [x for x in filtered if q in x["partner_name"].lower()]
+
+    total_filtered = len(filtered)
+    total_pages = max(1, (total_filtered + per_page - 1) // per_page)
+    page = min(page, total_pages)
+    paged_items = filtered[(page - 1) * per_page : page * per_page]
+
+    return render_template(
+        "account/history.html",
+        user=user,
+        topics=topics,
+        sessions=paged_items,
+        total_minutes=total_seconds // 60,
+        count_all=count_all,
+        count_random=count_random,
+        count_friend=count_friend,
+        unique_partners_count=len(unique_partners),
+        tab_type=tab_type,
+        topic_filter=topic_filter,
+        q=q,
+        page=page,
+        total_pages=total_pages,
+        total_filtered=total_filtered,
+        profile_ready=is_profile_complete(user)
+    )
+
+
+# ================= 4. BẢO MẬT & XÁC MINH OTP (ẢNH 4: TK-01-02 & TK-03-04) =================
+
+@profile_bp.route("/security", methods=["GET", "POST"])
+@login_required
+def security():
+    uid = session["user_id"]
+    conn = get_db()
+    user = conn.execute("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
+
+    if request.method == "POST":
+        action = request.form.get("action")
+
+        if action == "verify_otp":
+            digits = [request.form.get(f"otp_{i}", "").strip() for i in range(1, 7)]
+            otp_code = "".join(digits)
+            if len(otp_code) != 6 or not otp_code.isdigit():
+                flash("Vui lòng nhập đủ 6 chữ số OTP.", "danger")
+            else:
+                code_row = conn.execute("""
+                    SELECT * FROM ma_xac_thuc
+                    WHERE ma_nguoi_dung = ? AND thoi_diem_dung IS NULL
+                    ORDER BY ma_xac_thuc DESC LIMIT 1
+                """, (uid,)).fetchone()
+
+                demo_otp = session.get("demo_otp")
+                valid = False
+                if code_row and hashlib.sha256(otp_code.encode()).hexdigest() == code_row["ma_bam"]:
+                    if datetime.now() <= datetime.strptime(code_row["het_han"], "%Y-%m-%d %H:%M:%S"):
+                        conn.execute("UPDATE ma_xac_thuc SET thoi_diem_dung = ? WHERE ma_xac_thuc = ?", (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), code_row["ma_xac_thuc"]))
+                        valid = True
+                elif demo_otp and otp_code == demo_otp:
+                    valid = True
+
+                if valid:
+                    conn.execute("UPDATE nguoi_dung SET trang_thai_tai_khoan = 'Hoạt động' WHERE ma_nguoi_dung = ?", (uid,))
+                    conn.commit()
+                    session.pop("demo_otp", None)
+                    flash("Xác minh mã OTP thành công!", "success")
+                else:
+                    flash("Mã OTP không chính xác hoặc đã hết hạn.", "danger")
+
+        elif action == "resend_otp":
+            otp = f"{random.randint(100000, 999999)}"
+            now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            conn.execute("""
+                INSERT INTO ma_xac_thuc (ma_nguoi_dung, loai_xac_thuc, ma_bam, het_han, ngay_tao)
+                VALUES (?, 'Xác minh email', ?, ?, ?)
+            """, (uid, hashlib.sha256(otp.encode()).hexdigest(), (datetime.now() + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S"), now))
+            conn.commit()
+            session["demo_otp"] = otp
+            flash(f"Đã gửi lại mã OTP mới tới {user['email']} (Mã thử nghiệm: {otp}).", "info")
+
+        elif action == "change_password":
+            old_pw = request.form.get("old_password", "")
+            new_pw = request.form.get("new_password", "")
+            confirm_pw = request.form.get("confirm_password", "")
+
+            if not user["mat_khau_da_bam"] or not check_password_hash(user["mat_khau_da_bam"], old_pw):
+                flash("Mật khẩu hiện tại không đúng.", "danger")
+            elif len(new_pw) < 8 or new_pw != confirm_pw:
+                flash("Mật khẩu mới phải tối thiểu 8 ký tự và khớp xác nhận.", "danger")
+            elif check_password_hash(user["mat_khau_da_bam"], new_pw):
+                flash("Mật khẩu mới phải khác mật khẩu cũ.", "danger")
+            else:
+                conn.execute("UPDATE nguoi_dung SET mat_khau_da_bam = ? WHERE ma_nguoi_dung = ?", (generate_password_hash(new_pw), uid))
+                conn.commit()
+                flash("Cập nhật mật khẩu thành công!", "success")
+
+        elif action == "logout_other_devices":
+            conn.execute("DELETE FROM phien_dang_nhap WHERE ma_nguoi_dung = ? AND dang_hoat_dong = 0", (uid,))
+            conn.commit()
+            flash("Đã đăng xuất khỏi tất cả thiết bị khác.", "success")
+
+        conn.close()
+        return redirect(url_for("profile.security"))
+
+    devices = conn.execute("SELECT * FROM phien_dang_nhap WHERE ma_nguoi_dung = ? ORDER BY dang_hoat_dong DESC", (uid,)).fetchall()
+    conn.close()
+    return render_template(
+        "account/security.html",
+        user=user,
+        devices=devices,
+        demo_otp=session.get("demo_otp", "482915"),
+        profile_ready=is_profile_complete(user)
+    )

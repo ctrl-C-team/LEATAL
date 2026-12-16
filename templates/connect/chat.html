@@ -1,0 +1,729 @@
+{% extends "layouts/base_app.html" %}
+{% block title %}Tin nhắn 1-1 - LEATAL{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background-color: var(--bg-page);
+        min-height: 100vh;
+        margin: 0;
+    }
+
+    [data-theme="dark"] body {
+        background-color: #0b1120;
+    }
+
+    .sub-nav-pill-wrap {
+        display: flex;
+        justify-content: center;
+        margin-top: -8px;
+        margin-bottom: 14px;
+        position: relative;
+        z-index: 40;
+    }
+    .chat-nav-pill {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        padding: 4px 16px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        color: var(--text-main);
+        box-shadow: 0 4px 12px rgba(45, 36, 22, 0.08);
+    }
+
+    /* Lưới 3 cột chuẩn bố cục nhắn tin: Danh sách (300px) - Khung chat (1fr) - Hồ sơ đối tác (290px) */
+    .chat-shell {
+        max-width: 1260px;
+        margin: 0 auto 28px;
+        padding: 0 24px;
+        display: grid;
+        grid-template-columns: 300px 1fr 290px;
+        gap: 18px;
+        height: calc(100vh - 125px);
+        min-height: 540px;
+    }
+
+    @media (max-width: 1080px) {
+        .chat-shell {
+            grid-template-columns: 270px 1fr;
+        }
+        .chat-info-pane {
+            display: none;
+        }
+    }
+
+    @media (max-width: 720px) {
+        .chat-shell {
+            grid-template-columns: 1fr;
+            height: auto;
+        }
+        .chat-list-pane {
+            max-height: 240px;
+        }
+        .chat-main-pane {
+            height: 540px;
+        }
+    }
+
+    .chat-panel {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-radius: 20px;
+        box-shadow: 0 8px 28px rgba(45, 36, 22, 0.05);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    /* ================= CỘT 1: DANH SÁCH HỘI THOẠI ================= */
+    .pane-head {
+        padding: 16px 18px 12px;
+        border-bottom: 1px solid var(--border-color);
+    }
+    .pane-head h2 {
+        font-size: 1.05rem;
+        font-weight: 800;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .conv-search-box {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 0 11px;
+        height: 36px;
+    }
+    .conv-search-box input {
+        border: none;
+        background: transparent;
+        outline: none;
+        color: var(--text-main);
+        font-size: 0.82rem;
+        width: 100%;
+    }
+
+    .conv-scroll-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .conv-item {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 10px 12px;
+        border-radius: 13px;
+        text-decoration: none;
+        color: var(--text-main);
+        transition: background 0.15s;
+    }
+    .conv-item:hover {
+        background: var(--bg-subtle);
+    }
+    .conv-item.active {
+        background: var(--bg-pill-active);
+        box-shadow: inset 0 0 0 1px rgba(91, 70, 255, 0.28);
+    }
+
+    .ava-44-wrap {
+        position: relative;
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+    }
+    .ava-44 {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #5b46ff, #8b5cf6);
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.96rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        object-fit: cover;
+    }
+    .status-dot {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        border: 2px solid var(--bg-surface);
+    }
+
+    .conv-meta {
+        flex: 1;
+        min-width: 0;
+    }
+    .conv-top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+    }
+    .conv-name {
+        font-size: 0.87rem;
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .conv-time {
+        font-size: 0.7rem;
+        color: var(--text-muted);
+        flex-shrink: 0;
+    }
+    .conv-preview {
+        font-size: 0.77rem;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 2px;
+    }
+
+    /* ================= CỘT 2: KHUNG CHAT CHÍNH ================= */
+    .chat-header {
+        padding: 13px 20px;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .messages-viewport {
+        flex: 1;
+        overflow-y: auto;
+        padding: 18px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        background: radial-gradient(circle at 50% 0%, rgba(91, 70, 255, 0.03), transparent 60%);
+    }
+
+    .msg-row {
+        display: flex;
+        flex-direction: column;
+        max-width: 74%;
+        position: relative;
+    }
+    .msg-row.mine {
+        align-self: flex-end;
+        align-items: flex-end;
+    }
+    .msg-row.theirs {
+        align-self: flex-start;
+        align-items: flex-start;
+    }
+
+    .bubble-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .msg-row.mine .bubble-wrap {
+        flex-direction: row-reverse;
+    }
+
+    .msg-bubble {
+        padding: 10px 15px;
+        border-radius: 16px;
+        font-size: 0.88rem;
+        line-height: 1.48;
+        word-break: break-word;
+    }
+    .msg-row.mine .msg-bubble {
+        background: linear-gradient(135deg, #5b46ff, #7c3aed);
+        color: #ffffff;
+        border-bottom-right-radius: 4px;
+        box-shadow: 0 4px 14px rgba(91, 70, 255, 0.24);
+    }
+    .msg-row.theirs .msg-bubble {
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        border-bottom-left-radius: 4px;
+    }
+    .msg-bubble.recalled {
+        background: transparent !important;
+        border: 1px dashed var(--border-color) !important;
+        color: var(--text-muted) !important;
+        font-style: italic;
+        box-shadow: none !important;
+    }
+
+    /* Thanh reaction & thu hồi khi hover tin nhắn */
+    .msg-hover-actions {
+        opacity: 0;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-radius: 999px;
+        padding: 2px 6px;
+        box-shadow: 0 4px 12px rgba(45, 36, 22, 0.12);
+        transition: opacity 0.15s;
+    }
+    .msg-row:hover .msg-hover-actions {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    .react-pick-btn, .recall-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 0.82rem;
+        padding: 2px 4px;
+        border-radius: 6px;
+        color: var(--text-muted);
+    }
+    .react-pick-btn:hover, .recall-btn:hover {
+        background: var(--bg-subtle);
+        color: var(--text-main);
+    }
+
+    .reactions-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 4px;
+    }
+    .reaction-chip {
+        font-size: 0.72rem;
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+    }
+
+    .msg-sub-meta {
+        font-size: 0.69rem;
+        color: var(--text-muted);
+        margin-top: 3px;
+    }
+
+    /* Thanh nhập tin nhắn + gợi ý nhanh */
+    .chat-composer-area {
+        padding: 10px 16px 14px;
+        border-top: 1px solid var(--border-color);
+        background: var(--bg-surface);
+    }
+
+    .quick-prompts-bar {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 8px;
+    }
+    .quick-prompt-chip {
+        white-space: nowrap;
+        font-size: 0.74rem;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-subtle);
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: all 0.15s;
+    }
+    .quick-prompt-chip:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+    }
+
+    .composer-input-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .composer-input-row input {
+        flex: 1;
+        height: 42px;
+        padding: 0 15px;
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-subtle);
+        color: var(--text-main);
+        font-size: 0.88rem;
+        outline: none;
+    }
+    .composer-input-row input:focus {
+        border-color: var(--primary);
+        background: var(--bg-surface);
+    }
+
+    .btn-send-msg {
+        height: 42px;
+        padding: 0 18px;
+        border: none;
+        border-radius: 12px;
+        background: linear-gradient(90deg, #5b46ff, #7c3aed);
+        color: #fff;
+        font-size: 0.86rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    /* ================= CỘT 3: HỒ SƠ ĐỐI TÁC ================= */
+    .partner-profile-body {
+        padding: 22px 18px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        overflow-y: auto;
+        gap: 14px;
+    }
+
+    .ava-74 {
+        width: 74px;
+        height: 74px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #5b46ff, #8b5cf6);
+        color: #fff;
+        font-size: 1.65rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        object-fit: cover;
+        box-shadow: 0 8px 20px rgba(91, 70, 255, 0.25);
+    }
+
+    .info-block-box {
+        width: 100%;
+        text-align: left;
+        padding: 12px 14px;
+        border-radius: 13px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-color);
+        font-size: 0.8rem;
+    }
+    .info-block-label {
+        font-size: 0.7rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 5px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sub-nav-pill-wrap">
+    <div class="chat-nav-pill">Tin nhắn 1-1</div>
+</div>
+
+<div class="chat-shell">
+    <!-- CỘT 1: DANH SÁCH BẠN BÈ & CUỘC TRÒ CHUYỆN -->
+    <aside class="chat-panel chat-list-pane">
+        <div class="pane-head">
+            <h2>
+                <span>Trò chuyện</span>
+                <a href="{{ url_for('connect.friends') }}" style="font-size:0.75rem; color:var(--primary); text-decoration:none; font-weight:700;">+ Bạn bè</a>
+            </h2>
+            <div class="conv-search-box">
+                <span style="font-size:0.85rem; color:var(--text-muted);">🔍</span>
+                <input type="text" id="convSearchInput" placeholder="Tìm bạn học...">
+            </div>
+        </div>
+
+        <div class="conv-scroll-list" id="convListContainer">
+            {% if conversations %}
+                {% for c in conversations %}
+                <a href="{{ url_for('connect.chat', friend_id=c['ma_nguoi_dung']) }}"
+                   class="conv-item {% if active_conv and active_conv['ma_nguoi_dung'] == c['ma_nguoi_dung'] %}active{% endif %}"
+                   data-name="{{ (c['ten_hien_thi'] ~ ' ' ~ (c['username'] or ''))|lower }}">
+                    <div class="ava-44-wrap">
+                        {% if c['anh_dai_dien'] %}
+                        <img src="{{ url_for('static', filename=c['anh_dai_dien']) }}" class="ava-44" alt="Ava">
+                        {% else %}
+                        <div class="ava-44">{{ (c['ten_hien_thi'] or 'U')[0]|upper }}</div>
+                        {% endif %}
+                        <span class="status-dot" style="background:{{ '#22c55e' if c['is_online'] else '#94a3b8' }};"></span>
+                    </div>
+
+                    <div class="conv-meta">
+                        <div class="conv-top-row">
+                            <span class="conv-name">{{ c['ten_hien_thi'] }}</span>
+                            <span class="conv-time">{{ c['last_time'] }}</span>
+                        </div>
+                        <div class="conv-preview">{{ c['last_msg'] }}</div>
+                    </div>
+                </a>
+                {% endfor %}
+            {% else %}
+                <div style="text-align:center; padding:32px 14px; font-size:0.82rem; color:var(--text-muted);">
+                    Bạn chưa có cuộc trò chuyện nào.<br>
+                    <a href="{{ url_for('connect.friends') }}" style="color:var(--primary); font-weight:700; text-decoration:none; display:inline-block; margin-top:6px;">
+                        Kết bạn để nhắn tin →
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </aside>
+
+    <!-- CỘT 2: KHUNG NHẮN TIN CHÍNH -->
+    <main class="chat-panel chat-main-pane">
+        {% if active_conv %}
+        <div class="chat-header">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <div class="ava-44-wrap" style="width:40px; height:40px;">
+                    {% if active_conv['anh_dai_dien'] %}
+                    <img src="{{ url_for('static', filename=active_conv['anh_dai_dien']) }}" class="ava-44" alt="Ava">
+                    {% else %}
+                    <div class="ava-44">{{ (active_conv['ten_hien_thi'] or 'U')[0]|upper }}</div>
+                    {% endif %}
+                    <span class="status-dot" style="background:{{ '#22c55e' if active_conv['is_online'] else '#94a3b8' }};"></span>
+                </div>
+                <div>
+                    <div style="font-size:0.95rem; font-weight:800;">{{ active_conv['ten_hien_thi'] }}</div>
+                    <div style="font-size:0.75rem; color:var(--text-muted);">
+                        {{ 'Đang trực tuyến' if active_conv['is_online'] else 'Ngoại tuyến' }} • Trình độ {{ active_conv['ma_trinh_do'] or 'B1' }}
+                    </div>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:8px;">
+                <a href="{{ url_for('practice.room', partner_id=active_conv['ma_nguoi_dung']) }}" class="btn btn-primary btn-sm">
+                    📞 Gọi luyện nói
+                </a>
+            </div>
+        </div>
+
+        <div class="messages-viewport" id="messagesViewport">
+            {% for m in messages %}
+                {% set is_mine = (m['ma_nguoi_gui'] == user['ma_nguoi_dung']) %}
+                {% set is_recalled = (m['trang_thai'] == 'Đã thu hồi') %}
+                <div class="msg-row {{ 'mine' if is_mine else 'theirs' }}" id="msg-row-{{ m['ma_tin_nhan'] }}">
+                    <div class="bubble-wrap">
+                        <div class="msg-bubble {{ 'recalled' if is_recalled else '' }}" id="msg-bubble-{{ m['ma_tin_nhan'] }}">
+                            {{ 'Tin nhắn đã bị thu hồi' if is_recalled else m['noi_dung'] }}
+                        </div>
+
+                        {% if not is_recalled %}
+                        <div class="msg-hover-actions">
+                            <button type="button" class="react-pick-btn" onclick="reactMessage({{ m['ma_tin_nhan'] }}, '👍')">👍</button>
+                            <button type="button" class="react-pick-btn" onclick="reactMessage({{ m['ma_tin_nhan'] }}, '❤️')">❤️</button>
+                            <button type="button" class="react-pick-btn" onclick="reactMessage({{ m['ma_tin_nhan'] }}, '😂')">😂</button>
+                            <button type="button" class="react-pick-btn" onclick="reactMessage({{ m['ma_tin_nhan'] }}, '🔥')">🔥</button>
+                            {% if is_mine %}
+                            <button type="button" class="recall-btn" title="Thu hồi (trong 5 phút)" onclick="recallMessage({{ m['ma_tin_nhan'] }})">↩</button>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="reactions-strip" id="msg-reacts-{{ m['ma_tin_nhan'] }}">
+                        {% for r in m['reactions'] %}
+                        <span class="reaction-chip">{{ r['bieu_tuong'] }} {{ r['cnt'] }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <div class="msg-sub-meta">
+                        {{ m['time_hm'] }}{% if is_mine and not is_recalled %} • {{ m['trang_thai'] }}{% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="chat-composer-area">
+            <div class="quick-prompts-bar">
+                <button type="button" class="quick-prompt-chip" onclick="fillPrompt('Hi! Are you free for a 10-minute English call?')">👋 Are you free for a call?</button>
+                <button type="button" class="quick-prompt-chip" onclick="fillPrompt('What topic would you like to practice today?')">🎯 What topic today?</button>
+                <button type="button" class="quick-prompt-chip" onclick="fillPrompt('Could you help me check my pronunciation?')">🎙️ Check pronunciation</button>
+            </div>
+
+            <form class="composer-input-row" id="chatSendForm">
+                <input type="text" id="chatInputBox" placeholder="Nhập tin nhắn tiếng Anh hoặc tiếng Việt..." autocomplete="off" required>
+                <button type="submit" class="btn-send-msg">Gửi ➤</button>
+            </form>
+        </div>
+        {% else %}
+        <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px; text-align:center; color:var(--text-muted);">
+            <div style="font-size:2.4rem; margin-bottom:10px;">💬</div>
+            <h3 style="font-size:1.1rem; font-weight:800; color:var(--text-main); margin-bottom:4px;">Chưa chọn cuộc trò chuyện</h3>
+            <p style="font-size:0.84rem; max-width:340px;">Hãy kết bạn trong mục Quản lý bạn bè hoặc ghép đôi ở Sảnh để bắt đầu trò chuyện 1-1.</p>
+        </div>
+        {% endif %}
+    </main>
+
+    <!-- CỘT 3: HỒ SƠ ĐỐI TÁC -->
+    <aside class="chat-panel chat-info-pane">
+        <div class="pane-head">
+            <h2 style="margin-bottom:0;">Thông tin bạn học</h2>
+        </div>
+
+        {% if active_conv %}
+        <div class="partner-profile-body">
+            {% if active_conv['anh_dai_dien'] %}
+            <img src="{{ url_for('static', filename=active_conv['anh_dai_dien']) }}" class="ava-74" alt="Ava">
+            {% else %}
+            <div class="ava-74">{{ (active_conv['ten_hien_thi'] or 'U')[0]|upper }}</div>
+            {% endif %}
+
+            <div>
+                <div style="font-size:1.05rem; font-weight:800;">{{ active_conv['ten_hien_thi'] }}</div>
+                <div style="font-size:0.77rem; color:var(--text-muted);">@{{ active_conv['username'] or 'learner' }} • Trình độ {{ active_conv['ma_trinh_do'] or 'B1' }}</div>
+            </div>
+
+            <div class="info-block-box">
+                <div class="info-block-label">Mục tiêu luyện tập</div>
+                <div style="font-weight:600;">{{ active_conv['ten_muc_tieu'] or 'Giao tiếp phản xạ tự nhiên' }}</div>
+            </div>
+
+            <div class="info-block-box">
+                <div class="info-block-label">Giới thiệu</div>
+                <div style="color:var(--text-muted); line-height:1.45;">
+                    {{ active_conv['gioi_thieu'] or 'Rất vui được cùng bạn luyện nói tiếng Anh mỗi ngày trên LEATAL!' }}
+                </div>
+            </div>
+
+            <div class="info-block-box">
+                <div class="info-block-label">Chủ đề yêu thích</div>
+                <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:4px;">
+                    {% for tp in partner_topics %}
+                    <span class="tag-chip">#{{ tp }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <a href="{{ url_for('connect.friends') }}" class="btn btn-sm" style="width:100%;">Quản lý quan hệ bạn bè</a>
+        </div>
+        {% endif %}
+    </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const viewport = document.getElementById('messagesViewport');
+    if (viewport) viewport.scrollTop = viewport.scrollHeight;
+
+    // Lọc nhanh danh sách hội thoại bên trái
+    const convSearch = document.getElementById('convSearchInput');
+    if (convSearch) {
+        convSearch.addEventListener('input', () => {
+            const kw = convSearch.value.trim().toLowerCase();
+            document.querySelectorAll('.conv-item').forEach(item => {
+                item.style.display = item.dataset.name.includes(kw) ? 'flex' : 'none';
+            });
+        });
+    }
+
+    function fillPrompt(text) {
+        const box = document.getElementById('chatInputBox');
+        if (box) {
+            box.value = text;
+            box.focus();
+        }
+    }
+
+    // Gửi tin nhắn qua API
+    const sendForm = document.getElementById('chatSendForm');
+    const activeConvId = {{ active_conv['ma_cuoc_tro_chuyen'] if active_conv else 'null' }};
+
+    if (sendForm && activeConvId) {
+        sendForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('chatInputBox');
+            const content = input.value.trim();
+            if (!content) return;
+            input.value = '';
+
+            fetch("{{ url_for('connect.api_chat_send') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ conv_id: activeConvId, content: content })
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (!res.ok) {
+                    alert(res.error || 'Không thể gửi tin nhắn.');
+                    return;
+                }
+                const row = document.createElement('div');
+                row.className = 'msg-row mine';
+                row.id = `msg-row-${res.msg_id}`;
+                row.innerHTML = `
+                    <div class="bubble-wrap">
+                        <div class="msg-bubble" id="msg-bubble-${res.msg_id}"></div>
+                        <div class="msg-hover-actions">
+                            <button type="button" class="react-pick-btn" onclick="reactMessage(${res.msg_id}, '👍')">👍</button>
+                            <button type="button" class="react-pick-btn" onclick="reactMessage(${res.msg_id}, '❤️')">❤️</button>
+                            <button type="button" class="react-pick-btn" onclick="reactMessage(${res.msg_id}, '😂')">😂</button>
+                            <button type="button" class="react-pick-btn" onclick="reactMessage(${res.msg_id}, '🔥')">🔥</button>
+                            <button type="button" class="recall-btn" title="Thu hồi (trong 5 phút)" onclick="recallMessage(${res.msg_id})">↩</button>
+                        </div>
+                    </div>
+                    <div class="reactions-strip" id="msg-reacts-${res.msg_id}"></div>
+                    <div class="msg-sub-meta">${res.time_hm} • Đã gửi</div>
+                `;
+                row.querySelector('.msg-bubble').textContent = res.content;
+                viewport.appendChild(row);
+                viewport.scrollTop = viewport.scrollHeight;
+            });
+        });
+    }
+
+    function recallMessage(msgId) {
+        fetch("{{ url_for('connect.api_chat_recall') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ msg_id: msgId })
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res.ok) {
+                const bubble = document.getElementById(`msg-bubble-${msgId}`);
+                if (bubble) {
+                    bubble.textContent = 'Tin nhắn đã bị thu hồi';
+                    bubble.classList.add('recalled');
+                }
+            } else {
+                alert(res.error || 'Không thể thu hồi tin nhắn này.');
+            }
+        });
+    }
+
+    function reactMessage(msgId, emoji) {
+        fetch("{{ url_for('connect.api_chat_react') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ msg_id: msgId, emoji: emoji })
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res.ok) {
+                const strip = document.getElementById(`msg-reacts-${msgId}`);
+                if (strip) {
+                    strip.innerHTML = res.reactions.map(r => `<span class="reaction-chip">${r.bieu_tuong} ${r.cnt}</span>`).join('');
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,247 @@
+from datetime import datetime
+from functools import wraps
+from flask import Blueprint, render_template, request, redirect, url_for, session, jsonify
+from core.database import get_db
+
+practice_bp = Blueprint("practice", __name__, url_prefix="/practice")
+
+
+def login_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if "user_id" not in session:
+            return redirect(url_for("account.login"))
+        return f(*args, **kwargs)
+    return decorated
+
+
+def ensure_practice_schema(conn):
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(phien_luyen_tap)").fetchall()]
+    if "thoi_diem_ket_thuc" not in cols:
+        conn.execute("ALTER TABLE phien_luyen_tap ADD COLUMN thoi_diem_ket_thuc TEXT")
+    if "thoi_luong_giay" not in cols:
+        conn.execute("ALTER TABLE phien_luyen_tap ADD COLUMN thoi_luong_giay INTEGER DEFAULT 0")
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS danh_gia_phien (
+            ma_danh_gia INTEGER PRIMARY KEY AUTOINCREMENT,
+            ma_phien INTEGER NOT NULL,
+            ma_nguoi_danh_gia INTEGER NOT NULL,
+            ma_nguoi_duoc_danh_gia INTEGER NOT NULL,
+            diem_sao INTEGER DEFAULT 5,
+            nhan_xet TEXT,
+            ngay_tao TEXT
+        )
+    """)
+    conn.commit()
+
+
+def insert_tham_gia(conn, session_id, user_id, role, now_str):
+    cols_info = conn.execute("PRAGMA table_info(tham_gia)").fetchall()
+    col_names = [c[1] for c in cols_info]
+
+    col_values = {}
+    for idx, c in enumerate(cols_info):
+        cname = c[1]
+        ctype = (c[2] or "").upper()
+        not_null = bool(c[3])
+        if idx == 0 or cname == "ma_phien":
+            col_values[cname] = session_id
+        elif idx == 1 or cname == "ma_nguoi_dung":
+            col_values[cname] = user_id
+        elif idx == 2 or "vai_tro" in cname or "trang_thai" in cname or "loai" in cname:
+            col_values[cname] = role
+        elif "thoi_diem" in cname or "ngay" in cname or "time" in cname:
+            col_values[cname] = now_str if not_null else None
+        elif not_null:
+            col_values[cname] = 0 if "INT" in ctype else now_str
+        else:
+            col_values[cname] = None
+
+    placeholders = ", ".join(["?"] * len(col_names))
+    cols_sql = ", ".join(col_names)
+    conn.execute(
+        f"INSERT OR IGNORE INTO tham_gia ({cols_sql}) VALUES ({placeholders})",
+        [col_values[name] for name in col_names]
+    )
+
+
+@practice_bp.route("/room")
+@practice_bp.route("/room/<int:session_id>")
+@login_required
+def room(session_id=None):
+    uid = session["user_id"]
+    conn = get_db()
+    ensure_practice_schema(conn)
+
+    user = conn.execute("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    req_partner_id = request.args.get("partner_id", type=int)
+
+    phien = None
+    partner = None
+
+    if session_id:
+        phien = conn.execute("SELECT * FROM phien_luyen_tap WHERE ma_phien = ?", (session_id,)).fetchone()
+        if phien:
+            partner = conn.execute("""
+                SELECT u.* FROM tham_gia tg
+                JOIN nguoi_dung u ON u.ma_nguoi_dung = tg.ma_nguoi_dung
+                WHERE tg.ma_phien = ? AND tg.ma_nguoi_dung != ?
+                LIMIT 1
+            """, (phien["ma_phien"], uid)).fetchone()
+
+    if not phien or not partner:
+        if req_partner_id:
+            partner = conn.execute("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ?", (req_partner_id,)).fetchone()
+        if not partner:
+            partner = conn.execute("""
+                SELECT * FROM nguoi_dung
+                WHERE ma_nguoi_dung != ? AND trang_thai_tai_khoan = 'Hoạt động'
+                ORDER BY ma_nguoi_dung ASC LIMIT 1
+            """, (uid,)).fetchone()
+
+        partner_id = partner["ma_nguoi_dung"] if partner else uid
+        loai = "Gọi bạn bè" if req_partner_id else "Ghép cặp"
+        cur = conn.cursor()
+        cur.execute("""
+            INSERT INTO phien_luyen_tap (loai_phien, ma_chu_de, thoi_diem_bat_dau, thoi_diem_ket_noi, trang_thai)
+            VALUES (?, 'TOP-01', ?, ?, 'Đang gọi')
+        """, (loai, now_str, now_str))
+        new_sid = cur.lastrowid
+
+        insert_tham_gia(conn, new_sid, uid, "Được ghép", now_str)
+        if partner_id != uid:
+            insert_tham_gia(conn, new_sid, partner_id, "Được ghép", now_str)
+
+        conn.commit()
+        phien = conn.execute("SELECT * FROM phien_luyen_tap WHERE ma_phien = ?", (new_sid,)).fetchone()
+
+    topic_row = conn.execute("SELECT * FROM chu_de WHERE ma_chu_de = ?", (phien["ma_chu_de"] or "TOP-01",)).fetchone()
+    topic_name = topic_row["ten_tieng_anh"] if topic_row else "Daily Life & Routines"
+
+    partner_info = {
+        "id": partner["ma_nguoi_dung"] if partner else 0,
+        "name": (partner["ten_hien_thi"] if partner and partner["ten_hien_thi"] else "Sarah"),
+        "level": (partner["ma_trinh_do"] if partner and partner["ma_trinh_do"] else "B1"),
+        "avatar": partner["anh_dai_dien"] if partner else None,
+        "bio": (partner["gioi_thieu"] if partner and partner["gioi_thieu"] else "I love practicing natural English conversation!")
+    }
+
+    conn.close()
+    return render_template(
+        "practice/room.html",
+        user=user,
+        phien=phien,
+        partner=partner_info,
+        topic_name=topic_name
+    )
+
+
+@practice_bp.route("/api/end", methods=["POST"])
+@login_required
+def api_end_call():
+    uid = session["user_id"]
+    data = request.get_json(silent=True) or {}
+    session_id = data.get("session_id")
+    duration_sec = int(data.get("duration_sec") or 0)
+    rating = int(data.get("rating") or 5)
+    partner_id = int(data.get("partner_id") or 0)
+    note = (data.get("note") or "").strip()
+
+    conn = get_db()
+    ensure_practice_schema(conn)
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    if session_id:
+        conn.execute("""
+            UPDATE phien_luyen_tap
+            SET trang_thai = 'Hoàn thành',
+                thoi_diem_ket_thuc = ?,
+                thoi_luong_giay = ?
+            WHERE ma_phien = ?
+        """, (now_str, duration_sec, session_id))
+
+        if partner_id and partner_id != uid:
+            conn.execute("""
+                INSERT INTO danh_gia_phien (ma_phien, ma_nguoi_danh_gia, ma_nguoi_duoc_danh_gia, diem_sao, nhan_xet, ngay_tao)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (session_id, uid, partner_id, rating, note, now_str))
+
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+@practice_bp.route("/api/next", methods=["POST"])
+@login_required
+def api_next_partner():
+    uid = session["user_id"]
+    data = request.get_json(silent=True) or {}
+    session_id = data.get("session_id")
+    current_partner_id = int(data.get("partner_id") or 0)
+    duration_sec = int(data.get("duration_sec") or 0)
+
+    conn = get_db()
+    ensure_practice_schema(conn)
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    # 1. Kết thúc phiên hiện tại với lý do 'Next'
+    topic_id = "TOP-01"
+    if session_id:
+        old_p = conn.execute("SELECT ma_chu_de FROM phien_luyen_tap WHERE ma_phien = ?", (session_id,)).fetchone()
+        if old_p and old_p["ma_chu_de"]:
+            topic_id = old_p["ma_chu_de"]
+        conn.execute("""
+            UPDATE phien_luyen_tap
+            SET trang_thai = 'Đã kết thúc',
+                thoi_diem_ket_thuc = ?,
+                thoi_luong_giay = ?,
+                ly_do_ket_thuc = 'Next'
+            WHERE ma_phien = ?
+        """, (now_str, duration_sec, session_id))
+
+    # 2. Chọn người học khác (ưu tiên khác người vừa gọi và không nằm trong danh sách chặn)
+    candidate = conn.execute("""
+        SELECT ma_nguoi_dung, ten_hien_thi, ma_trinh_do
+        FROM nguoi_dung
+        WHERE ma_nguoi_dung NOT IN (?, ?)
+          AND trang_thai_tai_khoan = 'Hoạt động'
+          AND ma_nguoi_dung NOT IN (
+              SELECT ma_nguoi_bi_chan FROM chan WHERE ma_nguoi_chan = ? AND ngay_bo_chan IS NULL
+              UNION
+              SELECT ma_nguoi_chan FROM chan WHERE ma_nguoi_bi_chan = ? AND ngay_bo_chan IS NULL
+          )
+        ORDER BY RANDOM()
+        LIMIT 1
+    """, (uid, current_partner_id, uid, uid)).fetchone()
+
+    # Nếu CSDL chỉ có duy nhất 1 người khác, lấy lại người đó
+    if not candidate:
+        candidate = conn.execute("""
+            SELECT ma_nguoi_dung, ten_hien_thi, ma_trinh_do
+            FROM nguoi_dung
+            WHERE ma_nguoi_dung != ? AND trang_thai_tai_khoan = 'Hoạt động'
+            ORDER BY RANDOM() LIMIT 1
+        """, (uid,)).fetchone()
+
+    if not candidate:
+        conn.close()
+        return jsonify({"ok": False, "error": "Hiện chưa có người học trực tuyến khác."})
+
+    # 3. Tạo phiên luyện tập mới
+    cur = conn.cursor()
+    cur.execute("""
+        INSERT INTO phien_luyen_tap (loai_phien, ma_chu_de, thoi_diem_bat_dau, thoi_diem_ket_noi, trang_thai)
+        VALUES ('Ghép cặp', ?, ?, ?, 'Đang gọi')
+    """, (topic_id, now_str, now_str))
+    new_sid = cur.lastrowid
+
+    insert_tham_gia(conn, new_sid, uid, "Được ghép", now_str)
+    insert_tham_gia(conn, new_sid, candidate["ma_nguoi_dung"], "Được ghép", now_str)
+
+    conn.commit()
+    conn.close()
+    return jsonify({
+        "ok": True,
+        "new_session_id": new_sid,
+        "partner_name": candidate["ten_hien_thi"] or "Bạn học LEATAL",
+        "partner_level": candidate["ma_trinh_do"] or "B1"
+    })

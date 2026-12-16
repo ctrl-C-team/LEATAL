@@ -1,0 +1,8 @@
+Flask==3.1.0
+Flask-SocketIO==5.5.1
+psycopg2-binary==2.9.10
+python-dotenv==1.0.1
+Authlib==1.4.0
+requests==2.32.3
+Pillow==11.1.0
+Werkzeug==3.1.3

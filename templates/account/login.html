@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập - LEATAL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-image: url("{{ url_for('static', filename='images/login-bg.png') }}");
+            --bg-fallback: #f9fbff;
+            --card-bg: rgba(255, 255, 255, 0.96);
+            --card-border: #eef2f8;
+            --card-shadow: 0 20px 50px rgba(30, 27, 75, 0.09), 0 4px 12px rgba(30, 27, 75, 0.04);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --input-bg: #ffffff;
+            --input-border: #d5dce6;
+            --input-focus: #5a48ff;
+            --primary-start: #5342ff;
+            --primary-end: #785dff;
+            --pill-bg: #eff2f8;
+            --divider: #e5eaf2;
+            --link-color: #4f46e5;
+            --google-bg: #ffffff;
+            --google-hover: #f8fafc;
+        }
+
+        [data-theme="dark"] {
+            --bg-image: url("{{ url_for('static', filename='images/login-bg-dark.png') }}");
+            --bg-fallback: #0a0f1e;
+            --card-bg: rgba(17, 24, 46, 0.88);
+            --card-border: rgba(148, 163, 184, 0.16);
+            --card-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(129, 140, 248, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --input-bg: #0c1326;
+            --input-border: #2a3756;
+            --input-focus: #818cf8;
+            --primary-start: #5b4bff;
+            --primary-end: #8165ff;
+            --pill-bg: rgba(23, 33, 58, 0.9);
+            --divider: #23304d;
+            --link-color: #93a3ff;
+            --google-bg: #141d36;
+            --google-hover: #1c2848;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            color: var(--text-main);
+        }
+
+        /* Nền toàn màn hình tự đổi ảnh theo Sáng / Tối */
+        .page-bg {
+            display: flex;
+            justify-content: flex-end;
+            height: 100vh;
+            width: 100vw;
+            background-color: var(--bg-fallback);
+            background-image: var(--bg-image);
+            background-size: auto 100%;
+            background-position: left center;
+            background-repeat: no-repeat;
+            transition: background-image 0.25s ease, background-color 0.25s ease;
+        }
+
+        /* Khung chứa Form bên phải (~42% chiều rộng) */
+        .panel-right {
+            width: 42%;
+            min-width: 460px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px 52px 24px 20px;
+            overflow-y: auto;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+            height: 36px;
+        }
+
+        .theme-switch {
+            width: 72px;
+            height: 36px;
+            border-radius: 999px;
+            background: #eef1f7;
+            border: 1px solid #dfe5f0;
+            padding: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            cursor: pointer;
+            box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.06);
+        }
+
+        [data-theme="dark"] .theme-switch {
+            background: #17213a;
+            border-color: #2a3756;
+        }
+
+        .theme-switch .knob {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+            left: 3px;
+            transition: transform 0.25s ease, background 0.25s ease;
+        }
+
+        [data-theme="dark"] .theme-switch .knob {
+            transform: translateX(36px);
+            background: linear-gradient(135deg, #5b4bff, #8165ff);
+        }
+
+        .theme-switch .icon-sun,
+        .theme-switch .icon-moon {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+        }
+
+        [data-theme="dark"] .theme-switch .icon-moon svg { fill: #ffffff; }
+
+        .lang-pill {
+            height: 36px;
+            padding: 0 16px;
+            border-radius: 999px;
+            background: var(--card-bg);
+            border: 1px solid var(--input-border);
+            color: var(--text-muted);
+            font-size: 0.84rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .lang-pill .active {
+            color: var(--text-main);
+            font-weight: 700;
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 400px;
+            margin: auto;
+        }
+
+        .auth-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: var(--pill-bg);
+            padding: 4px;
+            border-radius: 999px;
+            border: 1px solid var(--card-border);
+            margin-bottom: 16px;
+        }
+
+        .auth-tab {
+            text-align: center;
+            padding: 9px 14px;
+            border-radius: 999px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            text-decoration: none;
+            color: var(--text-muted);
+            transition: all 0.2s ease;
+        }
+
+        .auth-tab.active {
+            background: linear-gradient(90deg, var(--primary-start), var(--primary-end));
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(83, 66, 255, 0.38);
+        }
+
+        .auth-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            border-radius: 22px;
+            padding: 26px 28px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .auth-card h2 {
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 5px;
+        }
+
+        .auth-subtitle {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-bottom: 18px;
+        }
+
+        .alert-box {
+            padding: 9px 12px;
+            border-radius: 10px;
+            font-size: 0.83rem;
+            margin-bottom: 14px;
+        }
+        .alert-danger { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .alert-success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .alert-info { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+
+        .form-group { margin-bottom: 14px; }
+
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .form-label {
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .forgot-link {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--link-color);
+            text-decoration: none;
+        }
+        .forgot-link:hover { text-decoration: underline; }
+
+        .input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon-left {
+            position: absolute;
+            left: 14px;
+            color: var(--text-muted);
+            display: flex;
+            pointer-events: none;
+        }
+
+        .form-input {
+            width: 100%;
+            height: 44px;
+            border-radius: 10px;
+            border: 1.5px solid var(--input-border);
+            background: var(--input-bg);
+            color: var(--text-main);
+            font-size: 0.92rem;
+            padding: 0 42px 0 14px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-input::placeholder { color: var(--text-muted); opacity: 0.75; }
+        .form-input.with-left-icon { padding-left: 42px; }
+        .form-input:focus {
+            border-color: var(--input-focus);
+            box-shadow: 0 0 0 3.5px rgba(129, 140, 248, 0.2);
+        }
+
+        .toggle-pw {
+            position: absolute;
+            right: 12px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            padding: 4px;
+        }
+        .toggle-pw:hover { color: var(--text-main); }
+
+        .remember-row {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin-bottom: 18px;
+            font-size: 0.85rem;
+            color: var(--text-main);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .remember-row input {
+            width: 15px;
+            height: 15px;
+            accent-color: var(--primary-start);
+            cursor: pointer;
+        }
+
+        .btn-submit {
+            width: 100%;
+            height: 46px;
+            border: none;
+            border-radius: 11px;
+            background: linear-gradient(90deg, var(--primary-start), var(--primary-end));
+            color: #ffffff;
+            font-size: 0.94rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(83, 66, 255, 0.35);
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 12px 24px rgba(91, 75, 255, 0.45);
+        }
+
+        .or-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 16px 0;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+        }
+
+        .or-divider::before,
+        .or-divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--divider);
+        }
+
+        .btn-google {
+            width: 100%;
+            height: 44px;
+            border-radius: 11px;
+            border: 1.5px solid var(--input-border);
+            background: var(--google-bg);
+            color: var(--text-main);
+            font-size: 0.91rem;
+            font-weight: 600;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: background 0.2s, border-color 0.2s;
+        }
+
+        .btn-google:hover {
+            background: var(--google-hover);
+            border-color: var(--input-focus);
+        }
+
+        .auth-footer {
+            text-align: center;
+            margin-top: 18px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .auth-footer a {
+            color: var(--link-color);
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .auth-footer a:hover { text-decoration: underline; }
+
+        /* Mobile / Màn hình nhỏ */
+        @media (max-width: 960px) {
+            html, body { height: auto; overflow-y: auto; }
+            .page-bg {
+                height: auto;
+                min-height: 100vh;
+                justify-content: center;
+                background-image: none;
+            }
+            .panel-right {
+                width: 100%;
+                min-width: 0;
+                height: auto;
+                padding: 20px 18px 36px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-bg">
+        <main class="panel-right">
+            <div class="top-bar">
+                <button type="button" class="theme-switch" id="themeToggle" aria-label="Đổi chế độ sáng/tối">
+                    <span class="knob"></span>
+                    <span class="icon-sun">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round">
+                            <circle cx="12" cy="12" r="4" fill="#f59e0b"/>
+                            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+                        </svg>
+                    </span>
+                    <span class="icon-moon">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="#64748b">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                        </svg>
+                    </span>
+                </button>
+
+                <button type="button" class="lang-pill" id="langToggle">
+                    <span id="langVi" class="active">VI</span> / <span id="langEn">EN</span>
+                </button>
+            </div>
+
+            <div class="auth-container">
+                <div class="auth-tabs">
+                    <a href="{{ url_for('account.login') }}" class="auth-tab active" data-vi="Đăng nhập" data-en="Sign In">Đăng nhập</a>
+                    <a href="{{ url_for('account.register') }}" class="auth-tab" data-vi="Đăng ký" data-en="Sign Up">Đăng ký</a>
+                </div>
+
+                <div class="auth-card">
+                    <h2 data-vi="Đăng nhập" data-en="Sign In">Đăng nhập</h2>
+                    <p class="auth-subtitle" data-vi="Chào mừng bạn trở lại với LEATAL 👋" data-en="Welcome back to LEATAL 👋">Chào mừng bạn trở lại với LEATAL 👋</p>
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% for cat, msg in messages %}
+                            <div class="alert-box alert-{{ cat }}">{{ msg }}</div>
+                        {% endfor %}
+                    {% endwith %}
+
+                    <form method="POST" action="{{ url_for('account.login') }}">
+                        <div class="form-group">
+                            <div class="label-row">
+                                <label class="form-label" for="email">Email</label>
+                            </div>
+                            <div class="input-wrap">
+                                <span class="input-icon-left">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                        <rect x="3" y="5" width="18" height="14" rx="2"/>
+                                        <path d="M3 7l9 6 9-6"/>
+                                    </svg>
+                                </span>
+                                <input type="email" id="email" name="email" class="form-input with-left-icon" placeholder="example@gmail.com" required autocomplete="email">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="label-row">
+                                <label class="form-label" for="mat_khau" data-vi="Mật khẩu" data-en="Password">Mật khẩu</label>
+                                <a href="{{ url_for('account.forgot_password') }}" class="forgot-link" data-vi="Quên mật khẩu?" data-en="Forgot password?">Quên mật khẩu?</a>
+                            </div>
+                            <div class="input-wrap">
+                                <input type="password" id="mat_khau" name="mat_khau" class="form-input" placeholder="••••••••••••" required autocomplete="current-password">
+                                <button type="button" class="toggle-pw" id="togglePw" aria-label="Hiện/ẩn mật khẩu">
+                                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <label class="remember-row">
+                            <input type="checkbox" name="remember" value="1">
+                            <span data-vi="Ghi nhớ đăng nhập" data-en="Remember me">Ghi nhớ đăng nhập</span>
+                        </label>
+
+                        <button type="submit" class="btn-submit" data-vi="Đăng nhập" data-en="Sign In">Đăng nhập</button>
+                    </form>
+
+                    <div class="or-divider">
+                        <span data-vi="Hoặc" data-en="Or">Hoặc</span>
+                    </div>
+
+                    <a href="{{ url_for('account.google_login') }}" class="btn-google">
+                        <svg width="19" height="19" viewBox="0 0 24 24">
+                            <path fill="#EA4335" d="M12 5.04c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.77 14.97 1 12 1 7.31 1 3.25 3.69 1.27 7.61l3.66 2.84C5.8 7.82 8.65 5.04 12 5.04z"/>
+                            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.7 2.87c2.16-2 3.72-4.94 3.72-8.69z"/>
+                            <path fill="#FBBC05" d="M4.93 14.55A7.18 7.18 0 0 1 4.55 12c0-.89.15-1.75.38-2.55L1.27 6.61A11.97 11.97 0 0 0 0 12c0 1.94.46 3.77 1.27 5.39l3.66-2.84z"/>
+                            <path fill="#34A853" d="M12 23c3.24 0 5.95-1.08 7.93-2.91l-3.7-2.87c-1.08.72-2.45 1.16-4.23 1.16-3.35 0-6.2-2.26-7.07-5.33l-3.66 2.84C3.25 20.31 7.31 23 12 23z"/>
+                        </svg>
+                        <span data-vi="Đăng nhập bằng Google" data-en="Sign in with Google">Đăng nhập bằng Google</span>
+                    </a>
+
+                    <p class="auth-footer">
+                        <span data-vi="Chưa có tài khoản?" data-en="Don't have an account?">Chưa có tài khoản?</span>
+                        <a href="{{ url_for('account.register') }}" data-vi="Đăng ký ngay" data-en="Sign up now">Đăng ký ngay</a>
+                    </p>
+                </div>
+            </div>
+
+            <div></div>
+        </main>
+    </div>
+
+    <script>
+        document.getElementById('togglePw').addEventListener('click', () => {
+            const pw = document.getElementById('mat_khau');
+            pw.type = pw.type === 'password' ? 'text' : 'password';
+        });
+
+        const htmlEl = document.documentElement;
+        htmlEl.setAttribute('data-theme', localStorage.getItem('leatal_theme') || 'light');
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            const next = htmlEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+            htmlEl.setAttribute('data-theme', next);
+            localStorage.setItem('leatal_theme', next);
+        });
+
+        let lang = 'vi';
+        document.getElementById('langToggle').addEventListener('click', () => {
+            lang = lang === 'vi' ? 'en' : 'vi';
+            document.getElementById('langVi').classList.toggle('active', lang === 'vi');
+            document.getElementById('langEn').classList.toggle('active', lang === 'en');
+            document.querySelectorAll('[data-vi]').forEach(el => {
+                el.textContent = el.getAttribute(`data-${lang}`);
+            });
+        });
+    </script>
+</body>
+</html>

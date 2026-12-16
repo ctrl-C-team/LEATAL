@@ -1,0 +1,451 @@
+{% extends "layouts/base_app.html" %}
+{% block title %}Cài đặt tài khoản & Quyền riêng tư - LEATAL{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: radial-gradient(circle at 12% 8%, rgba(91, 70, 255, 0.08), transparent 36%),
+                    radial-gradient(circle at 88% 85%, rgba(139, 92, 246, 0.07), transparent 40%),
+                    #f4f6fb;
+        min-height: 100vh;
+    }
+
+    [data-theme="dark"] body {
+        background: radial-gradient(circle at 12% 8%, rgba(124, 107, 255, 0.14), transparent 38%),
+                    radial-gradient(circle at 88% 85%, rgba(56, 189, 248, 0.08), transparent 42%),
+                    #0b1120;
+    }
+
+    /* Nổi thông báo lưu thành công lên góc trên bên phải */
+    .alert {
+        position: fixed;
+        top: 84px;
+        right: 28px;
+        z-index: 300;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+        animation: fadeOutAlert 4s forwards;
+    }
+    @keyframes fadeOutAlert {
+        0%, 75% { opacity: 1; transform: translateY(0); }
+        100% { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+    }
+
+    /* Bố cục 2 cột linh hoạt: Sidebar trái + Nội dung phải */
+    .settings-layout {
+        max-width: 1120px;
+        margin: 28px auto 56px;
+        padding: 0 24px;
+        display: grid;
+        grid-template-columns: 260px 1fr;
+        gap: 24px;
+        align-items: start;
+    }
+
+    @media (max-width: 860px) {
+        .settings-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .surface-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-radius: 18px;
+        box-shadow: var(--shadow-card);
+    }
+
+    /* Sidebar điều hướng cài đặt */
+    .settings-sidebar {
+        padding: 16px 12px;
+        position: sticky;
+        top: 24px;
+    }
+
+    .sidebar-heading {
+        font-size: 0.72rem;
+        font-weight: 800;
+        color: var(--text-muted);
+        letter-spacing: 0.6px;
+        padding: 4px 12px 10px;
+    }
+
+    .side-link {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 12px;
+        border-radius: 11px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-decoration: none;
+        margin-bottom: 4px;
+        transition: all 0.15s;
+    }
+    .side-link:hover {
+        background: rgba(91, 70, 255, 0.08);
+        color: var(--text-main);
+    }
+    .side-link.active {
+        background: var(--bg-pill-active);
+        color: var(--primary);
+        font-weight: 700;
+    }
+
+    /* Cột nội dung chính */
+    .settings-main {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .settings-header {
+        margin-bottom: 2px;
+    }
+    .settings-header h1 {
+        font-size: 1.45rem;
+        font-weight: 800;
+        margin-bottom: 4px;
+    }
+    .settings-header p {
+        font-size: 0.86rem;
+        color: var(--text-muted);
+    }
+
+    .settings-card {
+        padding: 22px 26px;
+    }
+
+    .card-section-title {
+        font-size: 1rem;
+        font-weight: 800;
+        margin-bottom: 16px;
+    }
+
+    /* Lưới công tắc quyền riêng tư */
+    .privacy-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px 36px;
+    }
+
+    @media (max-width: 680px) {
+        .privacy-grid,
+        .device-grid,
+        .notif-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .toggle-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-color);
+    }
+    .toggle-title { font-size: 0.86rem; font-weight: 700; margin-bottom: 2px; }
+    .toggle-sub { font-size: 0.76rem; color: var(--text-muted); line-height: 1.35; }
+
+    /* Công tắc gạt Toggle Switch thuần CSS (phòng trường hợp leatal_app.css thiếu) */
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 44px;
+        height: 24px;
+        flex-shrink: 0;
+    }
+    .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        inset: 0;
+        background-color: #cbd5e1;
+        transition: 0.2s;
+        border-radius: 999px;
+    }
+    [data-theme="dark"] .slider {
+        background-color: #334155;
+    }
+    .slider:before {
+        position: absolute;
+        content: "";
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        bottom: 3px;
+        background-color: #ffffff;
+        transition: 0.2s;
+        border-radius: 50%;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+    .switch input:checked + .slider {
+        background-color: var(--primary);
+    }
+    .switch input:checked + .slider:before {
+        transform: translateX(20px);
+    }
+
+    /* Thiết bị & Ngôn ngữ */
+    .device-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+
+    /* Tùy chọn thông báo */
+    .notif-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 24px;
+    }
+    .check-label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border-radius: 11px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-color);
+        font-size: 0.83rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.15s;
+    }
+    .check-label:hover {
+        border-color: var(--primary);
+    }
+    .check-label input {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--primary);
+        flex-shrink: 0;
+    }
+
+    /* Thanh nút Lưu / Hủy nổi ở đáy form khi có thay đổi */
+    .save-action-bar {
+        display: none;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 20px;
+        border-radius: 14px;
+        background: var(--bg-surface);
+        border: 1px solid var(--primary);
+        box-shadow: 0 10px 28px rgba(91, 70, 255, 0.16);
+        position: sticky;
+        bottom: 18px;
+        z-index: 40;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="settings-layout">
+    <!-- Cột trái: Menu điều hướng -->
+    <aside class="surface-card settings-sidebar">
+        <div class="sidebar-heading">{{ 'SETTINGS' if user['ngon_ngu_giao_dien']=='en' else 'CÀI ĐẶT' }}</div>
+        <a href="{{ url_for('profile.settings') }}" class="side-link active">
+            ⚙️ {{ 'Account & Privacy' if user['ngon_ngu_giao_dien']=='en' else 'Cài đặt tài khoản & Quyền riêng tư' }}
+        </a>
+        <a href="#device-box" class="side-link">
+            🖥️ {{ 'Devices & Audio' if user['ngon_ngu_giao_dien']=='en' else 'Thiết bị & Âm thanh' }}
+        </a>
+        <a href="#notif-box" class="side-link">
+            🔔 {{ 'Notifications' if user['ngon_ngu_giao_dien']=='en' else 'Thông báo' }}
+        </a>
+        <a href="{{ url_for('profile.security') }}" class="side-link">
+            🛡️ {{ 'OTP Verification & Security' if user['ngon_ngu_giao_dien']=='en' else 'Xác minh OTP & Bảo mật' }}
+        </a>
+        <hr style="border:none; border-top:1px solid var(--border-color); margin:8px 6px;">
+        <a href="#" onclick="document.getElementById('deleteAccountModal').classList.add('open'); return false;" class="side-link" style="color:var(--danger);">
+            🗑️ {{ 'Delete Account' if user['ngon_ngu_giao_dien']=='en' else 'Xóa tài khoản' }}
+        </a>
+    </aside>
+
+    <!-- Cột phải: Nội dung cấu hình -->
+    <div class="settings-main">
+        <div class="settings-header">
+            <h1>{{ 'Account Settings & Privacy' if user['ngon_ngu_giao_dien']=='en' else 'Cài đặt tài khoản & Quyền riêng tư' }}</h1>
+            <p>{{ 'Manage your account details, display preferences, and privacy controls' if user['ngon_ngu_giao_dien']=='en' else 'Quản lý thông tin tài khoản, cấu hình hiển thị và quyền riêng tư của bạn' }}</p>
+        </div>
+
+        <form method="POST" id="settingsForm" style="display:flex; flex-direction:column; gap:20px;">
+            <input type="hidden" name="action" value="save_settings">
+
+            <!-- Khối 1: Quyền riêng tư -->
+            <div class="surface-card settings-card">
+                <h3 class="card-section-title">{{ 'Display & Privacy Controls' if user['ngon_ngu_giao_dien']=='en' else 'Cài đặt hiển thị & Quyền riêng tư' }}</h3>
+                <div class="privacy-grid">
+                    <div class="toggle-item">
+                        <div>
+                            <div class="toggle-title">{{ 'Show online status' if user['ngon_ngu_giao_dien']=='en' else 'Hiển thị trạng thái trực tuyến' }}</div>
+                            <div class="toggle-sub">{{ 'Allow friends to see when you are online' if user['ngon_ngu_giao_dien']=='en' else 'Cho phép bạn bè thấy khi bạn đang online' }}</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" name="hien_trang_thai_truc_tuyen" {% if privacy['hien_trang_thai_truc_tuyen'] %}checked{% endif %}>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-item">
+                        <div>
+                            <div class="toggle-title">{{ 'Public avatar & bio' if user['ngon_ngu_giao_dien']=='en' else 'Công khai ảnh đại diện & Giới thiệu' }}</div>
+                            <div class="toggle-sub">{{ 'Other learners can view your avatar and bio' if user['ngon_ngu_giao_dien']=='en' else 'Người học khác có thể xem ảnh và mô tả trong hồ sơ' }}</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" name="cong_khai_avatar_bio" {% if privacy['hien_anh_dai_dien'] %}checked{% endif %}>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-item">
+                        <div>
+                            <div class="toggle-title">{{ 'Show age group' if user['ngon_ngu_giao_dien']=='en' else 'Hiển thị nhóm tuổi' }}</div>
+                            <div class="toggle-sub">{{ 'Show age range (18-24) when matching' if user['ngon_ngu_giao_dien']=='en' else 'Hiển thị khoảng tuổi (18-24) khi ghép cặp' }}</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" name="hien_nhom_tuoi" {% if privacy['hien_nhom_tuoi'] %}checked{% endif %}>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-item">
+                        <div>
+                            <div class="toggle-title">{{ 'Show country/region' if user['ngon_ngu_giao_dien']=='en' else 'Hiển thị quốc gia/khu vực' }}</div>
+                            <div class="toggle-sub">{{ 'Display your country on your profile card' if user['ngon_ngu_giao_dien']=='en' else 'Hiển thị quốc gia của bạn trên thẻ hồ sơ' }}</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" name="hien_quoc_gia" {% if privacy['hien_quoc_gia'] %}checked{% endif %}>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Khối 2: Cấu hình thiết bị & Ngôn ngữ -->
+            <div class="surface-card settings-card" id="device-box">
+                <h3 class="card-section-title">{{ 'Device & Language Preferences' if user['ngon_ngu_giao_dien']=='en' else 'Cấu hình thiết bị & Ngôn ngữ' }}</h3>
+                <div class="device-grid">
+                    <div>
+                        <label class="form-label">{{ 'Interface language' if user['ngon_ngu_giao_dien']=='en' else 'Ngôn ngữ giao diện' }}</label>
+                        <select name="ngon_ngu_giao_dien" class="form-select">
+                            <option value="vi" {% if user['ngon_ngu_giao_dien']=='vi' %}selected{% endif %}>Tiếng Việt</option>
+                            <option value="en" {% if user['ngon_ngu_giao_dien']=='en' %}selected{% endif %}>English</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="form-label">{{ 'Display theme' if user['ngon_ngu_giao_dien']=='en' else 'Chế độ hiển thị' }}</label>
+                        <select id="themeSelect" class="form-select">
+                            <option value="light">{{ 'Light' if user['ngon_ngu_giao_dien']=='en' else 'Sáng' }}</option>
+                            <option value="dark">{{ 'Dark' if user['ngon_ngu_giao_dien']=='en' else 'Tối' }}</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Khối 3: Tùy chọn thông báo -->
+            <div class="surface-card settings-card" id="notif-box">
+                <h3 class="card-section-title">{{ 'Notification Preferences' if user['ngon_ngu_giao_dien']=='en' else 'Tùy chọn thông báo' }}</h3>
+                <div class="notif-grid">
+                    <label class="check-label">
+                        <input type="checkbox" name="tb_cuoc_goi_ban_be" {% if privacy['tb_cuoc_goi_ban_be'] %}checked{% endif %}>
+                        <span>{{ 'Notify on incoming friend calls' if user['ngon_ngu_giao_dien']=='en' else 'Thông báo khi có cuộc gọi đến từ bạn bè' }}</span>
+                    </label>
+                    <label class="check-label">
+                        <input type="checkbox" name="tb_ket_qua_bao_cao" {% if privacy['tb_ket_qua_bao_cao'] %}checked{% endif %}>
+                        <span>{{ 'Notify on report & account safety updates' if user['ngon_ngu_giao_dien']=='en' else 'Thông báo kết quả báo cáo & an toàn tài khoản' }}</span>
+                    </label>
+                    <label class="check-label">
+                        <input type="checkbox" name="tb_tin_nhan_moi" {% if privacy['tb_tin_nhan_moi'] %}checked{% endif %}>
+                        <span>{{ 'Notify on new messages' if user['ngon_ngu_giao_dien']=='en' else 'Thông báo tin nhắn mới' }}</span>
+                    </label>
+                    <label class="check-label">
+                        <input type="checkbox" name="tb_goi_y_ban_hoc" {% if privacy['tb_goi_y_ban_hoc'] %}checked{% endif %}>
+                        <span>{{ 'Topic & study partner recommendations' if user['ngon_ngu_giao_dien']=='en' else 'Gợi ý chủ đề & bạn học phù hợp' }}</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Thanh nút Lưu / Hủy hiện ra khi có chỉnh sửa -->
+            <div class="save-action-bar" id="settingsActionBar">
+                <span style="font-size:0.83rem; color:var(--text-muted); margin-right:auto;">
+                    {{ 'You have unsaved changes' if user['ngon_ngu_giao_dien']=='en' else 'Bạn có thay đổi chưa được lưu' }}
+                </span>
+                <button type="button" id="cancelChangesBtn" class="btn btn-sm">{{ 'Cancel' if user['ngon_ngu_giao_dien']=='en' else 'Hủy thay đổi' }}</button>
+                <button type="submit" class="btn btn-sm btn-primary">{{ 'Save Settings' if user['ngon_ngu_giao_dien']=='en' else 'Lưu cài đặt' }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Xóa tài khoản -->
+<div class="modal-backdrop" id="deleteAccountModal">
+    <div class="modal-box" style="max-width:440px;">
+        <h3 style="font-size:1.1rem; font-weight:800; color:var(--danger); margin-bottom:8px;">Xóa tài khoản (Chờ 90 ngày)</h3>
+        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:16px;">
+            Tài khoản của bạn sẽ được ẩn ngay lập tức. Bạn có thể đăng nhập lại trong vòng <strong>90 ngày</strong> để khôi phục trước khi dữ liệu cá nhân bị ẩn danh vĩnh viễn.
+        </p>
+        <form method="POST">
+            <input type="hidden" name="action" value="delete_account">
+            <div class="form-group">
+                <label class="form-label">Nhập mật khẩu hiện tại để xác nhận</label>
+                <input type="password" name="pw_for_delete" class="form-input" required>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn" onclick="document.getElementById('deleteAccountModal').classList.remove('open')">Hủy</button>
+                <button type="submit" class="btn" style="background:var(--danger);color:#fff;border:none;">Xác nhận xóa</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const themeSelect = document.getElementById('themeSelect');
+    const settingsForm = document.getElementById('settingsForm');
+    const actionBar = document.getElementById('settingsActionBar');
+    const cancelBtn = document.getElementById('cancelChangesBtn');
+
+    const initialTheme = localStorage.getItem('leatal_theme') || 'light';
+    themeSelect.value = initialTheme;
+
+    const inputs = Array.from(settingsForm.querySelectorAll('input[type="checkbox"], select'));
+    const initialState = inputs.map(el => el.type === 'checkbox' ? el.checked : el.value);
+
+    function checkDirty() {
+        const isDirty = inputs.some((el, idx) => {
+            const currentVal = el.type === 'checkbox' ? el.checked : el.value;
+            return currentVal !== initialState[idx];
+        });
+        actionBar.style.display = isDirty ? 'flex' : 'none';
+    }
+
+    inputs.forEach(el => el.addEventListener('change', checkDirty));
+
+    cancelBtn.addEventListener('click', () => {
+        inputs.forEach((el, idx) => {
+            if (el.type === 'checkbox') {
+                el.checked = initialState[idx];
+            } else {
+                el.value = initialState[idx];
+            }
+        });
+        checkDirty();
+    });
+
+    settingsForm.addEventListener('submit', () => {
+        localStorage.setItem('leatal_theme', themeSelect.value);
+        document.documentElement.setAttribute('data-theme', themeSelect.value);
+    });
+</script>
+{% endblock %}
