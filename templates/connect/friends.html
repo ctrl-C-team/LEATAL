@@ -203,7 +203,7 @@
         position: absolute;
         right: 0;
         top: 36px;
-        min-width: 170px;
+        min-width: 185px;
         background: var(--bg-surface);
         border: 1px solid var(--border-color);
         border-radius: 12px;
@@ -249,6 +249,23 @@
         color: #fff;
         margin: 0 auto 14px;
         box-shadow: 0 10px 24px rgba(91, 70, 255, 0.35);
+    }
+
+    /* Badge số thông báo chưa đọc trên chuông */
+    .bell-unread-count-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 999px;
+        background: #ef4444;
+        color: #ffffff;
+        font-size: 0.68rem;
+        font-weight: 800;
+        line-height: 1;
+        box-shadow: 0 2px 6px rgba(239, 68, 68, 0.45);
     }
 </style>
 {% endblock %}
@@ -528,9 +545,28 @@
                                     </div>
                                 </div>
 
-                                <button type="button" class="btn btn-sm" style="font-weight:700;" onclick="openSendRequestModal({{ s['ma_nguoi_dung'] }}, '{{ s['ten_hien_thi']|e }}')">
-                                    👤+ Kết bạn
-                                </button>
+                                <div style="display:flex; align-items:center; gap:6px;">
+                                    <button type="button" class="btn btn-sm" style="font-weight:700;" onclick="openSendRequestModal({{ s['ma_nguoi_dung'] }}, '{{ s['ten_hien_thi']|e }}')">
+                                        👤+ Kết bạn
+                                    </button>
+
+                                    <div class="more-menu-wrap">
+                                        <button type="button" class="btn btn-sm" style="padding:0 9px;" onclick="toggleMoreMenu(event, 'suggest-menu-{{ s['ma_nguoi_dung'] }}')">•••</button>
+                                        <div class="more-dropdown" id="suggest-menu-{{ s['ma_nguoi_dung'] }}">
+                                            <a href="{{ url_for('profile.view', user_id=s['ma_nguoi_dung']) }}">👤 Xem hồ sơ cá nhân</a>
+                                            <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;">
+                                                <input type="hidden" name="action" value="toggle_restrict">
+                                                <input type="hidden" name="friend_id" value="{{ s['ma_nguoi_dung'] }}">
+                                                <button type="submit">🙈 Hạn chế người dùng</button>
+                                            </form>
+                                            <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Chặn {{ s['ten_hien_thi']|e }}?');">
+                                                <input type="hidden" name="action" value="block_user">
+                                                <input type="hidden" name="target_id" value="{{ s['ma_nguoi_dung'] }}">
+                                                <button type="submit" style="color:var(--danger);">🚫 Chặn người dùng</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
                             <div style="font-size:0.74rem; color:var(--text-muted); margin-top:7px; display:flex; align-items:center; gap:6px;">
@@ -639,6 +675,7 @@
             '👤 Xem hồ sơ cá nhân': '👤 View Profile',
             '🙈 Hạn chế bạn bè (ẩn online)': '🙈 Restrict (hide online)',
             '👁️ Bỏ hạn chế bạn bè': '👁️ Unrestrict friend',
+            '🙈 Hạn chế người dùng': '🙈 Restrict user',
             '💔 Hủy kết bạn': '💔 Unfriend',
             '🚫 Chặn người dùng': '🚫 Block User',
             'Chưa có bạn bè nào trong danh mục này.': 'No friends found in this category.',
@@ -696,6 +733,40 @@
             }
         }
     })();
+
+    // Hiển thị số thông báo chưa đọc trên chuông thay vì chỉ chấm đỏ
+    function updateBellBadgeCount(unreadCount) {
+        const count = Number(unreadCount || 0);
+        const bellBtn = document.querySelector('[data-notif-bell], #notifBellBtn, a[href*="/notifications"]');
+        if (!bellBtn) return;
+
+        let badge = bellBtn.querySelector('.bell-unread-count-badge');
+        if (count <= 0) {
+            if (badge) badge.remove();
+            return;
+        }
+        if (!badge) {
+            badge = document.createElement('span');
+            badge.className = 'bell-unread-count-badge';
+            badge.style.position = 'absolute';
+            badge.style.top = '-4px';
+            badge.style.right = '-4px';
+            if (getComputedStyle(bellBtn).position === 'static') {
+                bellBtn.style.position = 'relative';
+            }
+            bellBtn.appendChild(badge);
+        }
+        badge.textContent = count > 99 ? '99+' : String(count);
+    }
+
+    fetch("{{ url_for('notifications.api_list') }}")
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+            if (data && data.ok && typeof data.unread_count === 'number') {
+                updateBellBadgeCount(data.unread_count);
+            }
+        })
+        .catch(() => {});
 
     const searchInput = document.getElementById('liveSearchInput');
     const friendRows = Array.from(document.querySelectorAll('.friend-filterable-row'));
