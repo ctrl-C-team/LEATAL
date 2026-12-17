@@ -141,12 +141,6 @@
             font-weight: 700;
         }
 
-        .topbar-actions {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
         .round-icon-btn {
             width: 38px;
             height: 38px;
@@ -641,21 +635,13 @@
         <span class="call-timer-text" id="callTimerDisplay">00:00</span>
     </div>
 
-    <div class="topbar-actions">
-        <button type="button" class="round-icon-btn" title="Cài đặt thiết bị" onclick="alert('Thiết bị âm thanh & camera đang hoạt động ổn định.')">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-            </svg>
-        </button>
-
-        <button type="button" class="round-icon-btn" id="speakerBtn" title="Bật/Tắt tiếng đối tác">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-            </svg>
-        </button>
-    </div>
+    <button type="button" class="round-icon-btn" id="speakerBtn" title="Bật/Tắt tiếng đối tác">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+    </button>
 </header>
 
 <!-- ================= SÂN KHẤU CHÍNH ================= -->
@@ -663,7 +649,7 @@
     <div class="video-stage-layout">
         <!-- Khung video đối tác -->
         <div class="main-video-frame">
-            <button type="button" class="more-options-btn" title="Tùy chọn phòng" onclick="toggleSideDrawer('topicDrawer')">•••</button>
+            <button type="button" class="more-options-btn" id="btnMoreOptions" title="Tùy chọn phòng" onclick="toggleSideDrawer('topicDrawer')">•••</button>
 
             <!-- Video luồng 2 chiều thật từ đối tác (WebRTC) -->
             <video id="remotePartnerVideo" class="remote-partner-video" autoplay playsinline></video>
@@ -672,7 +658,7 @@
             <div class="partner-stage-visual" id="partnerStageVisual">
                 <div class="partner-avatar-ring">
                     {% if partner['avatar'] %}
-                    <img src="{{ url_for('static', filename=partner['avatar']) }}" class="partner-avatar-circle" alt="Partner">
+                    <img src="{{ partner['avatar'] if (partner['avatar'].startswith('http') or partner['avatar'].startswith('data:')) else url_for('static', filename=partner['avatar']) }}" class="partner-avatar-circle" alt="Partner">
                     {% else %}
                     <div class="partner-avatar-circle">{{ partner['name'][0]|upper }}</div>
                     {% endif %}
@@ -689,7 +675,7 @@
                 <div class="mini-voice-bars" aria-hidden="true">
                     <span></span><span></span><span></span><span></span><span></span>
                 </div>
-                <div class="signal-bars" title="Kết nối ổn định">
+                <div class="signal-bars" id="signalBarsTitle" title="Kết nối ổn định">
                     <i></i><i></i><i></i><i></i>
                 </div>
             </div>
@@ -699,20 +685,20 @@
                 <video id="localWebcam" autoplay muted playsinline></video>
                 <div class="self-cam-off-placeholder" id="camOffPlaceholder">
                     <span style="font-size:1.5rem;">📷</span>
-                    <span>Camera đang tắt</span>
+                    <span id="lblCamOff">Camera đang tắt</span>
                 </div>
-                <span class="self-pip-label">Bạn</span>
+                <span class="self-pip-label" id="lblSelf">Bạn</span>
             </div>
         </div>
 
         <!-- Ngăn phụ 1: Chủ đề & Gợi ý câu hỏi -->
         <aside class="side-drawer-panel" id="topicDrawer">
             <div class="drawer-head">
-                <span>✨ Chủ đề: {{ topic_name }}</span>
+                <span id="lblTopicHeader">✨ Chủ đề: {{ topic_name }}</span>
                 <button type="button" style="background:none;border:none;cursor:pointer;font-size:1rem;color:var(--text-muted);" onclick="closeDrawers()">✕</button>
             </div>
             <div class="drawer-body">
-                <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Gợi ý câu hỏi luyện nói</div>
+                <div id="lblPromptsTitle" style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Gợi ý câu hỏi luyện nói</div>
                 <div class="prompt-card-item" onclick="sendQuickChat(this.textContent)">
 1. What does your typical weekday morning look like?
                 </div>
@@ -722,8 +708,8 @@
                 <div class="prompt-card-item" onclick="sendQuickChat(this.textContent)">
 3. If you had an extra hour every day, how would you spend it?
                 </div>
-                <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-top:6px;">Từ vựng hữu ích</div>
-                <div class="prompt-card-item">
+                <div id="lblVocabTitle" style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-top:6px;">Từ vựng hữu ích</div>
+                <div class="prompt-card-item" id="vocabCardItem">
                     <strong>unwind (v):</strong> thư giãn sau giờ làm việc<br>
                     <strong>night owl (n):</strong> người hay thức khuya
                 </div>
@@ -733,7 +719,7 @@
         <!-- Ngăn phụ 2: Trò chuyện nhanh trong phòng gọi -->
         <aside class="side-drawer-panel" id="chatDrawer">
             <div class="drawer-head">
-                <span>💬 Trò chuyện trong phòng</span>
+                <span id="lblChatHeader">💬 Trò chuyện trong phòng</span>
                 <button type="button" style="background:none;border:none;cursor:pointer;font-size:1rem;color:var(--text-muted);" onclick="closeDrawers()">✕</button>
             </div>
             <div class="drawer-body" id="inCallMessages">
@@ -741,7 +727,7 @@
             </div>
             <form id="inCallChatForm" style="padding:10px; border-top:1px solid var(--border-color); display:flex; gap:6px;">
                 <input type="text" id="inCallInput" placeholder="Gửi từ vựng hoặc ghi chú..." style="flex:1; height:36px; padding:0 10px; border-radius:9px; border:1px solid var(--border-color); background:var(--bg-subtle); color:var(--text-main); font-size:0.82rem; outline:none;">
-                <button type="submit" style="height:36px; padding:0 12px; border:none; border-radius:9px; background:var(--primary); color:#fff; font-weight:700; cursor:pointer;">Gửi</button>
+                <button type="submit" id="btnSendInCall" style="height:36px; padding:0 12px; border:none; border-radius:9px; background:var(--primary); color:#fff; font-weight:700; cursor:pointer;">Gửi</button>
             </form>
         </aside>
     </div>
@@ -750,7 +736,7 @@
 <!-- ================= THANH ĐIỀU KHIỂN NỔI PHÍA DƯỚI ================= -->
 <div class="dock-wrapper">
     <div class="control-dock">
-        <!-- 1. Mic: Bật -->
+        <!-- 1. Mic -->
         <button type="button" class="dock-btn active" id="btnToggleMic">
             <div class="dock-circle">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
@@ -760,7 +746,7 @@
             <span class="dock-label" id="lblMic">Mic: Bật</span>
         </button>
 
-        <!-- 2. Video: Bật -->
+        <!-- 2. Video -->
         <button type="button" class="dock-btn active" id="btnToggleVideo">
             <div class="dock-circle">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
@@ -777,7 +763,7 @@
                     <line x1="4" y1="20" x2="20" y2="4"/><line x1="4" y1="14" x2="14" y2="4"/><line x1="10" y1="20" x2="20" y2="10"/>
                 </svg>
             </div>
-            <span class="dock-label">Mờ nền</span>
+            <span class="dock-label" id="lblBlur">Mờ nền</span>
         </button>
 
         <!-- 4. Chủ đề -->
@@ -787,7 +773,7 @@
                     <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"/>
                 </svg>
             </div>
-            <span class="dock-label">Chủ đề</span>
+            <span class="dock-label" id="lblTopic">Chủ đề</span>
         </button>
 
         <!-- 5. Trò chuyện -->
@@ -797,7 +783,7 @@
                     <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
                 </svg>
             </div>
-            <span class="dock-label">Trò chuyện</span>
+            <span class="dock-label" id="lblChat">Trò chuyện</span>
         </button>
 
         <div class="dock-sep"></div>
@@ -819,7 +805,7 @@
                     <path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.996.996 0 0 1 0-1.41C2.74 9.22 6.82 7.5 12 7.5s9.26 1.72 11.71 4.17c.39.39.39 1.02 0 1.41l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28a11.27 11.27 0 0 0-2.67-1.85.996.996 0 0 1-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/>
                 </svg>
             </div>
-            <span class="dock-label">Kết thúc</span>
+            <span class="dock-label" id="lblHangup">Kết thúc</span>
         </button>
     </div>
 </div>
@@ -827,8 +813,8 @@
 <!-- MODAL ĐÁNH GIÁ SAU BUỔI LUYỆN NÓI -->
 <div class="modal-backdrop" id="reviewModal">
     <div class="modal-box">
-        <h3 style="font-size:1.18rem; font-weight:800;">Hoàn thành buổi luyện nói!</h3>
-        <p style="font-size:0.84rem; color:var(--text-muted); margin-top:4px;">
+        <h3 id="lblReviewTitle" style="font-size:1.18rem; font-weight:800;">Hoàn thành buổi luyện nói!</h3>
+        <p id="lblReviewSub" style="font-size:0.84rem; color:var(--text-muted); margin-top:4px;">
             Thời lượng cuộc gọi với <strong style="color:var(--text-main);">{{ partner['name'] }}</strong>: <strong id="finalDurationLabel">00:00</strong>
         </p>
 
@@ -850,6 +836,87 @@
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
+    const isEnRoom = (function () {
+        const srvLang = "{{ (user['ngon_ngu_giao_dien'] if user is defined and user and user['ngon_ngu_giao_dien'] else '') }}";
+        const lang = (srvLang || localStorage.getItem('leatal_lang') || document.documentElement.lang || 'vi').toLowerCase();
+        return lang.startsWith('en') || lang === 'english';
+    })();
+
+    const i18nRoom = {
+        pageTitle: isEnRoom ? '1-1 Speaking Room - LEATAL' : 'Phòng luyện nói 1-1 - LEATAL',
+        roomBase: isEnRoom ? '1-1 Speaking Room' : 'Phòng luyện nói 1-1',
+        roomLive: isEnRoom ? '1-1 Speaking Room • Live' : 'Phòng luyện nói 1-1 • Trực tiếp',
+        speakerTitle: isEnRoom ? 'Mute/Unmute partner' : 'Bật/Tắt tiếng đối tác',
+        moreOptionsTitle: isEnRoom ? 'Room options' : 'Tùy chọn phòng',
+        signalTitle: isEnRoom ? 'Stable connection' : 'Kết nối ổn định',
+        camOff: isEnRoom ? 'Camera is off' : 'Camera đang tắt',
+        you: isEnRoom ? 'You' : 'Bạn',
+        topicHeader: isEnRoom ? '✨ Topic: {{ topic_name }}' : '✨ Chủ đề: {{ topic_name }}',
+        promptsTitle: isEnRoom ? 'Speaking question prompts' : 'Gợi ý câu hỏi luyện nói',
+        vocabTitle: isEnRoom ? 'Useful vocabulary' : 'Từ vựng hữu ích',
+        vocabHtml: isEnRoom
+            ? '<strong>unwind (v):</strong> relax after work or study<br><strong>night owl (n):</strong> someone who stays up late'
+            : '<strong>unwind (v):</strong> thư giãn sau giờ làm việc<br><strong>night owl (n):</strong> người hay thức khuya',
+        chatHeader: isEnRoom ? '💬 In-room chat' : '💬 Trò chuyện trong phòng',
+        chatPlaceholder: isEnRoom ? 'Send vocabulary or notes...' : 'Gửi từ vựng hoặc ghi chú...',
+        send: isEnRoom ? 'Send' : 'Gửi',
+        micOn: isEnRoom ? 'Mic: On' : 'Mic: Bật',
+        micOff: isEnRoom ? 'Mic: Off' : 'Mic: Tắt',
+        videoOn: isEnRoom ? 'Video: On' : 'Video: Bật',
+        videoOff: isEnRoom ? 'Video: Off' : 'Video: Tắt',
+        blur: isEnRoom ? 'Blur' : 'Mờ nền',
+        topic: isEnRoom ? 'Topics' : 'Chủ đề',
+        chat: isEnRoom ? 'Chat' : 'Trò chuyện',
+        nextTitle: isEnRoom ? 'Switch to next learner' : 'Chuyển sang bạn học tiếp theo',
+        finding: isEnRoom ? 'Finding...' : 'Đang tìm...',
+        next: 'Next',
+        hangup: isEnRoom ? 'End' : 'Kết thúc',
+        reviewTitle: isEnRoom ? 'Speaking session completed!' : 'Hoàn thành buổi luyện nói!',
+        reviewNotePlaceholder: isEnRoom ? 'Quick feedback on the session...' : 'Nhận xét nhanh về buổi luyện nói...',
+        submitReview: isEnRoom ? 'Save & Return to Lobby' : 'Lưu & Quay về sảnh',
+        connectingPartner: (name) => isEnRoom ? `Connecting live video with ${name}...` : `Đang kết nối hình ảnh trực tiếp với ${name}...`,
+        noOtherPartner: isEnRoom ? 'No other online learner found.' : 'Chưa tìm thấy người học trực tuyến khác.'
+    };
+
+    let isRemoteLive = false;
+
+    (function applyRoomI18n() {
+        if (!isEnRoom) return;
+        document.title = i18nRoom.pageTitle;
+        document.documentElement.lang = 'en';
+        document.getElementById('roomStatusText').textContent = i18nRoom.roomBase;
+        document.getElementById('speakerBtn').title = i18nRoom.speakerTitle;
+        document.getElementById('btnMoreOptions').title = i18nRoom.moreOptionsTitle;
+        document.getElementById('signalBarsTitle').title = i18nRoom.signalTitle;
+        document.getElementById('lblCamOff').textContent = i18nRoom.camOff;
+        document.getElementById('lblSelf').textContent = i18nRoom.you;
+        document.getElementById('lblTopicHeader').textContent = i18nRoom.topicHeader;
+        document.getElementById('lblPromptsTitle').textContent = i18nRoom.promptsTitle;
+        document.getElementById('lblVocabTitle').textContent = i18nRoom.vocabTitle;
+        document.getElementById('vocabCardItem').innerHTML = i18nRoom.vocabHtml;
+        document.getElementById('lblChatHeader').textContent = i18nRoom.chatHeader;
+        document.getElementById('inCallInput').placeholder = i18nRoom.chatPlaceholder;
+        document.getElementById('btnSendInCall').textContent = i18nRoom.send;
+        document.getElementById('lblMic').textContent = i18nRoom.micOn;
+        document.getElementById('lblVideo').textContent = i18nRoom.videoOn;
+        document.getElementById('lblBlur').textContent = i18nRoom.blur;
+        document.getElementById('lblTopic').textContent = i18nRoom.topic;
+        document.getElementById('lblChat').textContent = i18nRoom.chat;
+        document.getElementById('btnNextPartner').title = i18nRoom.nextTitle;
+        document.getElementById('lblNext').textContent = i18nRoom.next;
+        document.getElementById('lblHangup').textContent = i18nRoom.hangup;
+        document.getElementById('lblReviewTitle').textContent = i18nRoom.reviewTitle;
+        document.getElementById('reviewNoteInput').placeholder = i18nRoom.reviewNotePlaceholder;
+        document.getElementById('submitReviewBtn').textContent = i18nRoom.submitReview;
+
+        const partnerNameEscaped = {{ partner['name'] | tojson }};
+        const reviewSub = document.getElementById('lblReviewSub');
+        if (reviewSub) {
+            const durText = document.getElementById('finalDurationLabel')?.textContent || '00:00';
+            reviewSub.innerHTML = `Call duration with <strong style="color:var(--text-main);">${partnerNameEscaped}</strong>: <strong id="finalDurationLabel">${durText}</strong>`;
+        }
+    })();
+
     const sessionId = {{ phien['ma_phien'] }};
     const myUserId = {{ user['ma_nguoi_dung'] }};
     const partnerId = {{ partner['id'] }};
@@ -878,12 +945,13 @@
 
     // Hiển thị luồng Video & Audio thật của đối tác lên khung chính
     function attachRemotePartnerStream(remoteStream) {
+        isRemoteLive = true;
         const remoteVid = document.getElementById('remotePartnerVideo');
         remoteVid.srcObject = remoteStream;
         remoteVid.style.display = 'block';
         document.getElementById('partnerStageVisual').style.display = 'none';
         document.getElementById('liveStatusDot').classList.add('p2p-live');
-        document.getElementById('roomStatusText').textContent = 'Phòng luyện nói 1-1 • Trực tiếp';
+        document.getElementById('roomStatusText').textContent = i18nRoom.roomLive;
     }
 
     // Thiết lập kênh nhắn tin P2P trong phòng gọi
@@ -930,8 +998,10 @@
                     .then(r => r.json())
                     .then(res => {
                         if (res.ok && res.ready && res.partner_peer_id) {
-                            document.getElementById('partnerSubtitle').textContent =
-                                `Đang kết nối hình ảnh trực tiếp với ${res.partner_name}...`;
+                            if (!isRemoteLive) {
+                                document.getElementById('partnerSubtitle').textContent =
+                                    i18nRoom.connectingPartner(res.partner_name);
+                            }
 
                             // Chỉ bên có user_id lớn hơn chủ động gọi để tránh gọi trùng 2 chiều
                             if (myUserId > partnerId) {
@@ -939,7 +1009,7 @@
                                 if (call) {
                                     activeMediaConn = call;
                                     call.on('stream', attachRemotePartnerStream);
-                                    call.on('close', () => { activeMediaConn = null; });
+                                    call.on('close', () => { activeMediaConn = null; isRemoteLive = false; });
                                 }
                                 const dConn = peerInstance.connect(res.partner_peer_id);
                                 if (dConn) setupDataChannel(dConn);
@@ -954,7 +1024,7 @@
             activeMediaConn = incomingCall;
             incomingCall.answer(localStream || new MediaStream());
             incomingCall.on('stream', attachRemotePartnerStream);
-            incomingCall.on('close', () => { activeMediaConn = null; });
+            incomingCall.on('close', () => { activeMediaConn = null; isRemoteLive = false; });
         });
 
         peerInstance.on('connection', (incomingDataConn) => {
@@ -975,7 +1045,7 @@
         micOn = !micOn;
         this.classList.toggle('active', micOn);
         this.classList.toggle('muted', !micOn);
-        document.getElementById('lblMic').textContent = micOn ? 'Mic: Bật' : 'Mic: Tắt';
+        document.getElementById('lblMic').textContent = micOn ? i18nRoom.micOn : i18nRoom.micOff;
         if (localStream) {
             localStream.getAudioTracks().forEach(t => t.enabled = micOn);
         }
@@ -985,7 +1055,7 @@
         videoOn = !videoOn;
         this.classList.toggle('active', videoOn);
         this.classList.toggle('muted', !videoOn);
-        document.getElementById('lblVideo').textContent = videoOn ? 'Video: Bật' : 'Video: Tắt';
+        document.getElementById('lblVideo').textContent = videoOn ? i18nRoom.videoOn : i18nRoom.videoOff;
         const vidEl = document.getElementById('localWebcam');
         const phEl = document.getElementById('camOffPlaceholder');
         if (localStream) {
@@ -1063,7 +1133,7 @@
     document.getElementById('btnNextPartner').addEventListener('click', function () {
         const lbl = document.getElementById('lblNext');
         this.disabled = true;
-        lbl.textContent = 'Đang tìm...';
+        lbl.textContent = i18nRoom.finding;
         cleanupMediaAndPeer();
 
         fetch("{{ url_for('practice.api_next_partner') }}", {
@@ -1080,14 +1150,14 @@
             if (res.ok) {
                 window.location.href = `/practice/room/${res.new_session_id}`;
             } else {
-                alert(res.error || 'Chưa tìm thấy người học trực tuyến khác.');
+                alert(res.error || i18nRoom.noOtherPartner);
                 this.disabled = false;
-                lbl.textContent = 'Next';
+                lbl.textContent = i18nRoom.next;
             }
         })
         .catch(() => {
             this.disabled = false;
-            lbl.textContent = 'Next';
+            lbl.textContent = i18nRoom.next;
         });
     });
 
@@ -1095,7 +1165,9 @@
     document.getElementById('btnHangup').addEventListener('click', () => {
         clearInterval(timerInterval);
         cleanupMediaAndPeer();
-        document.getElementById('finalDurationLabel').textContent = formatMMSS(secondsElapsed);
+        const durStr = formatMMSS(secondsElapsed);
+        const durEl = document.getElementById('finalDurationLabel');
+        if (durEl) durEl.textContent = durStr;
         document.getElementById('reviewModal').classList.add('open');
     });
 
