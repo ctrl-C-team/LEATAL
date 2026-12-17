@@ -369,4 +369,118 @@
                     <span class="icon-sun">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round">
                             <circle cx="12" cy="12" r="4" fill="#f59e0b"/>
-                            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2
+                            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+                        </svg>
+                    </span>
+                    <span class="icon-moon">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="#64748b">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                        </svg>
+                    </span>
+                </button>
+
+                <button type="button" class="lang-pill" id="langToggle">
+                    <span id="langVi" class="active">VI</span> / <span id="langEn">EN</span>
+                </button>
+            </div>
+
+            <div class="auth-container">
+                <div class="auth-tabs">
+                    <a href="{{ url_for('account.login') }}" class="auth-tab" data-vi="Đăng nhập" data-en="Sign In">Đăng nhập</a>
+                    <a href="{{ url_for('account.register') }}" class="auth-tab active" data-vi="Đăng ký" data-en="Sign Up">Đăng ký</a>
+                </div>
+
+                <div class="auth-card">
+                    <h2 data-vi="Tạo tài khoản" data-en="Create Account">Tạo tài khoản</h2>
+                    <p class="auth-subtitle" data-vi="Bắt đầu luyện nói tiếng Anh cùng LEATAL" data-en="Start practicing English speaking with LEATAL">Bắt đầu luyện nói tiếng Anh cùng LEATAL</p>
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% for cat, msg in messages %}
+                            <div class="alert-box alert-{{ cat }}">{{ msg }}</div>
+                        {% endfor %}
+                    {% endwith %}
+
+                    <form method="POST" action="{{ url_for('account.register') }}">
+                        <div class="form-group">
+                            <label class="form-label" for="email">Email</label>
+                            <div class="input-wrap">
+                                <span class="input-icon-left">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                        <rect x="3" y="5" width="18" height="14" rx="2"/>
+                                        <path d="M3 7l9 6 9-6"/>
+                                    </svg>
+                                </span>
+                                <input type="email" id="email" name="email" class="form-input with-left-icon" placeholder="example@gmail.com" required autocomplete="email">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="ngay_sinh" data-vi="Ngày sinh" data-en="Date of Birth">Ngày sinh</label>
+                            <div class="input-wrap">
+                                <input type="date" id="ngay_sinh" name="ngay_sinh" class="form-input" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="mat_khau" data-vi="Mật khẩu" data-en="Password">Mật khẩu</label>
+                            <div class="input-wrap">
+                                <input type="password" id="mat_khau" name="mat_khau" class="form-input" placeholder="Tối thiểu 8 ký tự" minlength="8" required autocomplete="new-password">
+                                <button type="button" class="toggle-pw" id="togglePw" aria-label="Hiện/ẩn mật khẩu">
+                                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <label class="terms-row">
+                            <input type="checkbox" name="dong_y" value="1" required>
+                            <span>
+                                Tôi đồng ý với
+                                <a href="{{ url_for('account.terms') }}" target="_blank">Điều khoản sử dụng</a>,
+                                <a href="{{ url_for('account.privacy') }}" target="_blank">Chính sách quyền riêng tư</a>
+                                và Quy tắc cộng đồng của LEATAL.
+                            </span>
+                        </label>
+
+                        <button type="submit" class="btn-submit" data-vi="Đăng ký tài khoản" data-en="Create Account">Đăng ký tài khoản</button>
+                    </form>
+
+                    <p class="auth-footer">
+                        <span data-vi="Đã có tài khoản?" data-en="Already have an account?">Đã có tài khoản?</span>
+                        <a href="{{ url_for('account.login') }}" data-vi="Đăng nhập ngay" data-en="Sign in now">Đăng nhập ngay</a>
+                    </p>
+                </div>
+            </div>
+
+            <div></div>
+        </main>
+    </div>
+
+    <script>
+        document.getElementById('togglePw').addEventListener('click', () => {
+            const pw = document.getElementById('mat_khau');
+            pw.type = pw.type === 'password' ? 'text' : 'password';
+        });
+
+        const htmlEl = document.documentElement;
+        htmlEl.setAttribute('data-theme', localStorage.getItem('leatal_theme') || 'light');
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            const next = htmlEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+            htmlEl.setAttribute('data-theme', next);
+            localStorage.setItem('leatal_theme', next);
+        });
+
+        let lang = 'vi';
+        document.getElementById('langToggle').addEventListener('click', () => {
+            lang = lang === 'vi' ? 'en' : 'vi';
+            document.getElementById('langVi').classList.toggle('active', lang === 'vi');
+            document.getElementById('langEn').classList.toggle('active', lang === 'en');
+            document.querySelectorAll('[data-vi]').forEach(el => {
+                el.textContent = el.getAttribute(`data-${lang}`);
+            });
+        });
+    </script>
+</body>
+</html>
