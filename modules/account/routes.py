@@ -56,6 +56,61 @@ def image_file_to_data_url(file_storage, max_size=(400, 400), quality=82):
     return f"data:image/jpeg;base64,{b64}"
 
 
+def push_profile_viewed_notification(conn, viewer_id, target_user_id):
+    if not viewer_id or not target_user_id or int(viewer_id) == int(target_user_id):
+        return
+
+    now_dt = datetime.now()
+    now_str = now_dt.strftime("%Y-%m-%d %H:%M:%S")
+    minute_prefix = now_dt.strftime("%Y-%m-%d %H:%M:00")
+
+    viewer = conn.execute(
+        "SELECT ten_hien_thi, username FROM nguoi_dung WHERE ma_nguoi_dung = ?",
+        (viewer_id,),
+    ).fetchone()
+    viewer_name = (
+        (viewer["ten_hien_thi"] or viewer["username"] or "Một người học")
+        if viewer
+        else "Một người học"
+    )
+
+    try:
+        recent = conn.execute(
+            """
+            SELECT 1 FROM thong_bao
+            WHERE ma_nguoi_nhan = ?
+              AND loai_thong_bao = 'info'
+              AND ma_doi_tuong = ?
+              AND ngay_tao >= ?
+            LIMIT 1
+            """,
+            (target_user_id, viewer_id, minute_prefix),
+        ).fetchone()
+        if recent:
+            return
+
+        conn.execute(
+            """
+            INSERT INTO thong_bao (
+                ma_nguoi_nhan, loai_thong_bao, tieu_de, noi_dung,
+                lien_ket, ma_doi_tuong, da_doc, ngay_tao
+            )
+            VALUES (?, 'info', ?, ?, ?, ?, 0, ?)
+            """,
+            (
+                target_user_id,
+                f"{viewer_name} đã xem hồ sơ của bạn",
+                f"{viewer_name} vừa ghé thăm trang hồ sơ cá nhân của bạn trên LEATAL.",
+                url_for("profile.view", user_id=viewer_id),
+                viewer_id,
+                now_str,
+            ),
+        )
+        conn.commit()
+    except Exception:
+        pass
+
+
 def login_required(f):
     @wraps(f)
     def decorated(*args, **kwargs):
@@ -898,6 +953,8 @@ def view(user_id):
         conn.close()
         flash("Không tìm thấy hồ sơ người dùng này.", "danger")
         return redirect(url_for("connect.friends"))
+
+    push_profile_viewed_notification(conn, my_uid, user_id)
 
     user_topics = conn.execute("""
         SELECT cd.* FROM quan_tam qt JOIN chu_de cd ON qt.ma_chu_de = cd.ma_chu_de

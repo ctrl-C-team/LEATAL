@@ -15,20 +15,50 @@ def login_required(f):
     return decorated
 
 
-def ensure_notification_schema(conn, uid=None):
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS thong_bao (
-            ma_thong_bao INTEGER PRIMARY KEY AUTOINCREMENT,
-            ma_nguoi_nhan INTEGER NOT NULL,
-            loai_thong_bao TEXT NOT NULL,
-            tieu_de TEXT NOT NULL,
-            noi_dung TEXT NOT NULL,
-            lien_ket TEXT,
-            ma_doi_tuong INTEGER,
-            da_doc INTEGER NOT NULL DEFAULT 0,
-            ngay_tao TEXT NOT NULL
+def insert_ignore(conn, table, cols, values):
+    placeholders = ", ".join(["?"] * len(values))
+    cols_sql = ", ".join(cols)
+    try:
+        conn.execute(
+            f"INSERT INTO {table} ({cols_sql}) VALUES ({placeholders}) ON CONFLICT DO NOTHING",
+            values,
         )
-    """)
+    except Exception:
+        conn.execute(
+            f"INSERT OR IGNORE INTO {table} ({cols_sql}) VALUES ({placeholders})",
+            values,
+        )
+
+
+def ensure_notification_schema(conn, uid=None):
+    try:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS thong_bao (
+                ma_thong_bao SERIAL PRIMARY KEY,
+                ma_nguoi_nhan INTEGER NOT NULL,
+                loai_thong_bao TEXT NOT NULL,
+                tieu_de TEXT NOT NULL,
+                noi_dung TEXT NOT NULL,
+                lien_ket TEXT,
+                ma_doi_tuong INTEGER,
+                da_doc INTEGER NOT NULL DEFAULT 0,
+                ngay_tao TEXT NOT NULL
+            )
+        """)
+    except Exception:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS thong_bao (
+                ma_thong_bao INTEGER PRIMARY KEY AUTOINCREMENT,
+                ma_nguoi_nhan INTEGER NOT NULL,
+                loai_thong_bao TEXT NOT NULL,
+                tieu_de TEXT NOT NULL,
+                noi_dung TEXT NOT NULL,
+                lien_ket TEXT,
+                ma_doi_tuong INTEGER,
+                da_doc INTEGER NOT NULL DEFAULT 0,
+                ngay_tao TEXT NOT NULL
+            )
+        """)
     conn.commit()
 
 
@@ -189,13 +219,16 @@ def api_friend_action():
             if not exists:
                 cur = conn.cursor()
                 cur.execute(
-                    "INSERT INTO ban_be (ma_nguoi_dung_a, ma_nguoi_dung_b, trang_thai) VALUES (?, ?, 'Đang hoạt động')",
+                    "INSERT INTO ban_be (ma_nguoi_dung_a, ma_nguoi_dung_b, trang_thai) VALUES (?, ?, 'Đang hoạt động') RETURNING ma_quan_he",
                     (u_a, u_b)
                 )
-                rel_id = cur.lastrowid
-                cur.execute("INSERT OR IGNORE INTO cuoc_tro_chuyen (ma_quan_he, ngay_tao) VALUES (?, ?)", (rel_id, now_str))
+                inserted = cur.fetchone()
+                rel_id = inserted[0] if inserted else cur.lastrowid
+                if rel_id:
+                    insert_ignore(conn, "cuoc_tro_chuyen", ["ma_quan_he", "ngay_tao"], [rel_id, now_str])
             else:
                 conn.execute("UPDATE ban_be SET trang_thai = 'Đang hoạt động' WHERE ma_quan_he = ?", (exists["ma_quan_he"],))
+                insert_ignore(conn, "cuoc_tro_chuyen", ["ma_quan_he", "ngay_tao"], [exists["ma_quan_he"], now_str])
         elif decision == "reject" and req_row:
             conn.execute(
                 "UPDATE yeu_cau_ket_ban SET trang_thai = 'Từ chối', ngay_phan_hoi = ? WHERE ma_loi_moi = ?",
