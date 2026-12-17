@@ -208,6 +208,51 @@
             background: linear-gradient(135deg, #162038 0%, #1e293b 50%, #0f172a 100%);
         }
 
+        /* ================= MÀN HÌNH OVERLAY ĐANG KẾT NỐI ================= */
+        .connecting-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 12;
+            background: rgba(15, 23, 42, 0.74);
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            color: #f8fafc;
+            text-align: center;
+            padding: 24px;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .connecting-overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .connecting-spinner {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 4px solid rgba(124, 107, 255, 0.28);
+            border-top-color: #7c6bff;
+            animation: spinConnecting 0.9s linear infinite;
+        }
+        @keyframes spinConnecting {
+            to { transform: rotate(360deg); }
+        }
+        .connecting-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+        }
+        .connecting-sub {
+            font-size: 0.84rem;
+            color: #cbd5e1;
+            max-width: 360px;
+            line-height: 1.45;
+        }
+
         /* Trạng thái xám xịt khi đối phương ngắt kết nối */
         .main-video-frame.partner-disconnected {
             filter: grayscale(100%) brightness(0.65);
@@ -658,7 +703,7 @@
 
     <div class="room-status-pill">
         <span class="live-dot" id="liveStatusDot"></span>
-        <span id="roomStatusText">Phòng luyện nói 1-1</span>
+        <span id="roomStatusText">Đang kết nối...</span>
         <span class="pill-divider"></span>
         <span class="call-timer-text" id="callTimerDisplay">00:00</span>
     </div>
@@ -681,6 +726,17 @@
 
             <!-- Video luồng 2 chiều thật từ đối tác (WebRTC) -->
             <video id="remotePartnerVideo" class="remote-partner-video" autoplay playsinline></video>
+
+            <!-- Màn hình phủ khi đang chờ kết nối WebRTC -->
+            <div class="connecting-overlay" id="connectingOverlay">
+                <div class="connecting-spinner"></div>
+                <div class="connecting-title" id="connectingTitle">
+                    Đang kết nối với {{ partner['name'] }}...
+                </div>
+                <div class="connecting-sub" id="connectingSub">
+                    Vui lòng giữ màn hình, hệ thống đang thiết lập đường truyền video &amp; âm thanh trực tiếp.
+                </div>
+            </div>
 
             <!-- Giao diện dự phòng khi đối tác chưa vào phòng / tắt camera / ngắt kết nối -->
             <div class="partner-stage-visual" id="partnerStageVisual">
@@ -870,9 +926,15 @@
         return lang.startsWith('en') || lang === 'english';
     })();
 
+    const partnerNameEscaped = {{ partner['name'] | tojson }};
+
     const i18nRoom = {
         pageTitle: isEnRoom ? '1-1 Speaking Room - LEATAL' : 'Phòng luyện nói 1-1 - LEATAL',
-        roomBase: isEnRoom ? '1-1 Speaking Room' : 'Phòng luyện nói 1-1',
+        roomConnecting: isEnRoom ? 'Connecting...' : 'Đang kết nối...',
+        connectingTitle: (name) => isEnRoom ? `Connecting to ${name}...` : `Đang kết nối với ${name}...`,
+        connectingSub: isEnRoom
+            ? 'Please stay on this screen while we establish a direct video & audio connection.'
+            : 'Vui lòng giữ màn hình, hệ thống đang thiết lập đường truyền video & âm thanh trực tiếp.',
         roomLive: isEnRoom ? '1-1 Speaking Room • Live' : 'Phòng luyện nói 1-1 • Trực tiếp',
         roomDisconnected: isEnRoom ? 'Partner disconnected' : 'Đối phương đã ngắt kết nối',
         partnerLeftMsg: isEnRoom ? 'Your partner left the room or lost connection.' : 'Đối phương đã rời phòng hoặc bị mất kết nối.',
@@ -911,10 +973,13 @@
     let isRemoteLive = false;
 
     (function applyRoomI18n() {
+        document.getElementById('roomStatusText').textContent = i18nRoom.roomConnecting;
+        document.getElementById('connectingTitle').textContent = i18nRoom.connectingTitle(partnerNameEscaped);
+        document.getElementById('connectingSub').textContent = i18nRoom.connectingSub;
+
         if (!isEnRoom) return;
         document.title = i18nRoom.pageTitle;
         document.documentElement.lang = 'en';
-        document.getElementById('roomStatusText').textContent = i18nRoom.roomBase;
         document.getElementById('speakerBtn').title = i18nRoom.speakerTitle;
         document.getElementById('btnMoreOptions').title = i18nRoom.moreOptionsTitle;
         document.getElementById('signalBarsTitle').title = i18nRoom.signalTitle;
@@ -939,7 +1004,6 @@
         document.getElementById('reviewNoteInput').placeholder = i18nRoom.reviewNotePlaceholder;
         document.getElementById('submitReviewBtn').textContent = i18nRoom.submitReview;
 
-        const partnerNameEscaped = {{ partner['name'] | tojson }};
         const reviewSub = document.getElementById('lblReviewSub');
         if (reviewSub) {
             const durText = document.getElementById('finalDurationLabel')?.textContent || '00:00';
@@ -975,11 +1039,13 @@
 
     // Xử lý khi đối phương rời phòng hoặc mất kết nối
     function handlePartnerDisconnected(reasonText) {
-        // Dừng hẳn vòng lặp polling để không bị ghi đè lại chữ "Đang kết nối..."
         if (peerPollTimer) {
             clearInterval(peerPollTimer);
             peerPollTimer = null;
         }
+
+        const overlay = document.getElementById('connectingOverlay');
+        if (overlay) overlay.classList.add('hidden');
 
         isRemoteLive = false;
         activeMediaConn = null;
@@ -1007,6 +1073,10 @@
     // Hiển thị luồng Video & Audio thật của đối tác lên khung chính
     function attachRemotePartnerStream(remoteStream) {
         isRemoteLive = true;
+
+        const overlay = document.getElementById('connectingOverlay');
+        if (overlay) overlay.classList.add('hidden');
+
         const remoteVid = document.getElementById('remotePartnerVideo');
         remoteVid.srcObject = remoteStream;
         remoteVid.style.display = 'block';
@@ -1097,8 +1167,8 @@
                     .then(res => {
                         if (res.ok && res.ready && res.partner_peer_id) {
                             if (!isRemoteLive) {
-                                document.getElementById('partnerSubtitle').textContent =
-                                    i18nRoom.connectingPartner(res.partner_name);
+                                const ct = document.getElementById('connectingTitle');
+                                if (ct) ct.textContent = i18nRoom.connectingPartner(res.partner_name);
                             }
 
                             // Chỉ bên có user_id lớn hơn chủ động gọi để tránh gọi trùng 2 chiều
