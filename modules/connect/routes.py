@@ -15,24 +15,35 @@ def login_required(f):
     return decorated
 
 
-def create_notification(conn, user_id, tieu_de, noi_dung, loai="ket_ban", duong_dan=None):
-    """Ghi thông báo mới vào bảng thong_bao để chuông ở header hiển thị."""
+def insert_ignore(conn, table, cols, values):
+    placeholders = ", ".join(["?"] * len(values))
+    cols_sql = ", ".join(cols)
+    try:
+        conn.execute(
+            f"INSERT INTO {table} ({cols_sql}) VALUES ({placeholders}) ON CONFLICT DO NOTHING",
+            values,
+        )
+    except Exception:
+        conn.execute(
+            f"INSERT OR IGNORE INTO {table} ({cols_sql}) VALUES ({placeholders})",
+            values,
+        )
+
+
+def create_notification(conn, receiver_id, tieu_de, noi_dung, loai_thong_bao="info", lien_ket=None, ma_doi_tuong=None):
+    """Ghi thông báo mới đúng schema bảng thong_bao để chuông ở header hiển thị."""
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    link = duong_dan or url_for("connect.friends", tab="received")
+    link = lien_ket or url_for("connect.friends", tab="received")
     try:
         conn.execute("""
-            INSERT INTO thong_bao (ma_nguoi_dung, tieu_de, noi_dung, loai, duong_dan, da_doc, ngay_tao)
-            VALUES (?, ?, ?, ?, ?, 0, ?)
-        """, (user_id, tieu_de, noi_dung, loai, link, now_str))
+            INSERT INTO thong_bao (
+                ma_nguoi_nhan, loai_thong_bao, tieu_de, noi_dung,
+                lien_ket, ma_doi_tuong, da_doc, ngay_tao
+            )
+            VALUES (?, ?, ?, ?, ?, ?, 0, ?)
+        """, (receiver_id, loai_thong_bao, tieu_de, noi_dung, link, ma_doi_tuong, now_str))
     except Exception:
-        # Dự phòng nếu bảng thong_bao có cấu trúc cột rút gọn
-        try:
-            conn.execute("""
-                INSERT INTO thong_bao (ma_nguoi_dung, tieu_de, noi_dung, da_doc, ngay_tao)
-                VALUES (?, ?, ?, 0, ?)
-            """, (user_id, tieu_de, noi_dung, now_str))
-        except Exception:
-            pass
+        pass
 
 
 def ensure_chat_schema(conn):
@@ -98,11 +109,11 @@ def lobby():
 
             conn.execute("DELETE FROM tieu_chi_chu_de WHERE ma_nguoi_dung = ?", (uid,))
             for tid in topics:
-                conn.execute("INSERT OR IGNORE INTO tieu_chi_chu_de VALUES (?, ?)", (uid, tid))
+                insert_ignore(conn, "tieu_chi_chu_de", ["ma_nguoi_dung", "ma_chu_de"], [uid, tid])
 
             conn.execute("DELETE FROM tieu_chi_nhom_tuoi WHERE ma_nguoi_dung = ?", (uid,))
             if age_group and age_group != "AGE-ALL":
-                conn.execute("INSERT OR IGNORE INTO tieu_chi_nhom_tuoi VALUES (?, ?)", (uid, age_group))
+                insert_ignore(conn, "tieu_chi_nhom_tuoi", ["ma_nguoi_dung", "ma_nhom_tuoi"], [uid, age_group])
 
             conn.commit()
             if request.headers.get("X-Requested-With") == "XMLHttpRequest":
@@ -200,8 +211,10 @@ def api_match():
     cur.execute("""
         INSERT INTO phien_luyen_tap (loai_phien, ma_chu_de, thoi_diem_bat_dau, thoi_diem_ket_noi, trang_thai)
         VALUES ('Ghép cặp', ?, ?, ?, 'Đang gọi')
+        RETURNING ma_phien
     """, (chosen_topic, now_str, now_str))
-    session_id = cur.lastrowid
+    row_s = cur.fetchone()
+    session_id = row_s[0] if row_s else cur.lastrowid
     cur.executemany("INSERT INTO tham_gia VALUES (?, ?, ?)", [
         (session_id, uid, "Được ghép"),
         (session_id, candidate["ma_nguoi_dung"], "Được ghép")
@@ -242,9 +255,14 @@ def friends():
                     conn.execute("UPDATE ban_be SET trang_thai = 'Đang hoạt động' WHERE ma_quan_he = ?", (existing["ma_quan_he"],))
                     rel_id = existing["ma_quan_he"]
                 else:
-                    cur.execute("INSERT INTO ban_be (ma_nguoi_dung_a, ma_nguoi_dung_b, trang_thai) VALUES (?, ?, 'Đang hoạt động')", (ua, ub))
-                    rel_id = cur.lastrowid
-                conn.execute("INSERT OR IGNORE INTO cuoc_tro_chuyen (ma_quan_he, ngay_tao) VALUES (?, ?)", (rel_id, now_str))
+                    cur.execute(
+                        "INSERT INTO ban_be (ma_nguoi_dung_a, ma_nguoi_dung_b, trang_thai) VALUES (?, ?, 'Đang hoạt động') RETURNING ma_quan_he",
+                        (ua, ub)
+                    )
+                    ins_r = cur.fetchone()
+                    rel_id = ins_r[0] if ins_r else cur.lastrowid
+                if rel_id:
+                    insert_ignore(conn, "cuoc_tro_chuyen", ["ma_quan_he", "ngay_tao"], [rel_id, now_str])
 
                 # Thông báo cho người gửi lời mời
                 create_notification(
@@ -252,8 +270,9 @@ def friends():
                     req["ma_nguoi_gui"],
                     f"{my_name} đã chấp nhận lời mời kết bạn",
                     "Giờ hai bạn có thể nhắn tin và gọi luyện nói 1-1 cùng nhau!",
-                    loai="ket_ban",
-                    duong_dan=url_for("connect.friends", tab="all")
+                    loai_thong_bao="friend_accept",
+                    lien_ket=url_for("connect.friends", tab="all"),
+                    ma_doi_tuong=uid,
                 )
                 conn.commit()
 
@@ -268,9 +287,9 @@ def friends():
             conn.commit()
 
         elif action == "send_request":
-            target_id = int(request.form.get("target_id"))
+            target_id = int(request.form.get("target_id") or 0)
             note = (request.form.get("note") or "")[:100]
-            if target_id != uid:
+            if target_id and target_id != uid:
                 rev = conn.execute("""
                     SELECT * FROM yeu_cau_ket_ban
                     WHERE ma_nguoi_gui = ? AND ma_nguoi_nhan = ? AND trang_thai = 'Chờ phản hồi'
@@ -278,14 +297,27 @@ def friends():
                 if rev:
                     conn.execute("UPDATE yeu_cau_ket_ban SET trang_thai = 'Chấp nhận', ngay_phan_hoi = ? WHERE ma_loi_moi = ?", (now_str, rev["ma_loi_moi"]))
                     ua, ub = min(uid, target_id), max(uid, target_id)
-                    cur.execute("INSERT OR IGNORE INTO ban_be (ma_nguoi_dung_a, ma_nguoi_dung_b) VALUES (?, ?)", (ua, ub))
+                    existing = conn.execute("SELECT * FROM ban_be WHERE ma_nguoi_dung_a = ? AND ma_nguoi_dung_b = ?", (ua, ub)).fetchone()
+                    if existing:
+                        conn.execute("UPDATE ban_be SET trang_thai = 'Đang hoạt động' WHERE ma_quan_he = ?", (existing["ma_quan_he"],))
+                        rel_id = existing["ma_quan_he"]
+                    else:
+                        cur.execute(
+                            "INSERT INTO ban_be (ma_nguoi_dung_a, ma_nguoi_dung_b, trang_thai) VALUES (?, ?, 'Đang hoạt động') RETURNING ma_quan_he",
+                            (ua, ub)
+                        )
+                        ins_r = cur.fetchone()
+                        rel_id = ins_r[0] if ins_r else cur.lastrowid
+                    if rel_id:
+                        insert_ignore(conn, "cuoc_tro_chuyen", ["ma_quan_he", "ngay_tao"], [rel_id, now_str])
                     create_notification(
                         conn,
                         target_id,
                         f"{my_name} đã chấp nhận lời mời kết bạn",
                         "Giờ hai bạn có thể nhắn tin và gọi luyện nói 1-1 cùng nhau!",
-                        loai="ket_ban",
-                        duong_dan=url_for("connect.friends", tab="all")
+                        loai_thong_bao="friend_accept",
+                        lien_ket=url_for("connect.friends", tab="all"),
+                        ma_doi_tuong=uid,
                     )
                 else:
                     dup = conn.execute("""
@@ -295,31 +327,34 @@ def friends():
                     if not dup:
                         conn.execute("""
                             INSERT INTO yeu_cau_ket_ban (ma_nguoi_gui, ma_nguoi_nhan, loi_nhan_ngan, trang_thai, ngay_gui)
-                            VALUES (?, ?, ?, 'Chờ phản hồi', 'Vừa xong')
-                        """, (uid, target_id, note))
-                        # Thông báo cho người nhận lời mời
+                            VALUES (?, ?, ?, 'Chờ phản hồi', ?)
+                        """, (uid, target_id, note, now_str))
+                        # Thông báo cho người nhận lời mời (loai_thong_bao='friend_request' để chuông hiện nút Chấp nhận/Từ chối)
                         create_notification(
                             conn,
                             target_id,
                             f"{my_name} đã gửi lời mời kết bạn",
                             note or "Hãy vào mục Bạn học để xem và phản hồi lời mời.",
-                            loai="ket_ban",
-                            duong_dan=url_for("connect.friends", tab="received")
+                            loai_thong_bao="friend_request",
+                            lien_ket=url_for("connect.friends", tab="received"),
+                            ma_doi_tuong=uid,
                         )
                 conn.commit()
 
         elif action == "unfriend":
-            friend_id = int(request.form.get("friend_id"))
-            ua, ub = min(uid, friend_id), max(uid, friend_id)
-            conn.execute("UPDATE ban_be SET trang_thai = 'Đã hủy' WHERE ma_nguoi_dung_a = ? AND ma_nguoi_dung_b = ?", (ua, ub))
-            conn.commit()
+            friend_id = int(request.form.get("friend_id") or 0)
+            if friend_id:
+                ua, ub = min(uid, friend_id), max(uid, friend_id)
+                conn.execute("UPDATE ban_be SET trang_thai = 'Đã hủy' WHERE ma_nguoi_dung_a = ? AND ma_nguoi_dung_b = ?", (ua, ub))
+                conn.commit()
 
         elif action == "block_user":
-            target_id = int(request.form.get("target_id"))
-            ua, ub = min(uid, target_id), max(uid, target_id)
-            conn.execute("UPDATE ban_be SET trang_thai = 'Đã hủy' WHERE ma_nguoi_dung_a = ? AND ma_nguoi_dung_b = ?", (ua, ub))
-            conn.execute("INSERT INTO chan (ma_nguoi_chan, ma_nguoi_bi_chan, ngay_chan) VALUES (?, ?, ?)", (uid, target_id, now_str))
-            conn.commit()
+            target_id = int(request.form.get("target_id") or 0)
+            if target_id:
+                ua, ub = min(uid, target_id), max(uid, target_id)
+                conn.execute("UPDATE ban_be SET trang_thai = 'Đã hủy' WHERE ma_nguoi_dung_a = ? AND ma_nguoi_dung_b = ?", (ua, ub))
+                conn.execute("INSERT INTO chan (ma_nguoi_chan, ma_nguoi_bi_chan, ngay_chan) VALUES (?, ?, ?)", (uid, target_id, now_str))
+                conn.commit()
 
         elif action == "toggle_restrict":
             # Giữ chỗ an toàn nếu bấm từ menu avatar
@@ -472,8 +507,9 @@ def chat(friend_id=None):
         item = dict(f)
         conv_id = item["ma_cuoc_tro_chuyen"]
         if not conv_id:
-            cur.execute("INSERT INTO cuoc_tro_chuyen (ma_quan_he, ngay_tao) VALUES (?, ?)", (item["ma_quan_he"], now_str))
-            conv_id = cur.lastrowid
+            cur.execute("INSERT INTO cuoc_tro_chuyen (ma_quan_he, ngay_tao) VALUES (?, ?) RETURNING ma_cuoc_tro_chuyen", (item["ma_quan_he"], now_str))
+            ins_c = cur.fetchone()
+            conv_id = ins_c[0] if ins_c else cur.lastrowid
             item["ma_cuoc_tro_chuyen"] = conv_id
 
         last_msg = conn.execute("""
@@ -588,8 +624,10 @@ def api_chat_send():
     cur.execute("""
         INSERT INTO tin_nhan (ma_cuoc_tro_chuyen, ma_nguoi_gui, noi_dung, trang_thai, ngay_gui, thoi_gian_gui)
         VALUES (?, ?, ?, 'Đã gửi', ?, ?)
+        RETURNING ma_tin_nhan
     """, (conv_id, uid, content, now_str, now_str))
-    msg_id = cur.lastrowid
+    ins_m = cur.fetchone()
+    msg_id = ins_m[0] if ins_m else cur.lastrowid
 
     # Thông báo tin nhắn mới cho người nhận
     receiver_id = conv["ma_nguoi_dung_b"] if conv["ma_nguoi_dung_a"] == uid else conv["ma_nguoi_dung_a"]
@@ -600,8 +638,9 @@ def api_chat_send():
         receiver_id,
         f"Tin nhắn mới từ {sender_name}",
         content[:120],
-        loai="tin_nhan",
-        duong_dan=url_for("connect.chat", friend_id=uid)
+        loai_thong_bao="info",
+        lien_ket=url_for("connect.chat", friend_id=uid),
+        ma_doi_tuong=uid,
     )
 
     conn.commit()

@@ -322,7 +322,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <form method="POST" style="margin:0;">
+                                <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;">
                                     <input type="hidden" name="action" value="cancel_sent_request">
                                     <input type="hidden" name="req_id" value="{{ r['ma_loi_moi'] }}">
                                     <button type="submit" class="btn btn-sm">Thu hồi</button>
@@ -356,12 +356,12 @@
                                 </div>
 
                                 <div style="display:flex; align-items:center; gap:8px;">
-                                    <form method="POST" style="margin:0;">
+                                    <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;">
                                         <input type="hidden" name="action" value="accept_request">
                                         <input type="hidden" name="req_id" value="{{ r['ma_loi_moi'] }}">
                                         <button type="submit" class="btn btn-sm btn-primary">Chấp nhận</button>
                                     </form>
-                                    <form method="POST" style="margin:0;">
+                                    <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;">
                                         <input type="hidden" name="action" value="reject_request">
                                         <input type="hidden" name="req_id" value="{{ r['ma_loi_moi'] }}">
                                         <button type="submit" class="btn btn-sm">Từ chối</button>
@@ -371,6 +371,32 @@
                             {% endfor %}
                         {% else %}
                             <div style="font-size:0.82rem; color:var(--text-muted);">Không có lời mời kết bạn nào đang chờ xử lý.</div>
+                        {% endif %}
+
+                        {% if sent_reqs %}
+                            <div style="font-size:0.78rem; font-weight:700; color:var(--text-muted); margin-top:6px;">
+                                Lời mời bạn đã gửi ({{ sent_reqs|length }})
+                            </div>
+                            {% for r in sent_reqs %}
+                            <div class="person-row">
+                                <div style="display:flex; align-items:center; gap:11px;">
+                                    <div class="ava-circle-wrap">
+                                        <div class="ava-circle">{{ (r['ten_hien_thi'] or 'U')[0]|upper }}</div>
+                                    </div>
+                                    <div>
+                                        <div style="font-size:0.88rem; font-weight:700;">{{ r['ten_hien_thi'] }}</div>
+                                        <div style="font-size:0.76rem; color:var(--text-muted);">
+                                            @{{ r['username'] or 'user' }} • {{ r['ma_trinh_do'] or 'B1' }} • Đang chờ phản hồi
+                                        </div>
+                                    </div>
+                                </div>
+                                <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;">
+                                    <input type="hidden" name="action" value="cancel_sent_request">
+                                    <input type="hidden" name="req_id" value="{{ r['ma_loi_moi'] }}">
+                                    <button type="submit" class="btn btn-sm">Thu hồi</button>
+                                </form>
+                            </div>
+                            {% endfor %}
                         {% endif %}
                     {% endif %}
                 </div>
@@ -407,12 +433,12 @@
 
                                     <div class="more-dropdown ava-dropdown" id="ava-menu-{{ f['ma_nguoi_dung'] }}">
                                         <a href="{{ url_for('profile.view', user_id=f['ma_nguoi_dung']) }}">👤 Xem hồ sơ cá nhân</a>
-                                        <form method="POST" style="margin:0;">
+                                        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;">
                                             <input type="hidden" name="action" value="toggle_restrict">
                                             <input type="hidden" name="friend_id" value="{{ f['ma_nguoi_dung'] }}">
                                             <button type="submit">{% if f.get('han_che_online') %}👁️ Bỏ hạn chế bạn bè{% else %}🙈 Hạn chế bạn bè (ẩn online){% endif %}</button>
                                         </form>
-                                        <form method="POST" style="margin:0;" onsubmit="return confirm('Xác nhận hủy kết bạn với {{ f['ten_hien_thi'] }}?');">
+                                        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Xác nhận hủy kết bạn với {{ f['ten_hien_thi'] }}?');">
                                             <input type="hidden" name="action" value="unfriend">
                                             <input type="hidden" name="friend_id" value="{{ f['ma_nguoi_dung'] }}">
                                             <button type="submit" style="color:var(--danger);">💔 Hủy kết bạn</button>
@@ -448,12 +474,12 @@
                                 <div class="more-menu-wrap">
                                     <button type="button" class="btn btn-sm" style="padding:0 10px;" onclick="toggleMoreMenu(event, 'menu-{{ f['ma_nguoi_dung'] }}')">•••</button>
                                     <div class="more-dropdown" id="menu-{{ f['ma_nguoi_dung'] }}">
-                                        <form method="POST" style="margin:0;" onsubmit="return confirm('Xác nhận hủy kết bạn với {{ f['ten_hien_thi'] }}?');">
+                                        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Xác nhận hủy kết bạn với {{ f['ten_hien_thi'] }}?');">
                                             <input type="hidden" name="action" value="unfriend">
                                             <input type="hidden" name="friend_id" value="{{ f['ma_nguoi_dung'] }}">
                                             <button type="submit">💔 Hủy kết bạn</button>
                                         </form>
-                                        <form method="POST" style="margin:0;" onsubmit="return confirm('Chặn {{ f['ten_hien_thi'] }} sẽ đồng thời hủy kết bạn và ẩn mọi tương tác. Tiếp tục?');">
+                                        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Chặn {{ f['ten_hien_thi'] }} sẽ đồng thời hủy kết bạn và ẩn mọi tương tác. Tiếp tục?');">
                                             <input type="hidden" name="action" value="block_user">
                                             <input type="hidden" name="target_id" value="{{ f['ma_nguoi_dung'] }}">
                                             <button type="submit" style="color:var(--danger);">🚫 Chặn người dùng</button>
@@ -502,7 +528,7 @@
                                     </div>
                                 </div>
 
-                                <button type="button" class="btn btn-sm" style="font-weight:700;" onclick="openSendRequestModal({{ s['ma_nguoi_dung'] }}, '{{ s['ten_hien_thi'] }}')">
+                                <button type="button" class="btn btn-sm" style="font-weight:700;" onclick="openSendRequestModal({{ s['ma_nguoi_dung'] }}, '{{ s['ten_hien_thi']|e }}')">
                                     👤+ Kết bạn
                                 </button>
                             </div>
@@ -543,7 +569,7 @@
 <div class="modal-backdrop" id="sendReqModal">
     <div class="modal-box" style="max-width:420px;">
         <h3 style="font-size:1.05rem; font-weight:800;">Gửi lời mời kết bạn tới <span id="targetFriendName"></span></h3>
-        <form method="POST" style="margin-top:12px;">
+        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin-top:12px;">
             <input type="hidden" name="action" value="send_request">
             <input type="hidden" name="target_id" id="targetFriendId">
             <div class="form-group">
