@@ -201,10 +201,33 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            transition: filter 0.3s ease, border-color 0.3s ease;
         }
 
         [data-theme="dark"] .main-video-frame {
             background: linear-gradient(135deg, #162038 0%, #1e293b 50%, #0f172a 100%);
+        }
+
+        /* Trạng thái xám xịt khi đối phương ngắt kết nối */
+        .main-video-frame.partner-disconnected {
+            filter: grayscale(100%) brightness(0.65);
+            border-color: #64748b !important;
+        }
+        .main-video-frame.partner-disconnected .partner-avatar-ring::after {
+            display: none;
+        }
+        .main-video-frame.partner-disconnected .mini-voice-bars span {
+            animation: none;
+            height: 4px !important;
+            background: #94a3b8;
+        }
+        .main-video-frame.partner-disconnected .signal-bars i {
+            background: #94a3b8;
+        }
+        .main-video-frame.partner-disconnected .partner-speaking-caption {
+            background: rgba(15, 23, 42, 0.88);
+            color: #f8fafc;
+            border-color: rgba(255, 255, 255, 0.18);
         }
 
         /* Video luồng trực tiếp của đối tác (WebRTC) */
@@ -653,7 +676,7 @@
 <main class="stage-container">
     <div class="video-stage-layout">
         <!-- Khung video đối tác -->
-        <div class="main-video-frame">
+        <div class="main-video-frame" id="mainVideoFrame">
             <button type="button" class="more-options-btn" id="btnMoreOptions" title="Tùy chọn phòng" onclick="toggleSideDrawer('topicDrawer')">•••</button>
 
             <!-- Video luồng 2 chiều thật từ đối tác (WebRTC) -->
@@ -952,7 +975,12 @@
 
     // Xử lý khi đối phương rời phòng hoặc mất kết nối
     function handlePartnerDisconnected(reasonText) {
-        if (!isRemoteLive && !activeMediaConn) return;
+        // Dừng hẳn vòng lặp polling để không bị ghi đè lại chữ "Đang kết nối..."
+        if (peerPollTimer) {
+            clearInterval(peerPollTimer);
+            peerPollTimer = null;
+        }
+
         isRemoteLive = false;
         activeMediaConn = null;
 
@@ -961,10 +989,15 @@
             remoteVid.srcObject = null;
             remoteVid.style.display = 'none';
         }
+
         document.getElementById('partnerStageVisual').style.display = 'flex';
+        const frame = document.getElementById('mainVideoFrame');
+        if (frame) frame.classList.add('partner-disconnected');
+
         const dot = document.getElementById('liveStatusDot');
         dot.classList.remove('p2p-live');
         dot.classList.add('disconnected');
+
         document.getElementById('roomStatusText').textContent = i18nRoom.roomDisconnected;
         document.getElementById('partnerSubtitle').textContent = reasonText || i18nRoom.partnerLeftMsg;
 
@@ -978,7 +1011,11 @@
         remoteVid.srcObject = remoteStream;
         remoteVid.style.display = 'block';
         remoteVid.play().catch(() => {});
+
         document.getElementById('partnerStageVisual').style.display = 'none';
+        const frame = document.getElementById('mainVideoFrame');
+        if (frame) frame.classList.remove('partner-disconnected');
+
         const dot = document.getElementById('liveStatusDot');
         dot.classList.remove('disconnected');
         dot.classList.add('p2p-live');
@@ -1179,7 +1216,10 @@
         if (activeDataConn && activeDataConn.open) {
             try { activeDataConn.send({ type: 'leave' }); } catch (e) {}
         }
-        if (peerPollTimer) clearInterval(peerPollTimer);
+        if (peerPollTimer) {
+            clearInterval(peerPollTimer);
+            peerPollTimer = null;
+        }
         if (activeMediaConn) activeMediaConn.close();
         if (activeDataConn) activeDataConn.close();
         if (peerInstance) peerInstance.destroy();
