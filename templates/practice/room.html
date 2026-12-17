@@ -124,6 +124,11 @@
             background: #22c55e;
             box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.22);
         }
+        .live-dot.disconnected {
+            background: #dc2626;
+            box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.2);
+            animation: none;
+        }
         @keyframes pulseLive {
             0%, 100% { transform: scale(1); opacity: 1; }
             50% { transform: scale(1.2); opacity: 0.75; }
@@ -654,7 +659,7 @@
             <!-- Video luồng 2 chiều thật từ đối tác (WebRTC) -->
             <video id="remotePartnerVideo" class="remote-partner-video" autoplay playsinline></video>
 
-            <!-- Giao diện dự phòng khi đối tác chưa vào phòng / tắt camera -->
+            <!-- Giao diện dự phòng khi đối tác chưa vào phòng / tắt camera / ngắt kết nối -->
             <div class="partner-stage-visual" id="partnerStageVisual">
                 <div class="partner-avatar-ring">
                     {% if partner['avatar'] %}
@@ -846,6 +851,8 @@
         pageTitle: isEnRoom ? '1-1 Speaking Room - LEATAL' : 'Phòng luyện nói 1-1 - LEATAL',
         roomBase: isEnRoom ? '1-1 Speaking Room' : 'Phòng luyện nói 1-1',
         roomLive: isEnRoom ? '1-1 Speaking Room • Live' : 'Phòng luyện nói 1-1 • Trực tiếp',
+        roomDisconnected: isEnRoom ? 'Partner disconnected' : 'Đối phương đã ngắt kết nối',
+        partnerLeftMsg: isEnRoom ? 'Your partner left the room or lost connection.' : 'Đối phương đã rời phòng hoặc bị mất kết nối.',
         speakerTitle: isEnRoom ? 'Mute/Unmute partner' : 'Bật/Tắt tiếng đối tác',
         moreOptionsTitle: isEnRoom ? 'Room options' : 'Tùy chọn phòng',
         signalTitle: isEnRoom ? 'Stable connection' : 'Kết nối ổn định',
@@ -943,15 +950,56 @@
         document.getElementById('callTimerDisplay').textContent = formatMMSS(secondsElapsed);
     }, 1000);
 
+    // Xử lý khi đối phương rời phòng hoặc mất kết nối
+    function handlePartnerDisconnected(reasonText) {
+        if (!isRemoteLive && !activeMediaConn) return;
+        isRemoteLive = false;
+        activeMediaConn = null;
+
+        const remoteVid = document.getElementById('remotePartnerVideo');
+        if (remoteVid) {
+            remoteVid.srcObject = null;
+            remoteVid.style.display = 'none';
+        }
+        document.getElementById('partnerStageVisual').style.display = 'flex';
+        const dot = document.getElementById('liveStatusDot');
+        dot.classList.remove('p2p-live');
+        dot.classList.add('disconnected');
+        document.getElementById('roomStatusText').textContent = i18nRoom.roomDisconnected;
+        document.getElementById('partnerSubtitle').textContent = reasonText || i18nRoom.partnerLeftMsg;
+
+        clearInterval(timerInterval);
+    }
+
     // Hiển thị luồng Video & Audio thật của đối tác lên khung chính
     function attachRemotePartnerStream(remoteStream) {
         isRemoteLive = true;
         const remoteVid = document.getElementById('remotePartnerVideo');
         remoteVid.srcObject = remoteStream;
         remoteVid.style.display = 'block';
+        remoteVid.play().catch(() => {});
         document.getElementById('partnerStageVisual').style.display = 'none';
-        document.getElementById('liveStatusDot').classList.add('p2p-live');
+        const dot = document.getElementById('liveStatusDot');
+        dot.classList.remove('disconnected');
+        dot.classList.add('p2p-live');
         document.getElementById('roomStatusText').textContent = i18nRoom.roomLive;
+    }
+
+    // Gắn các sự kiện theo dõi cuộc gọi (close, error, connectionState)
+    function bindCallEvents(call) {
+        activeMediaConn = call;
+        call.on('stream', attachRemotePartnerStream);
+        call.on('close', () => handlePartnerDisconnected());
+        call.on('error', () => handlePartnerDisconnected());
+
+        const pc = call.peerConnection;
+        if (pc) {
+            pc.onconnectionstatechange = () => {
+                if (['disconnected', 'failed', 'closed'].includes(pc.connectionState)) {
+                    handlePartnerDisconnected();
+                }
+            };
+        }
     }
 
     // Thiết lập kênh nhắn tin P2P trong phòng gọi
@@ -960,8 +1008,11 @@
         conn.on('data', (payload) => {
             if (payload && payload.type === 'chat' && payload.text) {
                 appendInCallMsg(payload.text, false);
+            } else if (payload && payload.type === 'leave') {
+                handlePartnerDisconnected();
             }
         });
+        conn.on('close', () => handlePartnerDisconnected());
     }
 
     // 2. Kết nối Webcam & Micro thật + Khởi tạo WebRTC PeerJS 2 chiều
@@ -980,7 +1031,17 @@
             config: {
                 iceServers: [
                     { urls: 'stun:stun.l.google.com:19302' },
-                    { urls: 'stun:stun1.l.google.com:19302' }
+                    { urls: 'stun:stun1.l.google.com:19302' },
+                    {
+                        urls: 'turn:openrelay.metered.ca:80',
+                        username: 'openrelayproject',
+                        credential: 'openrelayproject'
+                    },
+                    {
+                        urls: 'turn:openrelay.metered.ca:443',
+                        username: 'openrelayproject',
+                        credential: 'openrelayproject'
+                    }
                 ]
             }
         });
@@ -1006,11 +1067,8 @@
                             // Chỉ bên có user_id lớn hơn chủ động gọi để tránh gọi trùng 2 chiều
                             if (myUserId > partnerId) {
                                 const call = peerInstance.call(res.partner_peer_id, localStream || new MediaStream());
-                                if (call) {
-                                    activeMediaConn = call;
-                                    call.on('stream', attachRemotePartnerStream);
-                                    call.on('close', () => { activeMediaConn = null; isRemoteLive = false; });
-                                }
+                                if (call) bindCallEvents(call);
+
                                 const dConn = peerInstance.connect(res.partner_peer_id);
                                 if (dConn) setupDataChannel(dConn);
                             }
@@ -1021,10 +1079,8 @@
         });
 
         peerInstance.on('call', (incomingCall) => {
-            activeMediaConn = incomingCall;
+            bindCallEvents(incomingCall);
             incomingCall.answer(localStream || new MediaStream());
-            incomingCall.on('stream', attachRemotePartnerStream);
-            incomingCall.on('close', () => { activeMediaConn = null; isRemoteLive = false; });
         });
 
         peerInstance.on('connection', (incomingDataConn) => {
@@ -1120,6 +1176,9 @@
     });
 
     function cleanupMediaAndPeer() {
+        if (activeDataConn && activeDataConn.open) {
+            try { activeDataConn.send({ type: 'leave' }); } catch (e) {}
+        }
         if (peerPollTimer) clearInterval(peerPollTimer);
         if (activeMediaConn) activeMediaConn.close();
         if (activeDataConn) activeDataConn.close();
@@ -1128,6 +1187,8 @@
             localStream.getTracks().forEach(t => t.stop());
         }
     }
+
+    window.addEventListener('beforeunload', cleanupMediaAndPeer);
 
     // 5. Chuyển sang người dùng mới (Next)
     document.getElementById('btnNextPartner').addEventListener('click', function () {
