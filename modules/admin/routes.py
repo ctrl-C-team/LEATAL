@@ -6,8 +6,8 @@ from functools import wraps
 from flask import Blueprint, Response, flash, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from core.database import USE_POSTGRES, get_db
-from core.home_content_service import count_by_status, ensure_home_content_schema
+from core.database import get_db
+from core.home_content_service import _is_pg, count_by_status, ensure_home_content_schema
 from core.image_utils import image_file_to_data_url
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -89,7 +89,7 @@ SESSION_KEYS = (
 
 
 def _table_columns(conn, table_name):
-    if USE_POSTGRES:
+    if _is_pg(conn):
         rows = conn.execute(
             "SELECT column_name FROM information_schema.columns WHERE table_name = ?",
             (table_name,),
@@ -421,6 +421,7 @@ def login():
 
     conn = get_db()
     ensure_admin_schema(conn)
+    ensure_home_content_schema(conn)
 
     if request.method == "POST":
         email = (request.form.get("email") or "").strip().lower()
@@ -518,6 +519,7 @@ def logout():
 def dashboard():
     conn = get_db()
     ensure_admin_schema(conn)
+    ensure_home_content_schema(conn)
 
     role = session.get("admin_role", "Moderator")
     tab = (request.args.get("tab") or "").strip() or role_default_tab(role)
@@ -656,6 +658,7 @@ def accounts_action():
     action = (request.form.get("action") or "").strip()
     conn = get_db()
     ensure_admin_schema(conn)
+    ensure_home_content_schema(conn)
 
     if action == "create_admin":
         email = (request.form.get("email") or "").strip().lower()
@@ -733,6 +736,7 @@ def catalog_action():
     action = (request.form.get("action") or "").strip()
     conn = get_db()
     ensure_admin_schema(conn)
+    ensure_home_content_schema(conn)
 
     if action == "add_topic":
         code = (request.form.get("ma_chu_de") or "").strip().upper()
@@ -787,6 +791,7 @@ def report_action():
 
     conn = get_db()
     ensure_admin_schema(conn)
+    ensure_home_content_schema(conn)
     row = conn.execute("SELECT * FROM hang_cho_vi_pham WHERE ma_ho_so = ?", (ma_ho_so,)).fetchone()
 
     if row:
@@ -902,6 +907,7 @@ def kb_action():
     action = (request.form.get("action") or "").strip()
     conn = get_db()
     ensure_admin_schema(conn)
+    ensure_home_content_schema(conn)
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     if action == "reply_ticket":
@@ -959,6 +965,7 @@ def stats_export():
     conn = get_db()
     ensure_admin_schema(conn)
     ensure_home_content_schema(conn)
+    ensure_home_content_schema(conn)
     users_count = conn.execute("SELECT COUNT(*) FROM nguoi_dung").fetchone()[0]
     sessions_count = conn.execute("SELECT COUNT(*) FROM phien_luyen_tap").fetchone()[0]
     pending_reports = conn.execute("SELECT COUNT(*) FROM hang_cho_vi_pham WHERE trang_thai != 'Đã xử lý'").fetchone()[0]
@@ -989,6 +996,7 @@ def stats_export():
 def profile():
     conn = get_db()
     ensure_admin_schema(conn)
+    ensure_home_content_schema(conn)
     admin_id = session.get("admin_id")
     qtv = conn.execute("SELECT * FROM quan_tri_vien WHERE ma_qtv = ?", (admin_id,)).fetchone()
     if not qtv:
@@ -1076,6 +1084,7 @@ def api_notifications():
     conn = get_db()
     ensure_admin_schema(conn)
     ensure_home_content_schema(conn)
+    ensure_home_content_schema(conn)
 
     admin_id = session.get("admin_id")
     qtv = conn.execute("SELECT notif_seen_at FROM quan_tri_vien WHERE ma_qtv = ?", (admin_id,)).fetchone()
@@ -1093,7 +1102,7 @@ def api_notifications():
             "title": f"Hồ sơ {r['ma_ho_so']} ({r['trang_thai']})",
             "body": f"{r['ten_doi_tuong']} • {r['ly_do']}",
             "time": ts,
-            "is_read": bool(seen_at and ts and ts <= seen_at),
+            "is_read": bool(seen_at and (not ts or ts <= seen_at)),
             "link": url_for("admin.dashboard", tab="queue"),
         })
 
@@ -1110,7 +1119,7 @@ def api_notifications():
             "title": f"{home_pending} nội dung Trang chủ chờ duyệt",
             "body": f"Mới nhất: {latest_hc['tieu_de_en'] if latest_hc else 'Bản nháp API'}",
             "time": ts,
-            "is_read": bool(seen_at and ts and ts <= seen_at),
+            "is_read": bool(seen_at and (not ts or ts <= seen_at)),
             "link": url_for("admin.home_content", tab="cho_duyet"),
         })
 
@@ -1125,7 +1134,7 @@ def api_notifications():
             "title": f"Khiếu nại {ap['ma_hien_thi']} từ {ap['ten_nguoi_gui']}",
             "body": ap["loai_khieu_nai"],
             "time": ts,
-            "is_read": bool(seen_at and ts and ts <= seen_at),
+            "is_read": bool(seen_at and (not ts or ts <= seen_at)),
             "link": url_for("admin.dashboard", tab="appeals"),
         })
 
@@ -1140,7 +1149,7 @@ def api_notifications():
             "title": f"Phiếu hỗ trợ {tk['ma_hien_thi']}",
             "body": tk["tieu_de"],
             "time": ts,
-            "is_read": bool(seen_at and ts and ts <= seen_at),
+            "is_read": bool(seen_at and (not ts or ts <= seen_at)),
             "link": url_for("admin.dashboard", tab="kb"),
         })
 
@@ -1154,6 +1163,7 @@ def api_notifications():
 def api_notifications_read():
     conn = get_db()
     ensure_admin_schema(conn)
+    ensure_home_content_schema(conn)
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     conn.execute(
         "UPDATE quan_tri_vien SET notif_seen_at = ? WHERE ma_qtv = ?",
