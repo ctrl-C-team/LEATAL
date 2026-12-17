@@ -46,7 +46,6 @@
     margin: 0;
   }
 
-  /* Khung 1 cột căn giữa đồng bộ trang Settings */
   .sec-wrap {
     max-width: 720px;
     margin: 28px auto 72px;
@@ -69,7 +68,6 @@
     margin: 0;
   }
 
-  /* Dải 3 tab ngang đồng bộ 100% với settings.html */
   .st-tabs {
     display: flex;
     align-items: center;
@@ -111,7 +109,6 @@
     font-weight: 700;
   }
 
-  /* 1 thẻ liền mạch chia 3 khu vực bằng đường kẻ mảnh */
   .sc-card {
     background: var(--sc-surface);
     border: 1px solid var(--sc-border);
@@ -124,7 +121,6 @@
   }
   .sc-section:last-child { border-bottom: none; }
 
-  /* Phần 1: OTP qua Email */
   .otp-head {
     display: flex;
     align-items: flex-start;
@@ -248,7 +244,6 @@
   }
   .btn-sc-primary:hover { filter: brightness(1.06); }
 
-  /* Phần 2: Đổi mật khẩu */
   .pw-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -301,7 +296,6 @@
     color: var(--sc-primary);
   }
 
-  /* Phần 3: Thiết bị & Phiên đăng nhập */
   .device-row {
     margin-top: 12px;
     padding: 13px 16px;
@@ -332,7 +326,7 @@
 
 {% block content %}
 {% set is_en = (user['ngon_ngu_giao_dien'] == 'en') %}
-{% set is_verified = (user['da_xac_minh'] if user is defined and user else False) %}
+{% set is_verified = (user['trang_thai_tai_khoan'] == 'Hoạt động') %}
 
 <div class="sec-wrap">
   <div class="sc-header">
@@ -384,7 +378,7 @@
       <div class="otp-label-row">
         <span>{{ 'Enter the 6-digit OTP code' if is_en else 'Nhập mã xác thực OTP gồm 6 chữ số' }}</span>
         <form method="POST" style="margin:0;">
-          <input type="hidden" name="action" value="send_otp">
+          <input type="hidden" name="action" value="resend_otp">
           <button type="submit" class="btn-resend-link">
             {{ 'Resend OTP' if is_en else 'Gửi lại mã OTP' }}
           </button>
@@ -393,16 +387,15 @@
 
       <form method="POST" id="otpVerifyForm">
         <input type="hidden" name="action" value="verify_otp">
-        <input type="hidden" name="otp_code" id="otpFullCode">
 
         <div class="otp-boxes">
-          <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 1">
-          <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 2">
-          <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 3">
+          <input type="text" name="otp_1" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 1">
+          <input type="text" name="otp_2" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 2">
+          <input type="text" name="otp_3" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 3">
           <span class="otp-sep" aria-hidden="true"></span>
-          <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 4">
-          <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 5">
-          <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 6">
+          <input type="text" name="otp_4" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 4">
+          <input type="text" name="otp_5" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 5">
+          <input type="text" name="otp_6" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 6">
         </div>
 
         {% if demo_otp is defined and demo_otp %}
@@ -467,7 +460,7 @@
         </div>
 
         <form method="POST" style="margin:0;">
-          <input type="hidden" name="action" value="logout_others">
+          <input type="hidden" name="action" value="logout_other_devices">
           <button type="submit" class="btn-sc-outline">
             {{ 'Log out other devices' if is_en else 'Đăng xuất khỏi tất cả thiết bị khác' }}
           </button>
@@ -482,15 +475,9 @@
 <script>
   if (typeof lucide !== "undefined") lucide.createIcons();
 
-  // Xử lý 6 ô nhập OTP: tự nhảy ô, xóa lùi, dán chuỗi 6 số & gộp vào otpFullCode
+  // Xử lý 6 ô nhập OTP: tự nhảy ô, xóa lùi, dán chuỗi 6 số
   (function initOtpInputs() {
     const digits = Array.from(document.querySelectorAll('.otp-digit'));
-    const hidden = document.getElementById('otpFullCode');
-    const form = document.getElementById('otpVerifyForm');
-
-    function syncHidden() {
-      if (hidden) hidden.value = digits.map(d => d.value.trim()).join('');
-    }
 
     digits.forEach((input, idx) => {
       input.addEventListener('input', () => {
@@ -498,7 +485,6 @@
         if (input.value && idx < digits.length - 1) {
           digits[idx + 1].focus();
         }
-        syncHidden();
       });
 
       input.addEventListener('keydown', (e) => {
@@ -513,13 +499,10 @@
         text.split('').forEach((ch, i) => {
           if (digits[i]) digits[i].value = ch;
         });
-        syncHidden();
         const nextIdx = Math.min(text.length, digits.length - 1);
         if (digits[nextIdx]) digits[nextIdx].focus();
       });
     });
-
-    if (form) form.addEventListener('submit', syncHidden);
   })();
 </script>
 {% endblock %}
