@@ -41,28 +41,32 @@ def send_otp_email(to_email: str, otp_code: str, purpose: str = "xác thực tà
     gas_url = os.getenv("GAS_MAIL_URL", "").strip()
     gas_secret = os.getenv("GAS_MAIL_SECRET", "").strip()
 
-    if not gas_url or not gas_secret:
-        return False, f"DEBUG: Thieu bien (GAS_MAIL_URL={bool(gas_url)}, GAS_MAIL_SECRET={bool(gas_secret)})"
+    if gas_url and gas_secret:
+        try:
+            resp = requests.post(
+                gas_url,
+                json={
+                    "secret": gas_secret,
+                    "to": to_email,
+                    "subject": subject,
+                    "otp": str(otp_code),
+                    "body": text_body,
+                    "html": html_body,
+                },
+                timeout=15,
+                allow_redirects=True,
+            )
+            try:
+                data = resp.json()
+            except ValueError:
+                preview = resp.text[:250].replace("\n", " ")
+                return False, f"GAS tra ve khong phai JSON (HTTP {resp.status_code}): {preview}"
 
-    try:
-        resp = requests.post(
-            gas_url,
-            json={
-                "secret": gas_secret,
-                "to": to_email,
-                "subject": subject,
-                "otp": str(otp_code),
-                "body": text_body,
-                "html": html_body,
-            },
-            timeout=15,
-        )
-        data = resp.json()
-        if resp.status_code == 200 and data.get("ok") is True:
-            return True, ""
-        return False, f"GAS API lỗi ({resp.status_code}): {data.get('error', resp.text)}"
-    except Exception as exc:
-        return False, str(exc)
+            if resp.status_code == 200 and data.get("ok") is True:
+                return True, ""
+            return False, f"GAS API lỗi ({resp.status_code}): {data.get('error', resp.text)}"
+        except Exception as exc:
+            return False, str(exc)
 
     # 2. Dự phòng gửi qua Gmail SMTP (khi chạy local)
     smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
