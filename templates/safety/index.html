@@ -2,1131 +2,1146 @@
 {% block title %}Bảo vệ & Hỗ trợ - LEATAL{% endblock %}
 
 {% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/lucide@latest"></script>
 <style>
-    .safety-shell {
-        max-width: 1180px;
-        margin: 28px auto 56px;
-        padding: 0 24px;
-    }
+  /* ================= LỚP 0: BIẾN MÀU (LIGHT / DARK) ================= */
+  :root {
+    --sf-bg: #f6f7fb;
+    --sf-surface: #ffffff;
+    --sf-surface-alt: #f8f9fc;
+    --sf-border: rgba(15, 23, 42, 0.08);
+    --sf-text: #0f172a;
+    --sf-muted: #64748b;
+    --sf-primary: #5b46ff;
+    --sf-primary-soft: rgba(91, 70, 255, 0.1);
+    --sf-amber: #d97706;
+    --sf-amber-soft: #fef3c7;
+    --sf-danger: #e11d48;
+    --sf-danger-soft: #ffe4e6;
+    --sf-success: #15803d;
+    --sf-success-soft: #dcfce7;
+    --sf-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+  }
+  [data-theme="dark"] {
+    --sf-bg: #090b14;
+    --sf-surface: #141626;
+    --sf-surface-alt: rgba(255, 255, 255, 0.04);
+    --sf-border: rgba(255, 255, 255, 0.08);
+    --sf-text: #f8fafc;
+    --sf-muted: #94a3b8;
+    --sf-primary: #8e7dff;
+    --sf-primary-soft: rgba(142, 125, 255, 0.15);
+    --sf-amber: #fbbf24;
+    --sf-amber-soft: rgba(245, 158, 11, 0.16);
+    --sf-danger: #fb7185;
+    --sf-danger-soft: rgba(244, 63, 94, 0.16);
+    --sf-success: #34d399;
+    --sf-success-soft: rgba(16, 185, 129, 0.16);
+    --sf-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+  }
 
-    .safety-card-frame {
-        background: var(--bg-surface);
-        border: 1px solid var(--border-color);
-        border-radius: 22px;
-        box-shadow: 0 12px 36px rgba(15, 23, 42, 0.06);
-        display: grid;
-        grid-template-columns: 260px 1fr;
-        min-height: 590px;
-        overflow: hidden;
-    }
+  body {
+    background: var(--sf-bg);
+    color: var(--sf-text);
+    font-family: "Be Vietnam Pro", system-ui, sans-serif;
+    margin: 0;
+  }
 
-    @media (max-width: 860px) {
-        .safety-card-frame { grid-template-columns: 1fr; }
-    }
+  /* ================= LỚP 1: KHUNG CHỨA NGOÀI ================= */
+  .hub-shell {
+    max-width: 1180px;
+    margin: 24px auto 64px;
+    padding: 0 22px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
 
-    /* ================= SIDEBAR TRÁI ================= */
-    .safety-sidebar {
-        background: var(--bg-subtle);
-        border-right: 1px solid var(--border-color);
-        padding: 24px 16px 20px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-    }
+  /* ================= LỚP 2: HERO BANNER ================= */
+  .hub-hero {
+    background: linear-gradient(135deg, rgba(91, 70, 255, 0.10), rgba(245, 158, 11, 0.08)), var(--sf-surface);
+    border: 1px solid var(--sf-border);
+    border-radius: 22px;
+    padding: 26px 28px;
+    box-shadow: var(--sf-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .hub-hero-brand {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .hub-shield-badge {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #6d5bff, #5b46ff);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 10px 24px rgba(91, 70, 255, 0.3);
+  }
+  .hub-hero-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .hub-hero-title {
+    font-size: 1.55rem;
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: -0.02em;
+  }
+  .hub-safe-pill {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--sf-success-soft);
+    color: var(--sf-success);
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .hub-hero-sub {
+    font-size: 0.88rem;
+    color: var(--sf-muted);
+    margin: 0;
+  }
+  .hub-search-form {
+    position: relative;
+    max-width: 540px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+  }
+  .hub-search-form svg,
+  .hub-search-form i {
+    position: absolute;
+    left: 15px;
+    width: 17px;
+    height: 17px;
+    color: var(--sf-muted);
+    pointer-events: none;
+  }
+  .hub-search-input {
+    width: 100%;
+    height: 44px;
+    padding: 0 16px 0 42px;
+    border-radius: 999px;
+    border: 1px solid var(--sf-border);
+    background: var(--sf-surface);
+    color: var(--sf-text);
+    font-size: 0.86rem;
+    outline: none;
+    box-sizing: border-box;
+  }
+  .hub-search-input:focus {
+    border-color: var(--sf-primary);
+    box-shadow: 0 0 0 3px var(--sf-primary-soft);
+  }
 
-    .sidebar-brand-title {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 0 12px 18px;
-        font-size: 1.05rem;
-        font-weight: 800;
-        color: var(--text-main);
-    }
+  /* ================= LỚP 3: SUB-NAV (HIỆN Ở TAB CON) ================= */
+  .hub-subnav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .hub-tab-btn {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--sf-border);
+    background: var(--sf-surface);
+    color: var(--sf-muted);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+  .hub-tab-btn:hover {
+    border-color: var(--sf-primary);
+    color: var(--sf-primary);
+  }
+  .hub-tab-btn.active {
+    background: var(--sf-primary);
+    border-color: var(--sf-primary);
+    color: #fff;
+  }
 
-    .sidebar-nav-list {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-    }
+  /* ================= LỚP 4: OVERVIEW BENTO (3 + 2) ================= */
+  .bento-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  @media (max-width: 860px) {
+    .bento-3 { grid-template-columns: 1fr; }
+  }
+  .bento-card {
+    background: var(--sf-surface);
+    border: 1px solid var(--sf-border);
+    border-radius: 20px;
+    padding: 20px 22px;
+    box-shadow: var(--sf-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .bento-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(91, 70, 255, 0.35);
+  }
+  .bento-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .bento-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .bento-num-wrap { text-align: right; }
+  .bento-num { font-size: 1.7rem; font-weight: 800; line-height: 1; }
+  .bento-num-lbl { font-size: 0.72rem; color: var(--sf-muted); margin-top: 3px; }
+  .bento-title { font-size: 1rem; font-weight: 800; margin: 2px 0 0; }
+  .bento-desc { font-size: 0.81rem; color: var(--sf-muted); line-height: 1.45; margin: 0; flex: 1; }
+  .bento-link {
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .bento-link:hover { text-decoration: underline; }
 
-    .s-nav-item {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 11px 14px;
-        border-radius: 12px;
-        text-decoration: none;
-        font-size: 0.88rem;
-        font-weight: 600;
-        color: var(--text-muted);
-        transition: all 0.15s;
-    }
-    .s-nav-item:hover {
-        background: rgba(91, 70, 255, 0.06);
-        color: var(--text-main);
-    }
-    .s-nav-item.active {
-        background: var(--bg-pill-active);
-        color: var(--primary);
-        font-weight: 700;
-    }
+  .bento-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 860px) {
+    .bento-2 { grid-template-columns: 1fr; }
+  }
+  .hub-panel {
+    background: var(--sf-surface);
+    border: 1px solid var(--sf-border);
+    border-radius: 20px;
+    padding: 22px 24px;
+    box-shadow: var(--sf-shadow);
+  }
+  .hub-panel-title {
+    font-size: 1.02rem;
+    font-weight: 800;
+    margin: 0 0 12px;
+  }
 
-    .s-nav-left {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
+  .qa-row {
+    width: 100%;
+    padding: 13px 0;
+    border: none;
+    border-bottom: 1px solid var(--sf-border);
+    background: transparent;
+    color: var(--sf-text);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+  }
+  .qa-row:last-child { border-bottom: none; }
+  .qa-row:hover .qa-row-title { color: var(--sf-primary); }
+  .qa-row-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .qa-row-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--sf-surface-alt);
+    color: var(--sf-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .qa-row-title { font-size: 0.87rem; font-weight: 700; margin-bottom: 2px; }
+  .qa-row-sub { font-size: 0.76rem; color: var(--sf-muted); line-height: 1.35; }
 
-    .s-nav-count {
-        min-width: 22px;
-        height: 22px;
-        padding: 0 6px;
-        border-radius: 999px;
-        background: rgba(100, 116, 139, 0.16);
-        color: var(--text-muted);
-        font-size: 0.74rem;
-        font-weight: 800;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-    }
-    .s-nav-item.active .s-nav-count {
-        background: rgba(91, 70, 255, 0.18);
-        color: var(--primary);
-    }
+  /* ================= LỚP 5: NỘI DUNG CÁC TAB CON ================= */
+  .main-top-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .main-top-header h2 { font-size: 1.35rem; font-weight: 800; margin: 0 0 4px; }
+  .main-top-header p { font-size: 0.85rem; color: var(--sf-muted); margin: 0; }
 
-    .sidebar-back-link {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 12px 14px 4px;
-        border-top: 1px solid var(--border-color);
-        text-decoration: none;
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: var(--text-muted);
-    }
-    .sidebar-back-link:hover { color: var(--primary); }
+  .btn-red-report {
+    height: 40px;
+    padding: 0 18px;
+    border: none;
+    border-radius: 11px;
+    background: linear-gradient(90deg, #e11d48, #dc2626);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    box-shadow: 0 8px 20px rgba(225, 29, 72, 0.25);
+  }
+  .btn-red-report:hover { filter: brightness(1.06); }
 
-    /* ================= NỘI DUNG BÊN PHẢI ================= */
-    .safety-main {
-        padding: 28px 32px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-    }
+  .filter-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .search-code-box {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 340px;
+    max-width: 100%;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 11px;
+    border: 1px solid var(--sf-border);
+    background: var(--sf-surface-alt);
+  }
+  .search-code-box input {
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--sf-text);
+    font-size: 0.84rem;
+    width: 100%;
+  }
+  .status-pills-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill-filter {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--sf-border);
+    background: var(--sf-surface);
+    color: var(--sf-muted);
+    font-size: 0.79rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .pill-filter:hover { border-color: var(--sf-primary); color: var(--sf-primary); }
+  .pill-filter.active {
+    background: var(--sf-primary-soft);
+    border-color: rgba(91, 70, 255, 0.35);
+    color: var(--sf-primary);
+  }
 
-    .main-top-header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 14px;
-        margin-bottom: 20px;
-    }
-    .main-top-header h1 {
-        font-size: 1.48rem;
-        font-weight: 800;
-        margin-bottom: 4px;
-    }
-    .main-top-header p {
-        font-size: 0.86rem;
-        color: var(--text-muted);
-    }
+  .report-table { width: 100%; border-collapse: collapse; }
+  .report-table th {
+    text-align: left;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--sf-muted);
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--sf-border);
+  }
+  .report-table td {
+    padding: 15px 12px;
+    border-bottom: 1px solid var(--sf-border);
+    font-size: 0.85rem;
+    vertical-align: middle;
+  }
+  .code-cell { font-weight: 800; white-space: nowrap; }
+  .rp-title-text { font-weight: 700; margin-bottom: 2px; }
+  .rp-sub-meta { font-size: 0.77rem; color: var(--sf-muted); }
 
-    /* ================= 1. TỔNG QUAN AN TOÀN & HỖ TRỢ ================= */
-    .safe-status-banner {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 12px;
-        padding: 16px 20px;
-        border-radius: 16px;
-        background: rgba(22, 163, 74, 0.08);
-        border: 1px solid rgba(22, 163, 74, 0.22);
-        margin-bottom: 18px;
-    }
-    .safe-shield-circle {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        background: rgba(22, 163, 74, 0.16);
-        color: #16a34a;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.15rem;
-        flex-shrink: 0;
-    }
-    .pill-good-badge {
-        padding: 5px 13px;
-        border-radius: 999px;
-        background: #dcfce7;
-        color: #15803d;
-        font-size: 0.78rem;
-        font-weight: 700;
-    }
+  .badge-status {
+    display: inline-block;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge-review { background: var(--sf-amber-soft); color: var(--sf-amber); }
+  .badge-done { background: var(--sf-success-soft); color: var(--sf-success); }
 
-    .overview-3-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 16px;
-        margin-bottom: 22px;
-    }
-    @media (max-width: 720px) {
-        .overview-3-grid { grid-template-columns: 1fr; }
-    }
+  .detail-link-btn {
+    background: none;
+    border: none;
+    color: var(--sf-primary);
+    font-size: 0.83rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .detail-link-btn:hover { text-decoration: underline; }
 
-    .metric-card {
-        padding: 18px 20px;
-        border-radius: 16px;
-        background: var(--bg-surface);
-        border: 1px solid var(--border-color);
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 8px;
-    }
-    .metric-card-label { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); }
-    .metric-card-num { font-size: 1.75rem; font-weight: 800; color: var(--text-main); line-height: 1.1; }
-    .metric-card-sub { font-size: 0.78rem; color: var(--text-muted); }
-    .metric-card-link {
-        margin-top: 4px;
-        font-size: 0.81rem;
-        font-weight: 700;
-        color: var(--primary);
-        text-decoration: none;
-    }
-    .metric-card-link:hover { text-decoration: underline; }
+  .blocked-count-pill {
+    padding: 6px 14px;
+    border-radius: 10px;
+    background: var(--sf-surface-alt);
+    border: 1px solid var(--sf-border);
+    font-size: 0.81rem;
+    font-weight: 700;
+  }
+  .blocked-user-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 4px;
+    border-bottom: 1px solid var(--sf-border);
+  }
+  .blocked-ava {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #5b46ff, #8b5cf6);
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.96rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
 
-    .quick-actions-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 16px;
-    }
-    @media (max-width: 720px) {
-        .quick-actions-grid { grid-template-columns: 1fr; }
-    }
+  .faq-accordion-card {
+    border-radius: 14px;
+    border: 1px solid var(--sf-border);
+    background: var(--sf-surface-alt);
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .faq-accordion-card.open {
+    border-color: rgba(91, 70, 255, 0.35);
+    background: var(--sf-surface);
+  }
+  .faq-q-btn {
+    width: 100%;
+    padding: 14px 18px;
+    background: transparent;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;
+    font-size: 0.89rem;
+    font-weight: 700;
+    color: var(--sf-text);
+    cursor: pointer;
+  }
+  .faq-a-body {
+    display: none;
+    padding: 0 18px 15px;
+    font-size: 0.82rem;
+    color: var(--sf-muted);
+    line-height: 1.55;
+  }
+  .faq-accordion-card.open .faq-a-body { display: block; }
+  .faq-chevron { font-size: 0.85rem; color: var(--sf-muted); transition: transform 0.2s; }
+  .faq-accordion-card.open .faq-chevron { transform: rotate(180deg); }
 
-    .quick-action-tile {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 14px;
-        padding: 16px 18px;
-        border-radius: 16px;
-        background: var(--bg-surface);
-        border: 1px solid var(--border-color);
-        cursor: pointer;
-        text-align: left;
-        transition: all 0.15s;
-    }
-    .quick-action-tile:hover {
-        border-color: var(--primary);
-        box-shadow: 0 6px 20px rgba(91, 70, 255, 0.08);
-    }
-    .qa-icon-circle {
-        width: 42px;
-        height: 42px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.1rem;
-        flex-shrink: 0;
-    }
-
-    /* ================= 2. BÁO CÁO VI PHẠM ================= */
-    .btn-red-report {
-        height: 40px;
-        padding: 0 18px;
-        border: none;
-        border-radius: 11px;
-        background: linear-gradient(90deg, #e11d48, #dc2626);
-        color: #ffffff;
-        font-size: 0.86rem;
-        font-weight: 700;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        box-shadow: 0 8px 20px rgba(225, 29, 72, 0.28);
-    }
-    .btn-red-report:hover { filter: brightness(1.05); }
-
-    .filter-toolbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 18px;
-    }
-
-    .search-code-box {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        width: 340px;
-        max-width: 100%;
-        height: 40px;
-        padding: 0 14px;
-        border-radius: 11px;
-        border: 1px solid var(--border-color);
-        background: var(--bg-surface);
-    }
-    .search-code-box input {
-        border: none;
-        outline: none;
-        background: transparent;
-        color: var(--text-main);
-        font-size: 0.85rem;
-        width: 100%;
-    }
-
-    .status-pills-group {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-
-    .pill-filter {
-        padding: 7px 14px;
-        border-radius: 999px;
-        border: 1px solid var(--border-color);
-        background: var(--bg-surface);
-        color: var(--text-muted);
-        font-size: 0.8rem;
-        font-weight: 700;
-        text-decoration: none;
-        cursor: pointer;
-        transition: all 0.15s;
-    }
-    .pill-filter:hover { border-color: var(--primary); color: var(--primary); }
-    .pill-filter.active {
-        background: var(--bg-pill-active);
-        border-color: rgba(91, 70, 255, 0.35);
-        color: var(--primary);
-    }
-
-    .report-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-    .report-table th {
-        text-align: left;
-        font-size: 0.72rem;
-        font-weight: 800;
-        letter-spacing: 0.4px;
-        text-transform: uppercase;
-        color: var(--text-muted);
-        padding: 10px 12px;
-        border-bottom: 1px solid var(--border-color);
-    }
-    .report-table td {
-        padding: 16px 12px;
-        border-bottom: 1px solid var(--border-color);
-        font-size: 0.86rem;
-        vertical-align: middle;
-    }
-    .code-cell { font-weight: 800; color: var(--text-main); white-space: nowrap; }
-    .rp-title-text { font-weight: 700; font-size: 0.9rem; margin-bottom: 3px; }
-    .rp-sub-meta { font-size: 0.78rem; color: var(--text-muted); }
-
-    .badge-status {
-        display: inline-block;
-        padding: 4px 12px;
-        border-radius: 999px;
-        font-size: 0.76rem;
-        font-weight: 700;
-        white-space: nowrap;
-    }
-    .badge-review { background: #fef3c7; color: #b45309; }
-    .badge-done { background: #dcfce7; color: #15803d; }
-
-    .detail-link-btn {
-        background: none;
-        border: none;
-        color: var(--primary);
-        font-size: 0.84rem;
-        font-weight: 700;
-        cursor: pointer;
-    }
-    .detail-link-btn:hover { text-decoration: underline; }
-
-    /* ================= 3. DANH SÁCH CHẶN ================= */
-    .blocked-count-pill {
-        padding: 7px 14px;
-        border-radius: 10px;
-        background: var(--bg-subtle);
-        border: 1px solid var(--border-color);
-        font-size: 0.82rem;
-        font-weight: 700;
-        color: var(--text-main);
-    }
-    .blocked-user-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 15px 4px;
-        border-bottom: 1px solid var(--border-color);
-    }
-    .blocked-ava {
-        width: 44px;
-        height: 44px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, #5b46ff, #8b5cf6);
-        color: #ffffff;
-        font-weight: 800;
-        font-size: 1rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        object-fit: cover;
-        flex-shrink: 0;
-    }
-
-    /* ================= 4. HƯỚNG DẪN & FAQ (ACCORDION) ================= */
-    .faq-accordion-card {
-        border-radius: 14px;
-        border: 1px solid var(--border-color);
-        background: var(--bg-surface);
-        margin-bottom: 10px;
-        overflow: hidden;
-        transition: border-color 0.15s;
-    }
-    .faq-accordion-card.open {
-        background: var(--bg-subtle);
-        border-color: rgba(91, 70, 255, 0.28);
-    }
-    .faq-q-btn {
-        width: 100%;
-        padding: 15px 18px;
-        background: transparent;
-        border: none;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        text-align: left;
-        font-size: 0.9rem;
-        font-weight: 700;
-        color: var(--text-main);
-        cursor: pointer;
-    }
-    .faq-a-body {
-        display: none;
-        padding: 0 18px 16px;
-        font-size: 0.83rem;
-        color: var(--text-muted);
-        line-height: 1.55;
-    }
-    .faq-accordion-card.open .faq-a-body { display: block; }
-    .faq-chevron {
-        font-size: 0.85rem;
-        color: var(--text-muted);
-        transition: transform 0.2s;
-    }
-    .faq-accordion-card.open .faq-chevron { transform: rotate(180deg); }
-
-    /* Thanh ghi chú / chân trang */
-    .privacy-footer-banner {
-        margin-top: 24px;
-        padding: 12px 16px;
-        border-radius: 12px;
-        background: var(--bg-subtle);
-        border: 1px solid var(--border-color);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 10px;
-        font-size: 0.81rem;
-        color: var(--text-muted);
-        font-weight: 500;
-    }
+  .privacy-footer-banner {
+    margin-top: 20px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--sf-surface-alt);
+    border: 1px solid var(--sf-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.8rem;
+    color: var(--sf-muted);
+  }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="safety-shell">
-    <div class="safety-card-frame">
-        <!-- ================= SIDEBAR TRÁI ================= -->
-        <aside class="safety-sidebar">
-            <div>
-                <div class="sidebar-brand-title">
-                    <span>🛡️</span>
-                    <span>Bảo vệ & Hỗ trợ</span>
-                </div>
-
-                <nav class="sidebar-nav-list">
-                    <a href="{{ url_for('safety.center', section='overview') }}" class="s-nav-item {% if section=='overview' %}active{% endif %}">
-                        <span class="s-nav-left"><span>⊞</span> <span>Tổng quan</span></span>
-                    </a>
-
-                    <a href="{{ url_for('safety.center', section='reports') }}" class="s-nav-item {% if section=='reports' %}active{% endif %}">
-                        <span class="s-nav-left"><span>⚠️</span> <span>Báo cáo vi phạm</span></span>
-                        <span class="s-nav-count">{{ count_rp_review }}</span>
-                    </a>
-
-                    <a href="{{ url_for('safety.center', section='support') }}" class="s-nav-item {% if section=='support' %}active{% endif %}">
-                        <span class="s-nav-left"><span>🎧</span> <span>Hỗ trợ & Khiếu nại</span></span>
-                        <span class="s-nav-count">{{ tickets|length }}</span>
-                    </a>
-
-                    <a href="{{ url_for('safety.center', section='blocked') }}" class="s-nav-item {% if section=='blocked' %}active{% endif %}">
-                        <span class="s-nav-left"><span>🚫</span> <span>Danh sách chặn</span></span>
-                    </a>
-
-                    <a href="{{ url_for('safety.center', section='faq') }}" class="s-nav-item {% if section=='faq' %}active{% endif %}">
-                        <span class="s-nav-left"><span>❓</span> <span>Hướng dẫn & FAQ</span></span>
-                    </a>
-                </nav>
-            </div>
-
-            <a href="{{ url_for('profile.settings') }}" class="sidebar-back-link">
-                <span>←</span>
-                <span>Cài đặt tài khoản</span>
-            </a>
-        </aside>
-
-        <!-- ================= NỘI DUNG CHÍNH BÊN PHẢI ================= -->
-        <main class="safety-main">
-
-            {# ================== TAB 1: TỔNG QUAN ================== #}
-            {% if section == 'overview' %}
-            <div>
-                <div class="main-top-header">
-                    <div>
-                        <h1>Tổng quan an toàn & hỗ trợ</h1>
-                        <p>Theo dõi trạng thái bảo vệ tài khoản và truy cập nhanh các công cụ hỗ trợ</p>
-                    </div>
-                </div>
-
-                <!-- Banner trạng thái an toàn -->
-                <div class="safe-status-banner">
-                    <div style="display:flex; align-items:center; gap:14px;">
-                        <div class="safe-shield-circle">🛡️</div>
-                        <div>
-                            <div style="font-size:0.95rem; font-weight:800; color:var(--text-main);">Tài khoản của bạn đang ở trạng thái An toàn</div>
-                            <div style="font-size:0.81rem; color:var(--text-muted); margin-top:2px;">Không có cảnh báo vi phạm • Đã kích hoạt bảo mật tài khoản</div>
-                        </div>
-                    </div>
-                    <span class="pill-good-badge">Hoạt động tốt</span>
-                </div>
-
-                <!-- 3 Thẻ chỉ số -->
-                <div class="overview-3-grid">
-                    <div class="metric-card">
-                        <div class="metric-card-label">Báo cáo đang xử lý</div>
-                        <div class="metric-card-num">{{ count_rp_review }}</div>
-                        <div class="metric-card-sub">Đang chờ kiểm duyệt</div>
-                        <a href="{{ url_for('safety.center', section='reports') }}" class="metric-card-link">Xem chi tiết →</a>
-                    </div>
-
-                    <div class="metric-card">
-                        <div class="metric-card-label">Phiếu hỗ trợ mở</div>
-                        <div class="metric-card-num">{{ tickets|length }}</div>
-                        <div class="metric-card-sub">{{ count_sp_replied }} phiếu đã có phản hồi</div>
-                        <a href="{{ url_for('safety.center', section='support') }}" class="metric-card-link">Xem chi tiết →</a>
-                    </div>
-
-                    <div class="metric-card">
-                        <div class="metric-card-label">Người dùng đã chặn</div>
-                        <div class="metric-card-num">{{ blocked_users|length }}</div>
-                        <div class="metric-card-sub">Không thể ghép cặp & nhắn tin</div>
-                        <a href="{{ url_for('safety.center', section='blocked') }}" class="metric-card-link">Quản lý →</a>
-                    </div>
-                </div>
-
-                <!-- Thao tác nhanh -->
-                <div style="font-size:0.95rem; font-weight:800; margin-bottom:12px;">Thao tác nhanh</div>
-                <div class="quick-actions-grid">
-                    <button type="button" class="quick-action-tile" onclick="document.getElementById('newReportModal').classList.add('open')">
-                        <div style="display:flex; align-items:center; gap:13px;">
-                            <div class="qa-icon-circle" style="background:#fee2e2; color:#e11d48;">⚠️</div>
-                            <div>
-                                <div style="font-size:0.9rem; font-weight:800; color:var(--text-main);">Gửi báo cáo vi phạm</div>
-                                <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">Phản ánh hành vi không phù hợp từ cuộc gọi 1-1 hoặc tin nhắn</div>
-                            </div>
-                        </div>
-                        <span style="color:var(--text-muted); font-weight:700;">›</span>
-                    </button>
-
-                    <button type="button" class="quick-action-tile" onclick="document.getElementById('newTicketModal').classList.add('open')">
-                        <div style="display:flex; align-items:center; gap:13px;">
-                            <div class="qa-icon-circle" style="background:#ede9fe; color:#5b46ff;">🎧</div>
-                            <div>
-                                <div style="font-size:0.9rem; font-weight:800; color:var(--text-main);">Tạo phiếu hỗ trợ & khiếu nại</div>
-                                <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">Gửi yêu cầu kỹ thuật hoặc khiếu nại đến đội ngũ LEATAL</div>
-                            </div>
-                        </div>
-                        <span style="color:var(--text-muted); font-weight:700;">›</span>
-                    </button>
-                </div>
-            </div>
-
-            {# ================== TAB 2: BÁO CÁO VI PHẠM ================== #}
-            {% elif section == 'reports' %}
-            <div>
-                <div class="main-top-header">
-                    <div>
-                        <h1>Báo cáo vi phạm</h1>
-                        <p>Theo dõi tiến độ xử lý các báo cáo vi phạm từ cuộc gọi 1-1 và tin nhắn</p>
-                    </div>
-
-                    <button type="button" class="btn-red-report" onclick="document.getElementById('newReportModal').classList.add('open')">
-                        <span>+</span>
-                        <span>Gửi báo cáo mới</span>
-                    </button>
-                </div>
-
-                <div class="filter-toolbar">
-                    <form method="GET" action="{{ url_for('safety.center') }}" class="search-code-box">
-                        <input type="hidden" name="section" value="reports">
-                        <input type="hidden" name="status" value="{{ status_filter }}">
-                        <span style="color:var(--text-muted);">🔍</span>
-                        <input type="text" name="q" value="{{ q }}" placeholder="Tìm kiếm theo mã báo cáo...">
-                    </form>
-
-                    <div class="status-pills-group">
-                        <a href="{{ url_for('safety.center', section='reports', status='all', q=q) }}" class="pill-filter {% if status_filter=='all' %}active{% endif %}">
-                            Tất cả ({{ count_rp_all }})
-                        </a>
-                        <a href="{{ url_for('safety.center', section='reports', status='review', q=q) }}" class="pill-filter {% if status_filter=='review' %}active{% endif %}">
-                            Đang xem xét ({{ count_rp_review }})
-                        </a>
-                        <a href="{{ url_for('safety.center', section='reports', status='done', q=q) }}" class="pill-filter {% if status_filter=='done' %}active{% endif %}">
-                            Đã xử lý ({{ count_rp_done }})
-                        </a>
-                    </div>
-                </div>
-
-                <div style="overflow-x:auto;">
-                    <table class="report-table">
-                        <thead>
-                            <tr>
-                                <th>MÃ BÁO CÁO</th>
-                                <th>NỘI DUNG & NGUỒN</th>
-                                <th>NGÀY GỬI</th>
-                                <th>TRẠNG THÁI</th>
-                                <th style="text-align:right;">THAO TÁC</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% if reports %}
-                                {% for r in reports %}
-                                <tr>
-                                    <td class="code-cell">{{ r['ma_hien_thi'] }}</td>
-                                    <td>
-                                        <div class="rp-title-text">{{ r['tieu_de_vi_pham'] }}</div>
-                                        <div class="rp-sub-meta">
-                                            {{ r['nguon_vi_pham'] }} • Đối tác: {{ r['ten_doi_tac'] }} • {{ r['trinh_do_doi_tac'] }}
-                                        </div>
-                                    </td>
-                                    <td style="color:var(--text-muted); white-space:nowrap;">{{ r['ngay_gui'] }}</td>
-                                    <td>
-                                        <span class="badge-status {{ 'badge-review' if r['trang_thai']=='Đang xem xét' else 'badge-done' }}">
-                                            {{ r['trang_thai'] }}
-                                        </span>
-                                    </td>
-                                    <td style="text-align:right;">
-                                        <button type="button" class="detail-link-btn"
-                                                onclick="openReportDetail(this)"
-                                                data-code="{{ r['ma_hien_thi'] }}"
-                                                data-title="{{ r['tieu_de_vi_pham'] }}"
-                                                data-source="{{ r['nguon_vi_pham'] }} • Đối tác: {{ r['ten_doi_tac'] }} ({{ r['trinh_do_doi_tac'] }})"
-                                                data-date="{{ r['ngay_gui'] }}"
-                                                data-status="{{ r['trang_thai'] }}"
-                                                data-desc="{{ r['mo_ta_chi_tiet'] or 'Không có mô tả bổ sung.' }}"
-                                                data-reply="{{ r['phan_hoi_xu_ly'] or 'Đang chờ kiểm duyệt.' }}">
-                                            Chi tiết
-                                        </button>
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            {% else %}
-                                <tr>
-                                    <td colspan="5" style="text-align:center; padding:32px; color:var(--text-muted);">
-                                        Không tìm thấy báo cáo vi phạm nào phù hợp.
-                                    </td>
-                                </tr>
-                            {% endif %}
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="privacy-footer-banner">
-                    <div style="display:flex; align-items:center; gap:9px;">
-                        <span>🛡️</span>
-                        <span>Mọi báo cáo đều được bảo mật danh tính và xử lý trong vòng 24 giờ.</span>
-                    </div>
-                </div>
-            </div>
-
-            {# ================== TAB 3: HỖ TRỢ & KHIẾU NẠI ================== #}
-            {% elif section == 'support' %}
-            <div>
-                <div class="main-top-header">
-                    <div>
-                        <h1>Hỗ trợ & Khiếu nại</h1>
-                        <p>Gửi yêu cầu hỗ trợ lỗi âm thanh, camera hoặc khiếu nại tài khoản</p>
-                    </div>
-                    <button type="button" class="btn btn-primary" onclick="document.getElementById('newTicketModal').classList.add('open')">
-                        + Tạo yêu cầu hỗ trợ
-                    </button>
-                </div>
-
-                <div style="display:flex; flex-direction:column; gap:12px;">
-                    {% for t in tickets %}
-                    <div style="padding:16px 18px; border-radius:14px; background:var(--bg-subtle); border:1px solid var(--border-color);">
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
-                            <strong>{{ t['ma_hien_thi'] }} • {{ t['tieu_de'] }}</strong>
-                            <span class="badge-status {{ 'badge-done' if t['trang_thai']=='Đã phản hồi' else 'badge-review' }}">{{ t['trang_thai'] }}</span>
-                        </div>
-                        <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;">Danh mục: {{ t['danh_muc'] }} • Ngày gửi: {{ t['ngay_gui'] }}</div>
-                        <div style="font-size:0.84rem; margin-bottom:8px;">{{ t['noi_dung'] }}</div>
-                        <div style="padding:9px 12px; border-radius:9px; background:var(--bg-surface); border:1px solid var(--border-color); font-size:0.81rem; color:var(--primary);">
-                            <strong>Phản hồi từ LEATAL:</strong> {{ t['phan_hoi_ky_thuat'] }}
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-
-            {# ================== TAB 4: DANH SÁCH CHẶN ================== #}
-            {% elif section == 'blocked' %}
-            <div>
-                <div class="main-top-header">
-                    <div>
-                        <h1>Danh sách chặn</h1>
-                        <p>Người bị chặn sẽ không thể ghép cặp gọi 1-1, gửi lời mời kết bạn hoặc nhắn tin cho bạn</p>
-                    </div>
-                    <span class="blocked-count-pill">Đang chặn: {{ blocked_users|length }} tài khoản</span>
-                </div>
-
-                <div class="filter-toolbar">
-                    <div class="search-code-box">
-                        <span style="color:var(--text-muted);">🔍</span>
-                        <input type="text" id="blockedSearchInput" placeholder="Tìm kiếm người dùng đã chặn...">
-                    </div>
-                </div>
-
-                {% if blocked_users %}
-                <div id="blockedListWrap">
-                    {% for b in blocked_users %}
-                    <div class="blocked-user-row blocked-filter-item" data-name="{{ b['ten_hien_thi']|lower }}">
-                        <div style="display:flex; align-items:center; gap:13px;">
-                            {% if b['anh_dai_dien'] %}
-                            <img src="{{ url_for('static', filename=b['anh_dai_dien']) }}" class="blocked-ava" alt="Ava">
-                            {% else %}
-                            <div class="blocked-ava">{{ (b['ten_hien_thi'] or 'U')[0]|upper }}</div>
-                            {% endif %}
-                            <div>
-                                <div style="font-size:0.92rem; font-weight:800;">{{ b['ten_hien_thi'] }} • {{ b['ma_trinh_do'] or 'B1' }}</div>
-                                <div style="font-size:0.79rem; color:var(--text-muted); margin-top:2px;">
-                                    Đã chặn ngày {{ b['ngay_chan'] }} • {{ b['nguon_chan'] }}
-                                </div>
-                            </div>
-                        </div>
-
-                        <form method="POST" style="margin:0;">
-                            <input type="hidden" name="action" value="unblock_user">
-                            <input type="hidden" name="block_id" value="{{ b['ma_chan'] }}">
-                            <button type="submit" class="btn btn-sm">Bỏ chặn</button>
-                        </form>
-                    </div>
-                    {% endfor %}
-                </div>
-                {% else %}
-                <div style="padding:36px; text-align:center; color:var(--text-muted); font-size:0.88rem;">
-                    Danh sách chặn của bạn hiện đang trống.
-                </div>
-                {% endif %}
-            </div>
-
-            <div class="privacy-footer-banner">
-                <div style="display:flex; align-items:center; gap:9px;">
-                    <span>🛡️</span>
-                    <span>Khi bạn bỏ chặn, người dùng đó có thể xuất hiện trở lại trong hệ thống ghép cặp ngẫu nhiên.</span>
-                </div>
-            </div>
-
-            {# ================== TAB 5: HƯỚNG DẪN & FAQ ================== #}
-            {% elif section == 'faq' %}
-            <div>
-                <div class="main-top-header">
-                    <div>
-                        <h1>Hướng dẫn & Câu hỏi thường gặp</h1>
-                        <p>Tra cứu nhanh hướng dẫn sử dụng, khắc phục sự cố và quy tắc an toàn cộng đồng</p>
-                    </div>
-                </div>
-
-                <div class="filter-toolbar" style="flex-direction:column; align-items:flex-start;">
-                    <div class="search-code-box" style="width:100%;">
-                        <span style="color:var(--text-muted);">🔍</span>
-                        <input type="text" id="faqSearchInput" placeholder="Tìm kiếm câu hỏi, hướng dẫn (ví dụ: micro, báo cáo, mở khóa)...">
-                    </div>
-
-                    <div class="status-pills-group" id="faqCatPills">
-                        <button type="button" class="pill-filter active" data-cat="all">Tất cả</button>
-                        <button type="button" class="pill-filter" data-cat="Luyện nói 1-1">Luyện nói 1-1</button>
-                        <button type="button" class="pill-filter" data-cat="An toàn & Báo cáo">An toàn & Báo cáo</button>
-                        <button type="button" class="pill-filter" data-cat="Tài khoản & Bảo mật">Tài khoản & Bảo mật</button>
-                        <button type="button" class="pill-filter" data-cat="Lỗi kỹ thuật">Lỗi kỹ thuật</button>
-                    </div>
-                </div>
-
-                <div id="faqAccordionList">
-                    {% for item in faq_items %}
-                    <div class="faq-accordion-card {% if loop.first %}open{% endif %}" data-cat="{{ item['cat'] }}" data-text="{{ (item['q'] ~ ' ' ~ item['a'])|lower }}">
-                        <button type="button" class="faq-q-btn" onclick="this.parentElement.classList.toggle('open')">
-                            <span>{{ item['q'] }}</span>
-                            <span class="faq-chevron">⌄</span>
-                        </button>
-                        <div class="faq-a-body">{{ item['a'] }}</div>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-
-            <div class="privacy-footer-banner">
-                <span>Vẫn chưa tìm thấy câu trả lời bạn cần?</span>
-                <button type="button" class="btn btn-primary btn-sm" style="border-radius:999px; padding:0 16px;" onclick="document.getElementById('newTicketModal').classList.add('open')">
-                    + Gửi phiếu hỗ trợ
-                </button>
-            </div>
-            {% endif %}
-
-        </main>
+<div class="hub-shell">
+  <!-- ================= LỚP 2: HERO BANNER ================= -->
+  <section class="hub-hero">
+    <div class="hub-hero-brand">
+      <div class="hub-shield-badge">
+        <i data-lucide="shield-check" style="width:28px;height:28px;"></i>
+      </div>
+      <div>
+        <div class="hub-hero-title-row">
+          <h1 class="hub-hero-title">Trung tâm An toàn & Hỗ trợ LEATAL</h1>
+          <span class="hub-safe-pill">✓ Tài khoản An toàn • Hoạt động tốt</span>
+        </div>
+        <p class="hub-hero-sub">Theo dõi trạng thái bảo vệ tài khoản, gửi báo cáo và tiếp cận các công cụ hỗ trợ nhanh chóng.</p>
+      </div>
     </div>
+
+    <form method="GET" action="{{ url_for('safety.center') }}" class="hub-search-form">
+      <input type="hidden" name="section" value="faq">
+      <i data-lucide="search"></i>
+      <input type="text" name="q" class="hub-search-input" placeholder="Tìm hướng dẫn, câu hỏi thường gặp, báo cáo...">
+    </form>
+  </section>
+
+  <!-- ================= LỚP 3: SUB-NAV (KHI Ở TAB CON) ================= -->
+  {% if section != 'overview' %}
+  <nav class="hub-subnav" aria-label="Điều hướng an toàn">
+    <a href="{{ url_for('safety.center', section='overview') }}" class="hub-tab-btn">
+      <i data-lucide="layout-grid" style="width:14px;height:14px;"></i><span>Tổng quan</span>
+    </a>
+    <a href="{{ url_for('safety.center', section='reports') }}" class="hub-tab-btn {% if section=='reports' %}active{% endif %}">
+      <span>Báo cáo vi phạm ({{ count_rp_review }})</span>
+    </a>
+    <a href="{{ url_for('safety.center', section='support') }}" class="hub-tab-btn {% if section=='support' %}active{% endif %}">
+      <span>Hỗ trợ & Khiếu nại ({{ tickets|length }})</span>
+    </a>
+    <a href="{{ url_for('safety.center', section='blocked') }}" class="hub-tab-btn {% if section=='blocked' %}active{% endif %}">
+      <span>Danh sách chặn ({{ blocked_users|length }})</span>
+    </a>
+    <a href="{{ url_for('safety.center', section='faq') }}" class="hub-tab-btn {% if section=='faq' %}active{% endif %}">
+      <span>Hướng dẫn & FAQ</span>
+    </a>
+    <a href="{{ url_for('profile.settings') }}" class="hub-tab-btn" style="margin-left:auto;">
+      <span>← Cài đặt tài khoản</span>
+    </a>
+  </nav>
+  {% endif %}
+
+  {# ================== LỚP 4: OVERVIEW (BENTO 3 + 2) ================== #}
+  {% if section == 'overview' %}
+  <div class="bento-3">
+    <div class="bento-card">
+      <div class="bento-top">
+        <div class="bento-icon" style="background:var(--sf-amber-soft); color:var(--sf-amber);">
+          <i data-lucide="alert-triangle" style="width:22px;height:22px;"></i>
+        </div>
+        <div class="bento-num-wrap">
+          <div class="bento-num">{{ count_rp_review }}</div>
+          <div class="bento-num-lbl">Báo cáo đang xử lý</div>
+        </div>
+      </div>
+      <div class="bento-title">Báo cáo vi phạm</div>
+      <p class="bento-desc">Phản ánh hành vi không phù hợp từ cuộc gọi 1-1 hoặc tin nhắn.</p>
+      <a href="{{ url_for('safety.center', section='reports') }}" class="bento-link" style="color:var(--sf-primary);">Gửi báo cáo →</a>
+    </div>
+
+    <div class="bento-card">
+      <div class="bento-top">
+        <div class="bento-icon" style="background:var(--sf-primary-soft); color:var(--sf-primary);">
+          <i data-lucide="headphones" style="width:22px;height:22px;"></i>
+        </div>
+        <div class="bento-num-wrap">
+          <div class="bento-num">{{ tickets|length }}</div>
+          <div class="bento-num-lbl">{{ count_sp_replied }} phiếu đã có phản hồi</div>
+        </div>
+      </div>
+      <div class="bento-title">Hỗ trợ & Khiếu nại</div>
+      <p class="bento-desc">Gửi yêu cầu kỹ thuật hoặc khiếu nại đến đội ngũ LEATAL.</p>
+      <a href="{{ url_for('safety.center', section='support') }}" class="bento-link" style="color:var(--sf-primary);">Tạo phiếu mới →</a>
+    </div>
+
+    <div class="bento-card">
+      <div class="bento-top">
+        <div class="bento-icon" style="background:var(--sf-danger-soft); color:var(--sf-danger);">
+          <i data-lucide="user-x" style="width:22px;height:22px;"></i>
+        </div>
+        <div class="bento-num-wrap">
+          <div class="bento-num">{{ blocked_users|length }}</div>
+          <div class="bento-num-lbl">Người dùng đã chặn</div>
+        </div>
+      </div>
+      <div class="bento-title">Danh sách chặn</div>
+      <p class="bento-desc">Quản lý người dùng không thể ghép cặp hoặc gửi tin nhắn cho bạn.</p>
+      <a href="{{ url_for('safety.center', section='blocked') }}" class="bento-link" style="color:var(--sf-danger);">Quản lý danh sách →</a>
+    </div>
+  </div>
+
+  <div class="bento-2">
+    <!-- Cột trái: Thao tác nhanh -->
+    <div class="hub-panel">
+      <h2 class="hub-panel-title">Thao tác nhanh</h2>
+
+      <button type="button" class="qa-row" onclick="document.getElementById('newReportModal').classList.add('open')">
+        <span class="qa-row-left">
+          <span class="qa-row-icon"><i data-lucide="shield-alert" style="width:17px;height:17px;"></i></span>
+          <span>
+            <div class="qa-row-title">Báo cáo vi phạm mới</div>
+            <div class="qa-row-sub">Phản ánh ngay hành vi quấy rối hoặc vi phạm quy tắc cộng đồng</div>
+          </span>
+        </span>
+        <span style="color:var(--sf-muted);">›</span>
+      </button>
+
+      <button type="button" class="qa-row" onclick="document.getElementById('newTicketModal').classList.add('open')">
+        <span class="qa-row-left">
+          <span class="qa-row-icon"><i data-lucide="message-square-plus" style="width:17px;height:17px;"></i></span>
+          <span>
+            <div class="qa-row-title">Tạo phiếu hỗ trợ</div>
+            <div class="qa-row-sub">Gửi thắc mắc kỹ thuật, lỗi micro/camera hoặc khiếu nại</div>
+          </span>
+        </span>
+        <span style="color:var(--sf-muted);">›</span>
+      </button>
+
+      <a href="{{ url_for('profile.security') }}" class="qa-row">
+        <span class="qa-row-left">
+          <span class="qa-row-icon"><i data-lucide="lock" style="width:17px;height:17px;"></i></span>
+          <span>
+            <div class="qa-row-title">Kiểm tra bảo mật tài khoản</div>
+            <div class="qa-row-sub">Xem cài đặt xác minh OTP qua email và đổi mật khẩu</div>
+          </span>
+        </span>
+        <span style="color:var(--sf-muted);">›</span>
+      </a>
+
+      <a href="{{ url_for('safety.center', section='blocked') }}" class="qa-row">
+        <span class="qa-row-left">
+          <span class="qa-row-icon"><i data-lucide="users" style="width:17px;height:17px;"></i></span>
+          <span>
+            <div class="qa-row-title">Xem danh sách đã chặn</div>
+            <div class="qa-row-sub">Bỏ chặn hoặc kiểm tra các tài khoản bị hạn chế</div>
+          </span>
+        </span>
+        <span style="color:var(--sf-muted);">›</span>
+      </a>
+    </div>
+
+    <!-- Cột phải: Hướng dẫn & FAQ phổ biến -->
+    <div class="hub-panel">
+      <h2 class="hub-panel-title">Hướng dẫn & FAQ phổ biến</h2>
+
+      {% for item in faq_items[:4] %}
+      <a href="{{ url_for('safety.center', section='faq') }}" class="qa-row">
+        <span class="qa-row-left">
+          <span class="qa-row-icon"><i data-lucide="file-text" style="width:16px;height:16px;"></i></span>
+          <span>
+            <div class="qa-row-title">{{ item['q'] }}</div>
+            <div class="qa-row-sub">{{ item['cat'] }}</div>
+          </span>
+        </span>
+        <span style="color:var(--sf-muted);">›</span>
+      </a>
+      {% endfor %}
+
+      <div style="margin-top:12px;">
+        <a href="{{ url_for('safety.center', section='faq') }}" class="bento-link" style="color:var(--sf-primary);">
+          Xem tất cả hướng dẫn ({{ faq_items|length }}) →
+        </a>
+      </div>
+    </div>
+  </div>
+
+  {# ================== TAB CON: BÁO CÁO VI PHẠM ================== #}
+  {% elif section == 'reports' %}
+  <div class="hub-panel">
+    <div class="main-top-header">
+      <div>
+        <h2>Báo cáo vi phạm</h2>
+        <p>Theo dõi tiến độ xử lý các báo cáo vi phạm từ cuộc gọi 1-1 và tin nhắn</p>
+      </div>
+      <button type="button" class="btn-red-report" onclick="document.getElementById('newReportModal').classList.add('open')">
+        <span>+</span><span>Gửi báo cáo mới</span>
+      </button>
+    </div>
+
+    <div class="filter-toolbar">
+      <form method="GET" action="{{ url_for('safety.center') }}" class="search-code-box">
+        <input type="hidden" name="section" value="reports">
+        <input type="hidden" name="status" value="{{ status_filter }}">
+        <i data-lucide="search" style="width:15px;height:15px;color:var(--sf-muted);"></i>
+        <input type="text" name="q" value="{{ q }}" placeholder="Tìm kiếm theo mã báo cáo...">
+      </form>
+
+      <div class="status-pills-group">
+        <a href="{{ url_for('safety.center', section='reports', status='all', q=q) }}" class="pill-filter {% if status_filter=='all' %}active{% endif %}">
+          Tất cả ({{ count_rp_all }})
+        </a>
+        <a href="{{ url_for('safety.center', section='reports', status='review', q=q) }}" class="pill-filter {% if status_filter=='review' %}active{% endif %}">
+          Đang xem xét ({{ count_rp_review }})
+        </a>
+        <a href="{{ url_for('safety.center', section='reports', status='done', q=q) }}" class="pill-filter {% if status_filter=='done' %}active{% endif %}">
+          Đã xử lý ({{ count_rp_done }})
+        </a>
+      </div>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>MÃ BÁO CÁO</th>
+            <th>NỘI DUNG & NGUỒN</th>
+            <th>NGÀY GỬI</th>
+            <th>TRẠNG THÁI</th>
+            <th style="text-align:right;">THAO TÁC</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if reports %}
+            {% for r in reports %}
+            <tr>
+              <td class="code-cell">{{ r['ma_hien_thi'] }}</td>
+              <td>
+                <div class="rp-title-text">{{ r['tieu_de_vi_pham'] }}</div>
+                <div class="rp-sub-meta">
+                  {{ r['nguon_vi_pham'] }} • Đối tác: {{ r['ten_doi_tac'] }} • {{ r['trinh_do_doi_tac'] }}
+                </div>
+              </td>
+              <td style="color:var(--sf-muted); white-space:nowrap;">{{ r['ngay_gui'] }}</td>
+              <td>
+                <span class="badge-status {{ 'badge-review' if r['trang_thai']=='Đang xem xét' else 'badge-done' }}">
+                  {{ r['trang_thai'] }}
+                </span>
+              </td>
+              <td style="text-align:right;">
+                <button type="button" class="detail-link-btn"
+                        onclick="openReportDetail(this)"
+                        data-code="{{ r['ma_hien_thi'] }}"
+                        data-title="{{ r['tieu_de_vi_pham'] }}"
+                        data-source="{{ r['nguon_vi_pham'] }} • Đối tác: {{ r['ten_doi_tac'] }} ({{ r['trinh_do_doi_tac'] }})"
+                        data-date="{{ r['ngay_gui'] }}"
+                        data-status="{{ r['trang_thai'] }}"
+                        data-desc="{{ r['mo_ta_chi_tiet'] or 'Không có mô tả bổ sung.' }}"
+                        data-reply="{{ r['phan_hoi_xu_ly'] or 'Đang chờ kiểm duyệt.' }}">
+                  Chi tiết
+                </button>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" style="text-align:center; padding:32px; color:var(--sf-muted);">
+                Không tìm thấy báo cáo vi phạm nào phù hợp.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="privacy-footer-banner">
+      <span>Mọi báo cáo đều được bảo mật danh tính và xử lý trong vòng 24 giờ.</span>
+    </div>
+  </div>
+
+  {# ================== TAB CON: HỖ TRỢ & KHIẾU NẠI ================== #}
+  {% elif section == 'support' %}
+  <div class="hub-panel">
+    <div class="main-top-header">
+      <div>
+        <h2>Hỗ trợ & Khiếu nại</h2>
+        <p>Gửi yêu cầu hỗ trợ lỗi âm thanh, camera hoặc khiếu nại tài khoản</p>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="document.getElementById('newTicketModal').classList.add('open')">
+        + Tạo yêu cầu hỗ trợ
+      </button>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      {% if tickets %}
+        {% for t in tickets %}
+        <div style="padding:16px 18px; border-radius:14px; background:var(--sf-surface-alt); border:1px solid var(--sf-border);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+            <strong>{{ t['ma_hien_thi'] }} • {{ t['tieu_de'] }}</strong>
+            <span class="badge-status {{ 'badge-done' if t['trang_thai']=='Đã phản hồi' else 'badge-review' }}">{{ t['trang_thai'] }}</span>
+          </div>
+          <div style="font-size:0.8rem; color:var(--sf-muted); margin-bottom:6px;">Danh mục: {{ t['danh_muc'] }} • Ngày gửi: {{ t['ngay_gui'] }}</div>
+          <div style="font-size:0.84rem; margin-bottom:8px;">{{ t['noi_dung'] }}</div>
+          <div style="padding:9px 12px; border-radius:9px; background:var(--sf-surface); border:1px solid var(--sf-border); font-size:0.81rem; color:var(--sf-primary);">
+            <strong>Phản hồi từ LEATAL:</strong> {{ t['phan_hoi_ky_thuat'] }}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div style="padding:32px; text-align:center; color:var(--sf-muted); font-size:0.86rem;">
+          Bạn chưa có phiếu hỗ trợ nào.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ================== TAB CON: DANH SÁCH CHẶN ================== #}
+  {% elif section == 'blocked' %}
+  <div class="hub-panel">
+    <div class="main-top-header">
+      <div>
+        <h2>Danh sách chặn</h2>
+        <p>Người bị chặn sẽ không thể ghép cặp gọi 1-1, gửi lời mời kết bạn hoặc nhắn tin cho bạn</p>
+      </div>
+      <span class="blocked-count-pill">Đang chặn: {{ blocked_users|length }} tài khoản</span>
+    </div>
+
+    <div class="filter-toolbar">
+      <div class="search-code-box">
+        <i data-lucide="search" style="width:15px;height:15px;color:var(--sf-muted);"></i>
+        <input type="text" id="blockedSearchInput" placeholder="Tìm kiếm người dùng đã chặn...">
+      </div>
+    </div>
+
+    {% if blocked_users %}
+    <div id="blockedListWrap">
+      {% for b in blocked_users %}
+      <div class="blocked-user-row blocked-filter-item" data-name="{{ b['ten_hien_thi']|lower }}">
+        <div style="display:flex; align-items:center; gap:13px;">
+          {% if b['anh_dai_dien'] %}
+          <img src="{{ url_for('static', filename=b['anh_dai_dien']) }}" class="blocked-ava"
+               alt="{{ (b['ten_hien_thi'] or 'U')[0]|upper }}"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+          <div class="blocked-ava" style="display:none;">{{ (b['ten_hien_thi'] or 'U')[0]|upper }}</div>
+          {% else %}
+          <div class="blocked-ava">{{ (b['ten_hien_thi'] or 'U')[0]|upper }}</div>
+          {% endif %}
+          <div>
+            <div style="font-size:0.92rem; font-weight:800;">{{ b['ten_hien_thi'] }} • {{ b['ma_trinh_do'] or 'B1' }}</div>
+            <div style="font-size:0.79rem; color:var(--sf-muted); margin-top:2px;">
+              Đã chặn ngày {{ b['ngay_chan'] }} • {{ b['nguon_chan'] }}
+            </div>
+          </div>
+        </div>
+
+        <form method="POST" style="margin:0;">
+          <input type="hidden" name="action" value="unblock_user">
+          <input type="hidden" name="block_id" value="{{ b['ma_chan'] }}">
+          <button type="submit" class="btn btn-sm">Bỏ chặn</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="padding:36px; text-align:center; color:var(--sf-muted); font-size:0.88rem;">
+      Danh sách chặn của bạn hiện đang trống.
+    </div>
+    {% endif %}
+
+    <div class="privacy-footer-banner">
+      <span>Khi bạn bỏ chặn, người dùng đó có thể xuất hiện trở lại trong hệ thống ghép cặp ngẫu nhiên.</span>
+    </div>
+  </div>
+
+  {# ================== TAB CON: HƯỚNG DẪN & FAQ ================== #}
+  {% elif section == 'faq' %}
+  <div class="hub-panel">
+    <div class="main-top-header">
+      <div>
+        <h2>Hướng dẫn & Câu hỏi thường gặp</h2>
+        <p>Tra cứu nhanh hướng dẫn sử dụng, khắc phục sự cố và quy tắc an toàn cộng đồng</p>
+      </div>
+    </div>
+
+    <div class="filter-toolbar" style="flex-direction:column; align-items:flex-start;">
+      <div class="search-code-box" style="width:100%;">
+        <i data-lucide="search" style="width:15px;height:15px;color:var(--sf-muted);"></i>
+        <input type="text" id="faqSearchInput" value="{{ q | default('') }}" placeholder="Tìm kiếm câu hỏi, hướng dẫn (ví dụ: micro, báo cáo, mở khóa)...">
+      </div>
+
+      <div class="status-pills-group" id="faqCatPills">
+        <button type="button" class="pill-filter active" data-cat="all">Tất cả</button>
+        <button type="button" class="pill-filter" data-cat="Luyện nói 1-1">Luyện nói 1-1</button>
+        <button type="button" class="pill-filter" data-cat="An toàn & Báo cáo">An toàn & Báo cáo</button>
+        <button type="button" class="pill-filter" data-cat="Tài khoản & Bảo mật">Tài khoản & Bảo mật</button>
+        <button type="button" class="pill-filter" data-cat="Lỗi kỹ thuật">Lỗi kỹ thuật</button>
+      </div>
+    </div>
+
+    <div id="faqAccordionList">
+      {% for item in faq_items %}
+      <div class="faq-accordion-card {% if loop.first %}open{% endif %}" data-cat="{{ item['cat'] }}" data-text="{{ (item['q'] ~ ' ' ~ item['a'])|lower }}">
+        <button type="button" class="faq-q-btn" onclick="this.parentElement.classList.toggle('open')">
+          <span>{{ item['q'] }}</span>
+          <span class="faq-chevron">⌄</span>
+        </button>
+        <div class="faq-a-body">{{ item['a'] }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="privacy-footer-banner">
+      <span>Vẫn chưa tìm thấy câu trả lời bạn cần?</span>
+      <button type="button" class="btn btn-primary btn-sm" style="border-radius:999px; padding:0 16px;" onclick="document.getElementById('newTicketModal').classList.add('open')">
+        + Gửi phiếu hỗ trợ
+      </button>
+    </div>
+  </div>
+  {% endif %}
 </div>
 
+<!-- ================= LỚP 6: 3 MODAL ================= -->
 <!-- MODAL 1: GỬI BÁO CÁO VI PHẠM MỚI -->
 <div class="modal-backdrop" id="newReportModal">
-    <div class="modal-box" style="max-width:480px;">
-        <h3 style="font-size:1.12rem; font-weight:800; margin-bottom:4px;">Gửi báo cáo vi phạm mới</h3>
-        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">Thông tin của bạn luôn được bảo mật tuyệt đối.</p>
+  <div class="modal-box" style="max-width:480px;">
+    <h3 style="font-size:1.12rem; font-weight:800; margin-bottom:4px;">Gửi báo cáo vi phạm mới</h3>
+    <p style="font-size:0.82rem; color:var(--sf-muted); margin-bottom:14px;">Thông tin của bạn luôn được bảo mật tuyệt đối.</p>
 
-        <form method="POST">
-            <input type="hidden" name="action" value="create_report">
-            <div class="form-group">
-                <label class="form-label">Tên đối tác vi phạm</label>
-                <input type="text" name="ten_doi_tac" class="form-input" placeholder="Nhập tên hiển thị đối tác..." list="recentPartnersList" required>
-                <datalist id="recentPartnersList">
-                    {% for rp in recent_partners %}
-                    <option value="{{ rp['ten_hien_thi'] }}">
-                    {% endfor %}
-                </datalist>
-            </div>
+    <form method="POST">
+      <input type="hidden" name="action" value="create_report">
+      <div class="form-group">
+        <label class="form-label">Tên đối tác vi phạm</label>
+        <input type="text" name="ten_doi_tac" class="form-input" placeholder="Nhập tên hiển thị đối tác..." list="recentPartnersList" required>
+        <datalist id="recentPartnersList">
+          {% for rp in recent_partners %}
+          <option value="{{ rp['ten_hien_thi'] }}">
+          {% endfor %}
+        </datalist>
+      </div>
 
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                <div class="form-group">
-                    <label class="form-label">Nguồn vi phạm</label>
-                    <select name="nguon_vi_pham" class="form-select">
-                        <option value="Từ phiên gọi 1-1">Từ phiên gọi 1-1</option>
-                        <option value="Từ khung tin nhắn">Từ khung tin nhắn</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Trình độ đối tác</label>
-                    <select name="trinh_do_doi_tac" class="form-select">
-                        <option value="A1">A1</option>
-                        <option value="A2">A2</option>
-                        <option value="B1" selected>B1</option>
-                        <option value="B2">B2</option>
-                        <option value="C1">C1</option>
-                        <option value="C2">C2</option>
-                    </select>
-                </div>
-            </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="form-group">
+          <label class="form-label">Nguồn vi phạm</label>
+          <select name="nguon_vi_pham" class="form-select">
+            <option value="Từ phiên gọi 1-1">Từ phiên gọi 1-1</option>
+            <option value="Từ khung tin nhắn">Từ khung tin nhắn</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Trình độ đối tác</label>
+          <select name="trinh_do_doi_tac" class="form-select">
+            <option value="A1">A1</option>
+            <option value="A2">A2</option>
+            <option value="B1" selected>B1</option>
+            <option value="B2">B2</option>
+            <option value="C1">C1</option>
+            <option value="C2">C2</option>
+          </select>
+        </div>
+      </div>
 
-            <div class="form-group">
-                <label class="form-label">Loại hành vi vi phạm</label>
-                <select name="tieu_de_vi_pham" class="form-select" required>
-                    <option value="Hành vi không phù hợp trong phòng nói">Hành vi không phù hợp trong phòng nói</option>
-                    <option value="Nội dung quảng cáo, tin nhắn rác">Nội dung quảng cáo, tin nhắn rác</option>
-                    <option value="Sử dụng ngôn từ không đúng chuẩn mực">Sử dụng ngôn từ không đúng chuẩn mực</option>
-                    <option value="Quấy rối hoặc làm phiền người học khác">Quấy rối hoặc làm phiền người học khác</option>
-                </select>
-            </div>
+      <div class="form-group">
+        <label class="form-label">Loại hành vi vi phạm</label>
+        <select name="tieu_de_vi_pham" class="form-select" required>
+          <option value="Hành vi không phù hợp trong phòng nói">Hành vi không phù hợp trong phòng nói</option>
+          <option value="Nội dung quảng cáo, tin nhắn rác">Nội dung quảng cáo, tin nhắn rác</option>
+          <option value="Sử dụng ngôn từ không đúng chuẩn mực">Sử dụng ngôn từ không đúng chuẩn mực</option>
+          <option value="Quấy rối hoặc làm phiền người học khác">Quấy rối hoặc làm phiền người học khác</option>
+        </select>
+      </div>
 
-            <div class="form-group">
-                <label class="form-label">Mô tả chi tiết sự việc</label>
-                <textarea name="mo_ta_chi_tiet" rows="3" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-main); font-size:0.85rem; outline:none;" placeholder="Mô tả ngắn gọn thời điểm và hành vi vi phạm..."></textarea>
-            </div>
+      <div class="form-group">
+        <label class="form-label">Mô tả chi tiết sự việc</label>
+        <textarea name="mo_ta_chi_tiet" rows="3" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--sf-border); background:var(--sf-surface); color:var(--sf-text); font-size:0.85rem; outline:none;" placeholder="Mô tả ngắn gọn thời điểm và hành vi vi phạm..."></textarea>
+      </div>
 
-            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
-                <button type="button" class="btn" onclick="document.getElementById('newReportModal').classList.remove('open')">Hủy</button>
-                <button type="submit" class="btn-red-report" style="border-radius:10px;">Gửi báo cáo</button>
-            </div>
-        </form>
-    </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+        <button type="button" class="btn" onclick="document.getElementById('newReportModal').classList.remove('open')">Hủy</button>
+        <button type="submit" class="btn-red-report" style="border-radius:10px;">Gửi báo cáo</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <!-- MODAL 2: XEM CHI TIẾT BÁO CÁO -->
 <div class="modal-backdrop" id="detailReportModal">
-    <div class="modal-box" style="max-width:470px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <h3 style="font-size:1.1rem; font-weight:800;">Chi tiết báo cáo <span id="detCode" style="color:var(--primary);"></span></h3>
-            <span class="badge-status" id="detStatusBadge"></span>
-        </div>
-        <div style="font-size:0.9rem; font-weight:700; margin-bottom:4px;" id="detTitle"></div>
-        <div style="font-size:0.79rem; color:var(--text-muted); margin-bottom:14px;" id="detMeta"></div>
-
-        <div style="padding:12px; border-radius:11px; background:var(--bg-subtle); border:1px solid var(--border-color); font-size:0.83rem; margin-bottom:12px;">
-            <div style="font-size:0.72rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:4px;">Nội dung bạn đã gửi</div>
-            <div id="detDesc"></div>
-        </div>
-
-        <div style="padding:12px; border-radius:11px; background:rgba(91, 70, 255, 0.06); border:1px solid rgba(91, 70, 255, 0.22); font-size:0.83rem;">
-            <div style="font-size:0.72rem; font-weight:800; color:var(--primary); text-transform:uppercase; margin-bottom:4px;">Kết quả xử lý từ LEATAL</div>
-            <div id="detReply"></div>
-        </div>
-
-        <div style="text-align:right; margin-top:16px;">
-            <button type="button" class="btn btn-primary" onclick="document.getElementById('detailReportModal').classList.remove('open')">Đóng</button>
-        </div>
+  <div class="modal-box" style="max-width:470px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="font-size:1.1rem; font-weight:800;">Chi tiết báo cáo <span id="detCode" style="color:var(--sf-primary);"></span></h3>
+      <span class="badge-status" id="detStatusBadge"></span>
     </div>
+    <div style="font-size:0.9rem; font-weight:700; margin-bottom:4px;" id="detTitle"></div>
+    <div style="font-size:0.79rem; color:var(--sf-muted); margin-bottom:14px;" id="detMeta"></div>
+
+    <div style="padding:12px; border-radius:11px; background:var(--sf-surface-alt); border:1px solid var(--sf-border); font-size:0.83rem; margin-bottom:12px;">
+      <div style="font-size:0.72rem; font-weight:800; color:var(--sf-muted); text-transform:uppercase; margin-bottom:4px;">Nội dung bạn đã gửi</div>
+      <div id="detDesc"></div>
+    </div>
+
+    <div style="padding:12px; border-radius:11px; background:var(--sf-primary-soft); border:1px solid rgba(91, 70, 255, 0.22); font-size:0.83rem;">
+      <div style="font-size:0.72rem; font-weight:800; color:var(--sf-primary); text-transform:uppercase; margin-bottom:4px;">Kết quả xử lý từ LEATAL</div>
+      <div id="detReply"></div>
+    </div>
+
+    <div style="text-align:right; margin-top:16px;">
+      <button type="button" class="btn btn-primary" onclick="document.getElementById('detailReportModal').classList.remove('open')">Đóng</button>
+    </div>
+  </div>
 </div>
 
 <!-- MODAL 3: TẠO PHIẾU HỖ TRỢ KỸ THUẬT -->
 <div class="modal-backdrop" id="newTicketModal">
-    <div class="modal-box" style="max-width:460px;">
-        <h3 style="font-size:1.12rem; font-weight:800; margin-bottom:12px;">Gửi yêu cầu hỗ trợ kỹ thuật</h3>
-        <form method="POST">
-            <input type="hidden" name="action" value="create_ticket">
-            <div class="form-group">
-                <label class="form-label">Danh mục hỗ trợ</label>
-                <select name="danh_muc" class="form-select">
-                    <option value="Lỗi âm thanh / Micro">Lỗi âm thanh / Micro</option>
-                    <option value="Lỗi Camera / Kết nối phòng gọi">Lỗi Camera / Kết nối phòng gọi</option>
-                    <option value="Tài khoản & Bảo mật">Tài khoản & Bảo mật</option>
-                    <option value="Góp ý tính năng">Góp ý tính năng</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label class="form-label">Tiêu đề yêu cầu</label>
-                <input type="text" name="tieu_de" class="form-input" placeholder="Ví dụ: Không bật được micro trong phòng 1-1" required>
-            </div>
-            <div class="form-group">
-                <label class="form-label">Mô tả chi tiết</label>
-                <textarea name="noi_dung" rows="3" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-main); font-size:0.85rem; outline:none;" required></textarea>
-            </div>
-            <div style="display:flex; justify-content:flex-end; gap:8px;">
-                <button type="button" class="btn" onclick="document.getElementById('newTicketModal').classList.remove('open')">Hủy</button>
-                <button type="submit" class="btn btn-primary">Gửi yêu cầu</button>
-            </div>
-        </form>
-    </div>
+  <div class="modal-box" style="max-width:460px;">
+    <h3 style="font-size:1.12rem; font-weight:800; margin-bottom:12px;">Gửi yêu cầu hỗ trợ kỹ thuật</h3>
+    <form method="POST">
+      <input type="hidden" name="action" value="create_ticket">
+      <div class="form-group">
+        <label class="form-label">Danh mục hỗ trợ</label>
+        <select name="danh_muc" class="form-select">
+          <option value="Lỗi âm thanh / Micro">Lỗi âm thanh / Micro</option>
+          <option value="Lỗi Camera / Kết nối phòng gọi">Lỗi Camera / Kết nối phòng gọi</option>
+          <option value="Tài khoản & Bảo mật">Tài khoản & Bảo mật</option>
+          <option value="Góp ý tính năng">Góp ý tính năng</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tiêu đề yêu cầu</label>
+        <input type="text" name="tieu_de" class="form-input" placeholder="Ví dụ: Không bật được micro trong phòng 1-1" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Mô tả chi tiết</label>
+        <textarea name="noi_dung" rows="3" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--sf-border); background:var(--sf-surface); color:var(--sf-text); font-size:0.85rem; outline:none;" required></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn" onclick="document.getElementById('newTicketModal').classList.remove('open')">Hủy</button>
+        <button type="submit" class="btn btn-primary">Gửi yêu cầu</button>
+      </div>
+    </form>
+  </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-    const isEnSafety = (function() {
-        const srvLang = "{{ (current_user['ngon_ngu_giao_dien'] if current_user is defined and current_user and current_user['ngon_ngu_giao_dien'] else (user['ngon_ngu_giao_dien'] if user is defined and user and user['ngon_ngu_giao_dien'] else '')) }}";
-        const lang = (srvLang || localStorage.getItem('leatal_lang') || document.documentElement.lang || 'vi').toLowerCase();
-        return lang.startsWith('en');
-    })();
+  if (typeof lucide !== "undefined") lucide.createIcons();
 
-    (function applySafetyI18n() {
-        if (!isEnSafety) return;
+  const isEnSafety = (function() {
+    const srvLang = "{{ (current_user['ngon_ngu_giao_dien'] if current_user is defined and current_user and current_user['ngon_ngu_giao_dien'] else (user['ngon_ngu_giao_dien'] if user is defined and user and user['ngon_ngu_giao_dien'] else '')) }}";
+    const lang = (srvLang || localStorage.getItem('leatal_lang') || document.documentElement.lang || 'vi').toLowerCase();
+    return lang.startsWith('en');
+  })();
 
-        document.title = 'Safety & Support - LEATAL';
+  (function applySafetyI18n() {
+    if (!isEnSafety) return;
+    document.title = 'Safety & Support - LEATAL';
 
-        const placeholderMap = {
-            'Tìm kiếm theo mã báo cáo...': 'Search by report ID...',
-            'Tìm kiếm người dùng đã chặn...': 'Search blocked users...',
-            'Tìm kiếm câu hỏi, hướng dẫn (ví dụ: micro, báo cáo, mở khóa)...': 'Search questions, guides (e.g., mic, report, unlock)...',
-            'Nhập tên hiển thị đối tác...': 'Enter partner display name...',
-            'Mô tả ngắn gọn thời điểm và hành vi vi phạm...': 'Briefly describe when and what happened...',
-            'Ví dụ: Không bật được micro trong phòng 1-1': 'E.g., Cannot turn on microphone in 1-1 room'
-        };
-        document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
-            const ph = el.getAttribute('placeholder');
-            if (placeholderMap[ph]) el.setAttribute('placeholder', placeholderMap[ph]);
-        });
-
-        const textMap = {
-            'Bảo vệ & Hỗ trợ': 'Safety & Support',
-            'Tổng quan': 'Overview',
-            'Báo cáo vi phạm': 'Violation Reports',
-            'Hỗ trợ & Khiếu nại': 'Support & Appeals',
-            'Danh sách chặn': 'Blocked Users',
-            'Hướng dẫn & FAQ': 'Guides & FAQ',
-            'Cài đặt tài khoản': 'Account Settings',
-            'Tổng quan an toàn & hỗ trợ': 'Safety & Support Overview',
-            'Theo dõi trạng thái bảo vệ tài khoản và truy cập nhanh các công cụ hỗ trợ': 'Track your account protection status and quickly access support tools',
-            'Tài khoản của bạn đang ở trạng thái An toàn': 'Your account is in Safe status',
-            'Không có cảnh báo vi phạm • Đã kích hoạt bảo mật tài khoản': 'No policy warnings • Account security active',
-            'Hoạt động tốt': 'Healthy',
-            'Báo cáo đang xử lý': 'Pending Reports',
-            'Đang chờ kiểm duyệt': 'Awaiting review',
-            'Phiếu hỗ trợ mở': 'Open Tickets',
-            'Người dùng đã chặn': 'Blocked Users',
-            'Không thể ghép cặp & nhắn tin': 'Cannot match or message',
-            'Xem chi tiết →': 'View details →',
-            'Quản lý →': 'Manage →',
-            'Thao tác nhanh': 'Quick Actions',
-            'Gửi báo cáo vi phạm': 'Submit a Violation Report',
-            'Phản ánh hành vi không phù hợp từ cuộc gọi 1-1 hoặc tin nhắn': 'Report inappropriate behavior from 1-1 calls or messages',
-            'Tạo phiếu hỗ trợ & khiếu nại': 'Create Support Ticket / Appeal',
-            'Gửi yêu cầu kỹ thuật hoặc khiếu nại đến đội ngũ LEATAL': 'Send technical requests or appeals to the LEATAL team',
-            'Theo dõi tiến độ xử lý các báo cáo vi phạm từ cuộc gọi 1-1 và tin nhắn': 'Track the review progress of violation reports from 1-1 calls and messages',
-            'Gửi báo cáo mới': 'New Report',
-            'MÃ BÁO CÁO': 'REPORT ID',
-            'NỘI DUNG & NGUỒN': 'CONTENT & SOURCE',
-            'NGÀY GỬI': 'DATE SUBMITTED',
-            'TRẠNG THÁI': 'STATUS',
-            'THAO TÁC': 'ACTIONS',
-            'Đang xem xét': 'Under Review',
-            'Đã xử lý': 'Resolved',
-            'Chi tiết': 'Details',
-            'Không tìm thấy báo cáo vi phạm nào phù hợp.': 'No matching violation reports found.',
-            'Mọi báo cáo đều được bảo mật danh tính và xử lý trong vòng 24 giờ.': 'All reports are confidential and typically reviewed within 24 hours.',
-            'Gửi yêu cầu hỗ trợ lỗi âm thanh, camera hoặc khiếu nại tài khoản': 'Submit requests for audio/camera issues or account appeals',
-            '+ Tạo yêu cầu hỗ trợ': '+ New Support Ticket',
-            'Đã phản hồi': 'Replied',
-            'Phản hồi từ LEATAL:': 'LEATAL Reply:',
-            'Người bị chặn sẽ không thể ghép cặp gọi 1-1, gửi lời mời kết bạn hoặc nhắn tin cho bạn': 'Blocked users cannot match with you in 1-1 calls, send friend requests, or message you',
-            'Bỏ chặn': 'Unblock',
-            'Danh sách chặn của bạn hiện đang trống.': 'Your blocked list is currently empty.',
-            'Khi bạn bỏ chặn, người dùng đó có thể xuất hiện trở lại trong hệ thống ghép cặp ngẫu nhiên.': 'Once unblocked, this user may appear again in random matching.',
-            'Hướng dẫn & Câu hỏi thường gặp': 'Guides & Frequently Asked Questions',
-            'Tra cứu nhanh hướng dẫn sử dụng, khắc phục sự cố và quy tắc an toàn cộng đồng': 'Quickly look up usage guides, troubleshooting tips, and community safety rules',
-            'Tất cả': 'All',
-            'Luyện nói 1-1': '1-1 Speaking',
-            'An toàn & Báo cáo': 'Safety & Reports',
-            'Tài khoản & Bảo mật': 'Account & Security',
-            'Lỗi kỹ thuật': 'Technical Issues',
-            'Vẫn chưa tìm thấy câu trả lời bạn cần?': "Still haven't found the answer you need?",
-            '+ Gửi phiếu hỗ trợ': '+ Submit Support Ticket',
-            'Gửi báo cáo vi phạm mới': 'Submit New Violation Report',
-            'Thông tin của bạn luôn được bảo mật tuyệt đối.': 'Your information is kept confidential.',
-            'Tên đối tác vi phạm': 'Partner Display Name',
-            'Nguồn vi phạm': 'Source',
-            'Từ phiên gọi 1-1': 'From 1-1 call',
-            'Từ khung tin nhắn': 'From chat message',
-            'Trình độ đối tác': 'Partner Level',
-            'Loại hành vi vi phạm': 'Violation Type',
-            'Hành vi không phù hợp trong phòng nói': 'Inappropriate behavior in speaking room',
-            'Nội dung quảng cáo, tin nhắn rác': 'Spam or promotional content',
-            'Sử dụng ngôn từ không đúng chuẩn mực': 'Abusive or offensive language',
-            'Quấy rối hoặc làm phiền người học khác': 'Harassment of other learners',
-            'Mô tả chi tiết sự việc': 'Detailed Description',
-            'Hủy': 'Cancel',
-            'Gửi báo cáo': 'Submit Report',
-            'Nội dung bạn đã gửi': 'Your Submitted Details',
-            'Kết quả xử lý từ LEATAL': 'Resolution from LEATAL',
-            'Đóng': 'Close',
-            'Gửi yêu cầu hỗ trợ kỹ thuật': 'Submit Technical Support Request',
-            'Danh mục hỗ trợ': 'Category',
-            'Lỗi âm thanh / Micro': 'Audio / Microphone Issue',
-            'Lỗi Camera / Kết nối phòng gọi': 'Camera / Call Connection Issue',
-            'Góp ý tính năng': 'Feature Feedback',
-            'Tiêu đề yêu cầu': 'Subject',
-            'Mô tả chi tiết': 'Description',
-            'Gửi yêu cầu': 'Submit Request',
-            // Dịch 5 câu hỏi & câu trả lời FAQ
-            'Làm sao để báo cáo vi phạm mà không làm ngắt cuộc gọi 1-1?': 'How do I report a violation without ending the 1-1 call?',
-            'Trong phòng gọi 1-1, bạn nhấn vào biểu tượng lá chắn trên thanh công cụ để gửi báo cáo. Hệ thống sẽ ghi nhận tự động mà không ngắt kết nối; nếu bạn chọn chặn người dùng, hệ thống sẽ lập tức chuyển sang đối tác mới.': 'In a 1-1 call room, click the shield icon on the toolbar to submit a report. The system logs it automatically without disconnecting; if you choose to block the user, it will immediately switch you to a new partner.',
-            'Quy trình khiếu nại và xem xét mở khóa tài khoản mất bao lâu?': 'How long does the appeal and account unlock review process take?',
-            'Cách khắc phục lỗi không nhận Micro hoặc Camera trên trình duyệt': 'How to fix Microphone or Camera not detected issues in the browser',
-            'Cách hoạt động của tính năng ghép cặp trình độ A1 - C2 trên LEATAL': 'How A1 - C2 level matching works on LEATAL',
-            'Làm thế nào để đổi mật khẩu hoặc đăng xuất khỏi thiết bị lạ?': 'How do I change my password or log out from unrecognized devices?'
-        };
-
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-        while (walker.nextNode()) {
-            const node = walker.currentNode;
-            const raw = node.nodeValue;
-            const t = raw.trim();
-            if (!t) continue;
-
-            if (textMap[t]) {
-                node.nodeValue = raw.replace(t, textMap[t]);
-            } else if (/^\d+\s+phiếu đã có phản hồi$/.test(t)) {
-                node.nodeValue = raw.replace(t, t.replace('phiếu đã có phản hồi', 'replies received'));
-            } else if (t.startsWith('Tất cả (')) {
-                node.nodeValue = raw.replace('Tất cả', 'All');
-            } else if (t.startsWith('Đang xem xét (')) {
-                node.nodeValue = raw.replace('Đang xem xét', 'Under Review');
-            } else if (t.startsWith('Đã xử lý (')) {
-                node.nodeValue = raw.replace('Đã xử lý', 'Resolved');
-            } else if (t.startsWith('Đang chặn:')) {
-                node.nodeValue = raw.replace('Đang chặn:', 'Blocked:').replace('tài khoản', 'accounts');
-            } else if (t.startsWith('Đã chặn ngày ')) {
-                node.nodeValue = raw.replace('Đã chặn ngày', 'Blocked on');
-            } else if (t.startsWith('Danh mục:')) {
-                node.nodeValue = raw.replace('Danh mục:', 'Category:').replace('Ngày gửi:', 'Date:');
-            } else if (t.startsWith('Chi tiết báo cáo')) {
-                node.nodeValue = raw.replace('Chi tiết báo cáo', 'Report Details');
-            } else if (t.includes('Đối tác:')) {
-                node.nodeValue = raw.replace('Đối tác:', 'Partner:').replace('Từ phiên gọi 1-1', 'From 1-1 call').replace('Từ khung tin nhắn', 'From chat message');
-            }
-        }
-
-        // Cập nhật lại data-text để tìm kiếm FAQ bằng tiếng Anh hoạt động đúng
-        document.querySelectorAll('.faq-accordion-card').forEach(card => {
-            card.dataset.text = card.textContent.toLowerCase();
-        });
-    })();
-
-    function openReportDetail(btn) {
-        document.getElementById('detCode').textContent = btn.dataset.code;
-        document.getElementById('detTitle').textContent = btn.dataset.title;
-        const dateLabel = isEnSafety ? 'Date submitted' : 'Ngày gửi';
-        document.getElementById('detMeta').textContent = `${btn.dataset.source} • ${dateLabel}: ${btn.dataset.date}`;
-        document.getElementById('detDesc').textContent = btn.dataset.desc;
-        document.getElementById('detReply').textContent = btn.dataset.reply;
-
-        const badge = document.getElementById('detStatusBadge');
-        const isReview = btn.dataset.status === 'Đang xem xét';
-        badge.textContent = isEnSafety ? (isReview ? 'Under Review' : 'Resolved') : btn.dataset.status;
-        badge.className = 'badge-status ' + (isReview ? 'badge-review' : 'badge-done');
-
-        document.getElementById('detailReportModal').classList.add('open');
-    }
-
-    // Lọc nhanh Danh sách chặn
-    const blkInput = document.getElementById('blockedSearchInput');
-    if (blkInput) {
-        blkInput.addEventListener('input', () => {
-            const kw = blkInput.value.trim().toLowerCase();
-            document.querySelectorAll('.blocked-filter-item').forEach(row => {
-                row.style.display = row.dataset.name.includes(kw) ? 'flex' : 'none';
-            });
-        });
-    }
-
-    // Lọc nhanh Hướng dẫn & FAQ theo từ khóa và danh mục
-    const faqInput = document.getElementById('faqSearchInput');
-    const faqPills = document.querySelectorAll('#faqCatPills .pill-filter');
-    let activeFaqCat = 'all';
-
-    function filterFaqItems() {
-        const kw = (faqInput ? faqInput.value : '').trim().toLowerCase();
-        document.querySelectorAll('.faq-accordion-card').forEach(card => {
-            const matchCat = activeFaqCat === 'all' || card.dataset.cat === activeFaqCat;
-            const matchText = !kw || card.dataset.text.includes(kw);
-            card.style.display = (matchCat && matchText) ? 'block' : 'none';
-        });
-    }
-
-    if (faqInput) {
-        faqInput.addEventListener('input', filterFaqItems);
-    }
-    faqPills.forEach(btn => {
-        btn.addEventListener('click', () => {
-            faqPills.forEach(p => p.classList.remove('active'));
-            btn.classList.add('active');
-            activeFaqCat = btn.dataset.cat;
-            filterFaqItems();
-        });
+    const phMap = {
+      'Tìm hướng dẫn, câu hỏi thường gặp, báo cáo...': 'Search guides, FAQs, reports...',
+      'Tìm kiếm theo mã báo cáo...': 'Search by report ID...',
+      'Tìm kiếm người dùng đã chặn...': 'Search blocked users...',
+      'Tìm kiếm câu hỏi, hướng dẫn (ví dụ: micro, báo cáo, mở khóa)...': 'Search questions, guides (e.g., mic, report, unlock)...',
+      'Nhập tên hiển thị đối tác...': 'Enter partner display name...',
+      'Mô tả ngắn gọn thời điểm và hành vi vi phạm...': 'Briefly describe when and what happened...',
+      'Ví dụ: Không bật được micro trong phòng 1-1': 'E.g., Cannot turn on microphone in 1-1 room'
+    };
+    document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
+      const ph = el.getAttribute('placeholder');
+      if (phMap[ph]) el.setAttribute('placeholder', phMap[ph]);
     });
+
+    const textMap = {
+      'Trung tâm An toàn & Hỗ trợ LEATAL': 'LEATAL Safety & Support Center',
+      '✓ Tài khoản An toàn • Hoạt động tốt': '✓ Account Safe • Healthy',
+      'Theo dõi trạng thái bảo vệ tài khoản, gửi báo cáo và tiếp cận các công cụ hỗ trợ nhanh chóng.': 'Track account protection status, submit reports, and quickly access support tools.',
+      'Tổng quan': 'Overview',
+      'Báo cáo vi phạm': 'Violation Reports',
+      'Hỗ trợ & Khiếu nại': 'Support & Appeals',
+      'Danh sách chặn': 'Blocked Users',
+      'Hướng dẫn & FAQ': 'Guides & FAQ',
+      '← Cài đặt tài khoản': '← Account Settings',
+      'Báo cáo đang xử lý': 'Pending Reports',
+      'Người dùng đã chặn': 'Blocked Users',
+      'Gửi báo cáo →': 'Submit report →',
+      'Tạo phiếu mới →': 'Create ticket →',
+      'Quản lý danh sách →': 'Manage list →',
+      'Thao tác nhanh': 'Quick Actions',
+      'Báo cáo vi phạm mới': 'New Violation Report',
+      'Tạo phiếu hỗ trợ': 'Create Support Ticket',
+      'Kiểm tra bảo mật tài khoản': 'Check Account Security',
+      'Xem danh sách đã chặn': 'View Blocked List',
+      'Hướng dẫn & FAQ phổ biến': 'Popular Guides & FAQ',
+      'Gửi báo cáo mới': 'New Report',
+      'Chi tiết': 'Details',
+      'Bỏ chặn': 'Unblock',
+      'Đang xem xét': 'Under Review',
+      'Đã xử lý': 'Resolved',
+      'Đã phản hồi': 'Replied',
+      'Tất cả': 'All',
+      'Hủy': 'Cancel',
+      'Đóng': 'Close',
+      'Gửi báo cáo': 'Submit Report',
+      'Gửi yêu cầu': 'Submit Request'
+    };
+
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const t = node.nodeValue.trim();
+      if (textMap[t]) node.nodeValue = node.nodeValue.replace(t, textMap[t]);
+    }
+  })();
+
+  function openReportDetail(btn) {
+    document.getElementById('detCode').textContent = btn.dataset.code;
+    document.getElementById('detTitle').textContent = btn.dataset.title;
+    const dateLabel = isEnSafety ? 'Date submitted' : 'Ngày gửi';
+    document.getElementById('detMeta').textContent = `${btn.dataset.source} • ${dateLabel}: ${btn.dataset.date}`;
+    document.getElementById('detDesc').textContent = btn.dataset.desc;
+    document.getElementById('detReply').textContent = btn.dataset.reply;
+
+    const badge = document.getElementById('detStatusBadge');
+    const isReview = btn.dataset.status === 'Đang xem xét';
+    badge.textContent = isEnSafety ? (isReview ? 'Under Review' : 'Resolved') : btn.dataset.status;
+    badge.className = 'badge-status ' + (isReview ? 'badge-review' : 'badge-done');
+
+    document.getElementById('detailReportModal').classList.add('open');
+  }
+
+  // Lọc nhanh Danh sách chặn
+  const blkInput = document.getElementById('blockedSearchInput');
+  if (blkInput) {
+    blkInput.addEventListener('input', () => {
+      const kw = blkInput.value.trim().toLowerCase();
+      document.querySelectorAll('.blocked-filter-item').forEach(row => {
+        row.style.display = row.dataset.name.includes(kw) ? 'flex' : 'none';
+      });
+    });
+  }
+
+  // Lọc nhanh Hướng dẫn & FAQ
+  const faqInput = document.getElementById('faqSearchInput');
+  const faqPills = document.querySelectorAll('#faqCatPills .pill-filter');
+  let activeFaqCat = 'all';
+
+  function filterFaqItems() {
+    const kw = (faqInput ? faqInput.value : '').trim().toLowerCase();
+    document.querySelectorAll('.faq-accordion-card').forEach(card => {
+      const matchCat = activeFaqCat === 'all' || card.dataset.cat === activeFaqCat;
+      const matchText = !kw || card.dataset.text.includes(kw);
+      card.style.display = (matchCat && matchText) ? 'block' : 'none';
+    });
+  }
+
+  if (faqInput) {
+    faqInput.addEventListener('input', filterFaqItems);
+    if (faqInput.value.trim()) filterFaqItems();
+  }
+  faqPills.forEach(btn => {
+    btn.addEventListener('click', () => {
+      faqPills.forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      activeFaqCat = btn.dataset.cat;
+      filterFaqItems();
+    });
+  });
 </script>
 {% endblock %}

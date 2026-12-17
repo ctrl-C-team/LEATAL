@@ -1,398 +1,525 @@
 {% extends "layouts/base_app.html" %}
-{% block title %}Bảo mật & Xác minh OTP - LEATAL{% endblock %}
+{% block title %}{{ 'Security & OTP Verification - LEATAL' if user['ngon_ngu_giao_dien']=='en' else 'Bảo mật & Xác minh OTP - LEATAL' }}{% endblock %}
 
 {% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/lucide@latest"></script>
 <style>
-    body {
-        background: radial-gradient(circle at 12% 8%, rgba(91, 70, 255, 0.08), transparent 36%),
-                    radial-gradient(circle at 88% 85%, rgba(139, 92, 246, 0.07), transparent 40%),
-                    #f4f6fb;
-        min-height: 100vh;
-    }
+  :root {
+    --sc-bg: #f6f7fb;
+    --sc-surface: #ffffff;
+    --sc-surface-alt: #f8f9fc;
+    --sc-border: rgba(15, 23, 42, 0.08);
+    --sc-text: #0f172a;
+    --sc-muted: #64748b;
+    --sc-primary: #5b46ff;
+    --sc-primary-soft: rgba(91, 70, 255, 0.09);
+    --sc-success: #059669;
+    --sc-success-bg: #dcfce7;
+    --sc-warn: #b45309;
+    --sc-warn-bg: #fef3c7;
+    --sc-danger: #ef4444;
+  }
+  [data-theme="dark"] {
+    --sc-bg: #090b14;
+    --sc-surface: #141626;
+    --sc-surface-alt: rgba(255, 255, 255, 0.04);
+    --sc-border: rgba(255, 255, 255, 0.08);
+    --sc-text: #f8fafc;
+    --sc-muted: #94a3b8;
+    --sc-primary: #8e7dff;
+    --sc-primary-soft: rgba(142, 125, 255, 0.14);
+    --sc-success: #34d399;
+    --sc-success-bg: rgba(16, 185, 129, 0.16);
+    --sc-warn: #fbbf24;
+    --sc-warn-bg: rgba(245, 158, 11, 0.16);
+    --sc-danger: #f87171;
+  }
 
-    [data-theme="dark"] body {
-        background: radial-gradient(circle at 12% 8%, rgba(124, 107, 255, 0.14), transparent 38%),
-                    radial-gradient(circle at 88% 85%, rgba(56, 189, 248, 0.08), transparent 42%),
-                    #0b1120;
-    }
+  body {
+    background: var(--sc-bg);
+    color: var(--sc-text);
+    font-family: "Be Vietnam Pro", system-ui, sans-serif;
+    min-height: 100vh;
+    margin: 0;
+  }
 
-    .security-container {
-        max-width: 1120px;
-        margin: 28px auto 56px;
-        padding: 0 24px;
-        display: flex;
-        flex-direction: column;
-        gap: 22px;
-    }
+  /* Khung 1 cột căn giữa đồng bộ trang Settings */
+  .sec-wrap {
+    max-width: 720px;
+    margin: 28px auto 72px;
+    padding: 0 20px;
+    box-sizing: border-box;
+  }
 
-    .surface-card {
-        background: var(--bg-surface);
-        border: 1px solid var(--border-color);
-        border-radius: 18px;
-        box-shadow: var(--shadow-card);
-    }
+  .sc-header {
+    margin-bottom: 18px;
+  }
+  .sc-header h1 {
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0 0 4px;
+  }
+  .sc-header p {
+    font-size: 0.86rem;
+    color: var(--sc-muted);
+    margin: 0;
+  }
 
-    .security-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 12px;
-    }
-    .security-header h1 { font-size: 1.45rem; font-weight: 800; margin-bottom: 4px; }
-    .security-header p { font-size: 0.86rem; color: var(--text-muted); }
+  /* Dải 3 tab ngang đồng bộ 100% với settings.html */
+  .st-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px;
+    border-radius: 14px;
+    background: var(--sc-surface);
+    border: 1px solid var(--sc-border);
+    margin-bottom: 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .st-tabs::-webkit-scrollbar { display: none; }
 
-    .security-grid {
-        display: grid;
-        grid-template-columns: 1.35fr 1fr;
-        gap: 22px;
-        align-items: stretch;
-    }
+  .st-tab {
+    flex: 1;
+    min-width: fit-content;
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--sc-muted);
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .st-tab i, .st-tab svg { width: 15px; height: 15px; }
+  .st-tab:hover { color: var(--sc-text); background: var(--sc-surface-alt); }
+  .st-tab.active {
+    background: var(--sc-primary);
+    color: #fff;
+    font-weight: 700;
+  }
 
-    @media (max-width: 900px) {
-        .security-grid { grid-template-columns: 1fr; }
-    }
+  /* 1 thẻ liền mạch chia 3 khu vực bằng đường kẻ mảnh */
+  .sc-card {
+    background: var(--sc-surface);
+    border: 1px solid var(--sc-border);
+    border-radius: 18px;
+    padding: 4px 26px;
+  }
+  .sc-section {
+    padding: 22px 0;
+    border-bottom: 1px solid var(--sc-border);
+  }
+  .sc-section:last-child { border-bottom: none; }
 
-    .card-pad { padding: 24px 26px; }
+  /* Phần 1: OTP qua Email */
+  .otp-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .otp-head-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .otp-icon-box {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--sc-primary-soft);
+    color: var(--sc-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .sc-sec-title {
+    font-size: 0.98rem;
+    font-weight: 800;
+    margin: 0 0 3px;
+  }
+  .sc-sec-sub {
+    font-size: 0.8rem;
+    color: var(--sc-muted);
+    line-height: 1.45;
+    margin: 0;
+  }
+  .status-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .status-pill.verified {
+    background: var(--sc-success-bg);
+    color: var(--sc-success);
+  }
+  .status-pill.unverified {
+    background: var(--sc-warn-bg);
+    color: var(--sc-warn);
+  }
 
-    .card-section-title {
-        font-size: 1.02rem;
-        font-weight: 800;
-        padding-bottom: 12px;
-        border-bottom: 1px solid var(--border-color);
-    }
+  .otp-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+  .btn-resend-link {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--sc-primary);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+  }
 
-    .otp-card {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 22px;
-    }
+  .otp-boxes {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .otp-digit {
+    width: 44px;
+    height: 46px;
+    border-radius: 10px;
+    border: 1px solid var(--sc-border);
+    background: var(--sc-surface-alt);
+    color: var(--sc-text);
+    font-size: 1.15rem;
+    font-weight: 800;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .otp-digit:focus {
+    border-color: var(--sc-primary);
+    background: var(--sc-surface);
+    box-shadow: 0 0 0 3px var(--sc-primary-soft);
+  }
+  .otp-sep {
+    width: 1px;
+    height: 24px;
+    background: var(--sc-border);
+    margin: 0 4px;
+  }
+  .otp-demo-note {
+    font-size: 0.78rem;
+    color: var(--sc-muted);
+    margin-bottom: 14px;
+  }
+  .otp-demo-note strong { color: var(--sc-primary); }
 
-    .otp-hero-row {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 14px;
-        margin-top: 16px;
-    }
+  .btn-sc-primary {
+    height: 38px;
+    padding: 0 20px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(90deg, #7c6bff, #5b46ff);
+    color: #fff;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(91, 70, 255, 0.24);
+  }
+  .btn-sc-primary:hover { filter: brightness(1.06); }
 
-    .otp-mail-icon {
-        width: 54px;
-        height: 54px;
-        border-radius: 14px;
-        background: linear-gradient(135deg, rgba(91, 70, 255, 0.14), rgba(56, 189, 248, 0.14));
-        border: 1px solid rgba(124, 107, 255, 0.35);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        color: var(--primary);
-    }
+  /* Phần 2: Đổi mật khẩu */
+  .pw-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  @media (max-width: 560px) {
+    .pw-grid { grid-template-columns: 1fr; }
+  }
+  .pw-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .pw-field label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--sc-text);
+  }
+  .pw-input {
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--sc-border);
+    background: var(--sc-surface-alt);
+    color: var(--sc-text);
+    font-size: 0.85rem;
+    outline: none;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  .pw-input:focus {
+    border-color: var(--sc-primary);
+    background: var(--sc-surface);
+  }
+  .btn-sc-outline {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 10px;
+    border: 1px solid var(--sc-border);
+    background: var(--sc-surface);
+    color: var(--sc-text);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn-sc-outline:hover {
+    border-color: var(--sc-primary);
+    color: var(--sc-primary);
+  }
 
-    .badge-status-on {
-        background: rgba(22, 163, 74, 0.14);
-        color: #16a34a;
-        border: 1px solid rgba(34, 197, 94, 0.3);
-        padding: 4px 10px;
-        border-radius: 7px;
-        font-size: 0.72rem;
-        font-weight: 800;
-        letter-spacing: 0.4px;
-        white-space: nowrap;
-    }
-    [data-theme="dark"] .badge-status-on { color: #22c55e; }
-
-    .otp-boxes-row {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 10px;
-        margin: 14px 0 10px;
-    }
-
-    .otp-digit-input {
-        width: 48px;
-        height: 52px;
-        border-radius: 11px;
-        border: 1px solid var(--border-color);
-        background: var(--bg-subtle);
-        color: var(--text-main);
-        font-size: 1.35rem;
-        font-weight: 800;
-        text-align: center;
-        outline: none;
-        transition: all 0.15s;
-    }
-    .otp-digit-input:focus {
-        border-color: var(--primary);
-        background: var(--bg-surface);
-        box-shadow: 0 0 0 3px rgba(91, 70, 255, 0.2);
-    }
-
-    .otp-group-divider {
-        width: 1px;
-        height: 32px;
-        background: var(--border-color);
-        margin: 0 4px;
-    }
-
-    .btn-gradient-full {
-        width: 100%;
-        height: 44px;
-        border: none;
-        border-radius: 11px;
-        background: linear-gradient(90deg, #6347ff, #8b5cf6);
-        color: #ffffff;
-        font-size: 0.92rem;
-        font-weight: 700;
-        cursor: pointer;
-        box-shadow: 0 6px 20px rgba(99, 71, 255, 0.3);
-        transition: opacity 0.15s;
-    }
-    .btn-gradient-full:hover { opacity: 0.92; }
-
-    .right-col-stack {
-        display: flex;
-        flex-direction: column;
-        gap: 22px;
-    }
-
-    .pw-row-2 {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
-    }
-
-    @media (max-width: 520px) {
-        .pw-row-2 { grid-template-columns: 1fr; }
-    }
-
-    .device-list {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        margin: 14px 0 16px;
-    }
-
-    .device-block {
-        padding: 10px 12px;
-        border-radius: 11px;
-        background: var(--bg-subtle);
-        border: 1px solid var(--border-color);
-        font-size: 0.82rem;
-        line-height: 1.4;
-    }
-    .device-block strong { display: block; font-size: 0.84rem; margin-bottom: 2px; }
-    .device-block span { color: var(--text-muted); }
+  /* Phần 3: Thiết bị & Phiên đăng nhập */
+  .device-row {
+    margin-top: 12px;
+    padding: 13px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--sc-border);
+    background: var(--sc-surface-alt);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .device-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .dot-active {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    display: inline-block;
+    margin-left: 6px;
+  }
 </style>
 {% endblock %}
 
 {% block content %}
 {% set is_en = (user['ngon_ngu_giao_dien'] == 'en') %}
+{% set is_verified = (user['da_xac_minh'] if user is defined and user else False) %}
 
-<div class="security-container">
-    <div class="security-header">
-        <div>
-            <h1>{{ 'Security & OTP Verification' if is_en else 'Bảo mật & Xác minh OTP' }}</h1>
-            <p>{{ 'Protect your account with two-factor authentication (OTP) and password management' if is_en else 'Bảo vệ tài khoản của bạn bằng xác thực hai lớp (OTP) và quản lý mật khẩu' }}</p>
+<div class="sec-wrap">
+  <div class="sc-header">
+    <h1>{{ 'Account Settings' if is_en else 'Cài đặt tài khoản' }}</h1>
+    <p>{{ 'Manage your privacy, notifications, and account security' if is_en else 'Quản lý quyền riêng tư, ngôn ngữ, thông báo và bảo mật tài khoản' }}</p>
+  </div>
+
+  <!-- Thanh 3 tab ngang đồng bộ với settings.html -->
+  <div class="st-tabs" role="tablist">
+    <a href="{{ url_for('profile.settings') }}" class="st-tab">
+      <i data-lucide="shield"></i>
+      <span>{{ 'Privacy & Language' if is_en else 'Riêng tư & Ngôn ngữ' }}</span>
+    </a>
+    <a href="{{ url_for('profile.settings') }}#notif" class="st-tab">
+      <i data-lucide="bell"></i>
+      <span>{{ 'Notifications' if is_en else 'Thông báo' }}</span>
+    </a>
+    <a href="{{ url_for('profile.security') }}" class="st-tab active">
+      <i data-lucide="key-round"></i>
+      <span>{{ 'Security & OTP' if is_en else 'Bảo mật & OTP' }}</span>
+    </a>
+  </div>
+
+  <!-- 1 thẻ liền mạch chia 3 khu vực -->
+  <div class="sc-card">
+    <!-- KHU VỰC 1: XÁC THỰC OTP QUA EMAIL -->
+    <section class="sc-section">
+      <div class="otp-head">
+        <div class="otp-head-left">
+          <div class="otp-icon-box">
+            <i data-lucide="mail" style="width:20px;height:20px;"></i>
+          </div>
+          <div>
+            <h2 class="sc-sec-title">{{ 'Email OTP Verification' if is_en else 'Xác minh mã OTP qua Email' }}</h2>
+            <p class="sc-sec-sub">
+              {% if is_en %}
+                We will send a 6-digit verification code to <strong>{{ user['email'] }}</strong> for account verification and sensitive changes.
+              {% else %}
+                Hệ thống sẽ gửi mã xác thực gồm 6 chữ số đến email <strong>{{ user['email'] }}</strong> để xác minh tài khoản hoặc các thay đổi bảo mật quan trọng.
+              {% endif %}
+            </p>
+          </div>
+        </div>
+        <span class="status-pill {{ 'verified' if is_verified else 'unverified' }}">
+          {% if is_en %}{{ 'VERIFIED' if is_verified else 'UNVERIFIED' }}{% else %}{{ 'ĐÃ XÁC MINH' if is_verified else 'CHƯA XÁC MINH' }}{% endif %}
+        </span>
+      </div>
+
+      <div class="otp-label-row">
+        <span>{{ 'Enter the 6-digit OTP code' if is_en else 'Nhập mã xác thực OTP gồm 6 chữ số' }}</span>
+        <form method="POST" style="margin:0;">
+          <input type="hidden" name="action" value="send_otp">
+          <button type="submit" class="btn-resend-link">
+            {{ 'Resend OTP' if is_en else 'Gửi lại mã OTP' }}
+          </button>
+        </form>
+      </div>
+
+      <form method="POST" id="otpVerifyForm">
+        <input type="hidden" name="action" value="verify_otp">
+        <input type="hidden" name="otp_code" id="otpFullCode">
+
+        <div class="otp-boxes">
+          <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 1">
+          <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 2">
+          <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 3">
+          <span class="otp-sep" aria-hidden="true"></span>
+          <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 4">
+          <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 5">
+          <input type="text" maxlength="1" inputmode="numeric" class="otp-digit" aria-label="Digit 6">
         </div>
 
-        <a href="{{ url_for('profile.settings') }}" class="btn btn-sm">
-            ← {{ 'Back to Settings' if is_en else 'Quay lại Cài đặt' }}
-        </a>
-    </div>
+        {% if demo_otp is defined and demo_otp %}
+        <div class="otp-demo-note">
+          {{ 'Current demo OTP:' if is_en else 'Mã OTP thử nghiệm hiện tại:' }} <strong>{{ demo_otp }}</strong>
+        </div>
+        {% endif %}
 
-    <div class="security-grid">
-        <!-- KHỐI TRÁI: XÁC THỰC OTP QUA EMAIL -->
-        <div class="surface-card card-pad otp-card">
-            <div>
-                <div class="card-section-title">{{ 'Email OTP Verification' if is_en else 'Xác thực OTP qua Email' }}</div>
+        <button type="submit" class="btn-sc-primary">
+          {{ 'Verify OTP Code' if is_en else 'Xác minh mã OTP' }}
+        </button>
+      </form>
+    </section>
 
-                <div class="otp-hero-row">
-                    <div style="display:flex; gap:14px; align-items:flex-start;">
-                        <div class="otp-mail-icon">
-                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-                                <polyline points="22,6 12,13 2,6"/>
-                            </svg>
-                        </div>
-                        <div>
-                            <div style="font-size:0.96rem; font-weight:700; margin-bottom:4px;">
-                                {{ 'Verify OTP Code via Email' if is_en else 'Xác minh mã OTP qua Email' }}
-                            </div>
-                            <p style="font-size:0.82rem; color:var(--text-muted); line-height:1.48;">
-                                {{ 'The system will send a 6-digit verification code to' if is_en else 'Hệ thống sẽ gửi mã xác thực gồm 6 chữ số đến email' }}
-                                <strong style="color:var(--text-main);">{{ user['email'] }}</strong>
-                                {{ 'to verify your account or sensitive changes.' if is_en else 'để xác minh tài khoản hoặc các thay đổi bảo mật quan trọng.' }}
-                            </p>
-                        </div>
-                    </div>
+    <!-- KHU VỰC 2: ĐỔI MẬT KHẨU -->
+    <section class="sc-section">
+      <h2 class="sc-sec-title">{{ 'Change Password' if is_en else 'Đổi mật khẩu' }}</h2>
+      <p class="sc-sec-sub">{{ 'Minimum 8 characters and different from your previous password.' if is_en else 'Tối thiểu 8 ký tự và khác với mật khẩu cũ.' }}</p>
 
-                    <span class="badge-status-on">
-                        {{ ('VERIFIED' if is_en else 'ĐÃ XÁC MINH') if user['trang_thai_tai_khoan'] == 'Hoạt động' else ('PENDING' if is_en else 'CHỜ XÁC MINH') }}
-                    </span>
-                </div>
-
-                <div style="margin-top:22px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                        <label style="font-size:0.85rem; font-weight:700;">
-                            {{ 'Enter 6-Digit OTP Code' if is_en else 'Nhập mã xác thực OTP gồm 6 chữ số' }}
-                        </label>
-
-                        <form method="POST" style="display:inline;">
-                            <input type="hidden" name="action" value="resend_otp">
-                            <button type="submit" style="background:none; border:none; color:var(--primary); font-size:0.8rem; font-weight:700; cursor:pointer; text-decoration:underline;">
-                                {{ 'Resend OTP code' if is_en else 'Gửi lại mã OTP' }}
-                            </button>
-                        </form>
-                    </div>
-
-                    <form method="POST" id="otpVerifyForm">
-                        <input type="hidden" name="action" value="verify_otp">
-
-                        <div class="otp-boxes-row">
-                            <input type="text" name="otp_1" maxlength="1" inputmode="numeric" class="otp-digit-input" data-idx="0" required>
-                            <input type="text" name="otp_2" maxlength="1" inputmode="numeric" class="otp-digit-input" data-idx="1" required>
-                            <input type="text" name="otp_3" maxlength="1" inputmode="numeric" class="otp-digit-input" data-idx="2" required>
-                            <span class="otp-group-divider"></span>
-                            <input type="text" name="otp_4" maxlength="1" inputmode="numeric" class="otp-digit-input" data-idx="3" required>
-                            <input type="text" name="otp_5" maxlength="1" inputmode="numeric" class="otp-digit-input" data-idx="4" required>
-                            <input type="text" name="otp_6" maxlength="1" inputmode="numeric" class="otp-digit-input" data-idx="5" required>
-                        </div>
-
-                        <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:6px;">
-                            {{ 'Demo OTP code:' if is_en else 'Mã OTP thử nghiệm hiện tại:' }}
-                            <strong style="color:var(--primary);">{{ demo_otp }}</strong>
-                            <span id="resendTimerText" style="margin-left:8px; color:var(--text-muted);"></span>
-                        </div>
-
-                        <div id="otpLiveStatus" style="font-size:0.8rem; color:#16a34a; font-weight:700; display:none; margin-bottom:4px;">
-                            ✓ {{ '6-digit format valid' if is_en else 'Đủ 6 chữ số hợp lệ' }}
-                        </div>
-                    </form>
-                </div>
-            </div>
-
-            <button type="submit" form="otpVerifyForm" class="btn-gradient-full">
-                {{ 'Verify OTP Code' if is_en else 'Xác minh mã OTP' }}
-            </button>
+      <form method="POST" style="margin-top:12px;">
+        <input type="hidden" name="action" value="change_password">
+        <div class="pw-field" style="max-width:340px;">
+          <label>{{ 'Current password' if is_en else 'Mật khẩu hiện tại' }}</label>
+          <input type="password" name="old_password" class="pw-input" required placeholder="••••••••••••">
         </div>
 
-        <!-- CỘT PHẢI: ĐỔI MẬT KHẨU + LỊCH SỬ ĐĂNG NHẬP -->
-        <div class="right-col-stack">
-            <div class="surface-card card-pad">
-                <div class="card-section-title">{{ 'Change Password' if is_en else 'Đổi mật khẩu' }}</div>
-
-                <form method="POST" style="margin-top:14px;">
-                    <input type="hidden" name="action" value="change_password">
-                    <div class="form-group">
-                        <label class="form-label">{{ 'Current password' if is_en else 'Mật khẩu hiện tại' }}</label>
-                        <input type="password" name="old_password" class="form-input" placeholder="••••••••••••••••" required>
-                    </div>
-
-                    <div class="pw-row-2">
-                        <div class="form-group">
-                            <label class="form-label">{{ 'New password' if is_en else 'Mật khẩu mới' }}</label>
-                            <input type="password" name="new_password" class="form-input" minlength="8" placeholder="••••••••••••" required>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">{{ 'Confirm new password' if is_en else 'Xác nhận mật khẩu mới' }}</label>
-                            <input type="password" name="confirm_password" class="form-input" minlength="8" placeholder="••••••••••••" required>
-                        </div>
-                    </div>
-
-                    <div style="font-size:0.74rem; color:var(--text-muted); margin-bottom:14px;">
-                        {{ 'At least 8 characters, different from your old password' if is_en else 'Tối thiểu 8 ký tự và khác với mật khẩu cũ' }}
-                    </div>
-
-                    <button type="submit" class="btn btn-sm" style="width:100%; height:36px;">
-                        {{ 'Update Password' if is_en else 'Cập nhật mật khẩu' }}
-                    </button>
-                </form>
-            </div>
-
-            <div class="surface-card card-pad">
-                <div class="card-section-title">
-                    {{ 'Login History & Devices' if is_en else 'Lịch sử đăng nhập & Thiết bị' }}
-                </div>
-
-                <div class="device-list">
-                    {% if devices %}
-                        {% for s in devices[:3] %}
-                        <div class="device-block">
-                            <strong>{{ ('Current device:' if is_en else 'Thiết bị hiện tại:') if s['dang_hoat_dong'] else ('Other device:' if is_en else 'Thiết bị khác:') }}</strong>
-                            <span>{{ s['thiet_bi'] }} ({{ s['dia_chi'] }}) - {{ s['thoi_diem'] }}</span>
-                        </div>
-                        {% endfor %}
-                    {% else %}
-                        <div class="device-block">
-                            <strong>{{ 'Current device:' if is_en else 'Thiết bị hiện tại:' }}</strong>
-                            <span>Trình duyệt Web hiện tại (Việt Nam) - Đang hoạt động</span>
-                        </div>
-                    {% endif %}
-                </div>
-
-                <form method="POST">
-                    <input type="hidden" name="action" value="logout_other_devices">
-                    <button type="submit" class="btn btn-sm" style="width:100%; height:36px;">
-                        {{ 'Sign out from all other devices' if is_en else 'Đăng xuất khỏi tất cả thiết bị khác' }}
-                    </button>
-                </form>
-            </div>
+        <div class="pw-grid">
+          <div class="pw-field">
+            <label>{{ 'New password' if is_en else 'Mật khẩu mới' }}</label>
+            <input type="password" name="new_password" class="pw-input" required placeholder="••••••••••••">
+          </div>
+          <div class="pw-field">
+            <label>{{ 'Confirm new password' if is_en else 'Xác nhận mật khẩu mới' }}</label>
+            <input type="password" name="confirm_password" class="pw-input" required placeholder="••••••••••••">
+          </div>
         </div>
-    </div>
+
+        <div style="margin-top:14px;">
+          <button type="submit" class="btn-sc-outline">
+            {{ 'Update Password' if is_en else 'Cập nhật mật khẩu' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- KHU VỰC 3: LỊCH SỬ ĐĂNG NHẬP & THIẾT BỊ -->
+    <section class="sc-section">
+      <h2 class="sc-sec-title">{{ 'Login History & Devices' if is_en else 'Lịch sử đăng nhập & Thiết bị' }}</h2>
+
+      <div class="device-row">
+        <div class="device-left">
+          <i data-lucide="laptop" style="width:20px;height:20px;color:var(--sc-muted);"></i>
+          <div>
+            <div style="font-size:0.84rem;font-weight:700;">
+              {{ 'Current device:' if is_en else 'Thiết bị hiện tại:' }}
+            </div>
+            <div style="font-size:0.78rem;color:var(--sc-muted);">
+              {{ 'Current Web Browser (Vietnam) - Active' if is_en else 'Trình duyệt Web hiện tại (Việt Nam) - Đang hoạt động' }}
+              <span class="dot-active"></span>
+            </div>
+          </div>
+        </div>
+
+        <form method="POST" style="margin:0;">
+          <input type="hidden" name="action" value="logout_others">
+          <button type="submit" class="btn-sc-outline">
+            {{ 'Log out other devices' if is_en else 'Đăng xuất khỏi tất cả thiết bị khác' }}
+          </button>
+        </form>
+      </div>
+    </section>
+  </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-    const digitInputs = Array.from(document.querySelectorAll('.otp-digit-input'));
-    const otpLiveStatus = document.getElementById('otpLiveStatus');
+  if (typeof lucide !== "undefined") lucide.createIcons();
 
-    function syncOtpValue() {
-        const code = digitInputs.map(inp => inp.value).join('');
-        otpLiveStatus.style.display = (code.length === 6) ? 'block' : 'none';
+  // Xử lý 6 ô nhập OTP: tự nhảy ô, xóa lùi, dán chuỗi 6 số & gộp vào otpFullCode
+  (function initOtpInputs() {
+    const digits = Array.from(document.querySelectorAll('.otp-digit'));
+    const hidden = document.getElementById('otpFullCode');
+    const form = document.getElementById('otpVerifyForm');
+
+    function syncHidden() {
+      if (hidden) hidden.value = digits.map(d => d.value.trim()).join('');
     }
 
-    digitInputs.forEach((input, idx) => {
-        input.addEventListener('input', (e) => {
-            const val = e.target.value.replace(/\D/g, '');
-            e.target.value = val ? val[0] : '';
-            if (val && idx < digitInputs.length - 1) {
-                digitInputs[idx + 1].focus();
-            }
-            syncOtpValue();
-        });
+    digits.forEach((input, idx) => {
+      input.addEventListener('input', () => {
+        input.value = input.value.replace(/\D/g, '').slice(0, 1);
+        if (input.value && idx < digits.length - 1) {
+          digits[idx + 1].focus();
+        }
+        syncHidden();
+      });
 
-        input.addEventListener('keydown', (e) => {
-            if (e.key === 'Backspace' && !input.value && idx > 0) {
-                digitInputs[idx - 1].focus();
-            }
-        });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !input.value && idx > 0) {
+          digits[idx - 1].focus();
+        }
+      });
 
-        input.addEventListener('paste', (e) => {
-            e.preventDefault();
-            const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
-            pasted.split('').forEach((ch, i) => {
-                if (digitInputs[i]) digitInputs[i].value = ch;
-            });
-            const focusIdx = Math.min(pasted.length, digitInputs.length - 1);
-            digitInputs[focusIdx].focus();
-            syncOtpValue();
+      input.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const text = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+        text.split('').forEach((ch, i) => {
+          if (digits[i]) digits[i].value = ch;
         });
+        syncHidden();
+        const nextIdx = Math.min(text.length, digits.length - 1);
+        if (digits[nextIdx]) digits[nextIdx].focus();
+      });
     });
 
-    let sec = 45;
-    const timerEl = document.getElementById('resendTimerText');
-    const countdown = setInterval(() => {
-        if (sec > 0) {
-            timerEl.textContent = `(${sec}s)`;
-            sec--;
-        } else {
-            timerEl.textContent = '';
-            clearInterval(countdown);
-        }
-    }, 1000);
+    if (form) form.addEventListener('submit', syncHidden);
+  })();
 </script>
 {% endblock %}

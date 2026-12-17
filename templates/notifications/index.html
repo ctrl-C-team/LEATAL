@@ -1,0 +1,233 @@
+{% extends "layouts/base_app.html" %}
+{% block title %}Thông báo - LEATAL{% endblock %}
+
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  :root {
+    --nf-bg: #f6f7fb;
+    --nf-surface: #ffffff;
+    --nf-surface-alt: #f8f9fc;
+    --nf-border: rgba(15, 23, 42, 0.08);
+    --nf-text: #0f172a;
+    --nf-muted: #64748b;
+    --nf-primary: #5b46ff;
+    --nf-primary-soft: rgba(91, 70, 255, 0.10);
+  }
+  [data-theme="dark"] {
+    --nf-bg: #090b14;
+    --nf-surface: #141626;
+    --nf-surface-alt: rgba(255, 255, 255, 0.04);
+    --nf-border: rgba(255, 255, 255, 0.08);
+    --nf-text: #f8fafc;
+    --nf-muted: #94a3b8;
+    --nf-primary: #8e7dff;
+    --nf-primary-soft: rgba(142, 125, 255, 0.16);
+  }
+
+  body {
+    background: var(--nf-bg);
+    color: var(--nf-text);
+    font-family: "Be Vietnam Pro", system-ui, sans-serif;
+    margin: 0;
+  }
+
+  .nf-wrap {
+    max-width: 780px;
+    margin: 28px auto 64px;
+    padding: 0 20px;
+    box-sizing: border-box;
+  }
+
+  .nf-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .nf-head h1 {
+    font-size: 1.55rem;
+    font-weight: 800;
+    margin: 0 0 3px;
+  }
+  .nf-head p {
+    font-size: 0.85rem;
+    color: var(--nf-muted);
+    margin: 0;
+  }
+
+  .nf-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nf-btn {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--nf-border);
+    background: var(--nf-surface);
+    color: var(--nf-text);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .nf-btn:hover {
+    border-color: var(--nf-primary);
+    color: var(--nf-primary);
+  }
+
+  .nf-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 5px;
+    border-radius: 12px;
+    background: var(--nf-surface);
+    border: 1px solid var(--nf-border);
+    margin-bottom: 16px;
+  }
+  .nf-tab {
+    flex: 1;
+    height: 36px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: var(--nf-muted);
+    font-size: 0.83rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .nf-tab.active {
+    background: var(--nf-primary);
+    color: #fff;
+  }
+
+  .nf-card {
+    background: var(--nf-surface);
+    border: 1px solid var(--nf-border);
+    border-radius: 18px;
+    overflow: hidden;
+  }
+  .nf-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--nf-border);
+    text-decoration: none;
+    color: var(--nf-text);
+    transition: background 0.15s ease;
+  }
+  .nf-item:last-child { border-bottom: none; }
+  .nf-item:hover { background: var(--nf-surface-alt); }
+  .nf-item.unread { background: var(--nf-primary-soft); }
+
+  .nf-ava {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--nf-surface-alt);
+    border: 1px solid var(--nf-border);
+    color: var(--nf-text);
+    font-weight: 800;
+    font-size: 0.92rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .nf-body { flex: 1; min-width: 0; }
+  .nf-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 3px; }
+  .nf-desc { font-size: 0.81rem; color: var(--nf-muted); line-height: 1.45; }
+  .nf-time { font-size: 0.74rem; color: var(--nf-muted); margin-top: 5px; }
+  .nf-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--nf-primary);
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+  .nf-empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--nf-muted);
+    font-size: 0.88rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set items = notifications if notifications is defined and notifications else (notifs if notifs is defined and notifs else []) %}
+{% set unread_items = items|selectattr('da_doc', 'equalto', 0)|list %}
+
+<div class="nf-wrap">
+  <div class="nf-head">
+    <div>
+      <h1>Thông báo</h1>
+      <p>Theo dõi lượt xem hồ sơ, tin nhắn, lời mời kết bạn và cập nhật tài khoản</p>
+    </div>
+    <div class="nf-actions">
+      <a href="{{ url_for('profile.settings') }}#notif" class="nf-btn">
+        <i data-lucide="settings" style="width:14px;height:14px;"></i>
+        <span>Cài đặt thông báo</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="nf-tabs">
+    <button type="button" class="nf-tab active" onclick="filterNotifs('all', this)">
+      Tất cả ({{ items|length }})
+    </button>
+    <button type="button" class="nf-tab" onclick="filterNotifs('unread', this)">
+      Chưa đọc ({{ unread_items|length }})
+    </button>
+  </div>
+
+  <div class="nf-card" id="nfList">
+    {% if items %}
+      {% for n in items %}
+      <a href="{{ n['lien_ket'] or '#' }}"
+         class="nf-item {% if not n['da_doc'] %}unread{% endif %}"
+         data-unread="{{ 0 if n['da_doc'] else 1 }}">
+        <div class="nf-ava">{{ (n['tieu_de'] or 'N')[0]|upper }}</div>
+        <div class="nf-body">
+          <div class="nf-title">{{ n['tieu_de'] }}</div>
+          <div class="nf-desc">{{ n['noi_dung'] }}</div>
+          <div class="nf-time">{{ n['ngay_tao'] }}</div>
+        </div>
+        {% if not n['da_doc'] %}
+        <span class="nf-dot" title="Chưa đọc"></span>
+        {% endif %}
+      </a>
+      {% endfor %}
+    {% else %}
+      <div class="nf-empty">Bạn chưa có thông báo nào.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  if (typeof lucide !== "undefined") lucide.createIcons();
+
+  function filterNotifs(mode, btn) {
+    document.querySelectorAll('.nf-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('#nfList .nf-item').forEach(row => {
+      const isUnread = row.dataset.unread === '1';
+      row.style.display = (mode === 'all' || isUnread) ? 'flex' : 'none';
+    });
+  }
+</script>
+{% endblock %}

@@ -1,869 +1,947 @@
 {% extends "layouts/base_app.html" %}
-{% block title %}Quản lý bạn bè & Tìm kiếm người học - LEATAL{% endblock %}
+{% block title %}Bạn học & Kết nối - LEATAL{% endblock %}
 
 {% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/lucide@latest"></script>
 <style>
-    body {
-        background: radial-gradient(circle at 12% 8%, rgba(91, 70, 255, 0.08), transparent 36%),
-                    radial-gradient(circle at 88% 85%, rgba(139, 92, 246, 0.07), transparent 40%),
-                    #f4f6fb;
-        min-height: 100vh;
-    }
+  :root {
+    --fr-bg: #f6f7fb;
+    --fr-surface: #ffffff;
+    --fr-surface-alt: #f8f9fc;
+    --fr-border: rgba(15, 23, 42, 0.08);
+    --fr-text: #0f172a;
+    --fr-muted: #64748b;
+    --fr-primary: #5b46ff;
+    --fr-primary-soft: rgba(91, 70, 255, 0.09);
+    --fr-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+  }
+  [data-theme="dark"] {
+    --fr-bg: #090b14;
+    --fr-surface: #141626;
+    --fr-surface-alt: rgba(255, 255, 255, 0.03);
+    --fr-border: rgba(255, 255, 255, 0.08);
+    --fr-text: #f8fafc;
+    --fr-muted: #94a3b8;
+    --fr-primary: #8e7dff;
+    --fr-primary-soft: rgba(142, 125, 255, 0.14);
+    --fr-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+  }
 
-    [data-theme="dark"] body {
-        background: radial-gradient(circle at 12% 8%, rgba(124, 107, 255, 0.14), transparent 38%),
-                    radial-gradient(circle at 88% 85%, rgba(56, 189, 248, 0.08), transparent 42%),
-                    #0b1120;
-    }
+  body {
+    background-color: var(--fr-bg);
+    color: var(--fr-text);
+    font-family: "Be Vietnam Pro", system-ui, sans-serif;
+    margin: 0;
+  }
 
-    .friends-container {
-        max-width: 1180px;
-        margin: 28px auto 56px;
-        padding: 0 24px;
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-    }
+  /* ================= LỚP 2: KHUNG 3 VÙNG ================= */
+  .friends-shell {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 22px 24px 40px;
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr) 300px;
+    gap: 22px;
+    align-items: start;
+    box-sizing: border-box;
+  }
 
-    .surface-card {
-        background: var(--bg-surface);
-        border: 1px solid var(--border-color);
-        border-radius: 18px;
-        box-shadow: var(--shadow-card);
+  @media (max-width: 1120px) {
+    .friends-shell {
+      grid-template-columns: 230px minmax(0, 1fr);
     }
+    .f-right-panel {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 780px) {
+    .friends-shell {
+      grid-template-columns: 1fr;
+      padding: 16px;
+    }
+  }
 
-    .friends-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 12px;
-    }
-    .friends-header h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
-    .friends-header p { font-size: 0.88rem; color: var(--text-muted); }
+  /* ================= LỚP 3: CỘT TRÁI (SIDEBAR DỌC) ================= */
+  .f-sidebar {
+    position: sticky;
+    top: 84px;
+    background: var(--fr-surface);
+    border: 1px solid var(--fr-border);
+    border-radius: 20px;
+    padding: 14px;
+    box-shadow: var(--fr-shadow);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: calc(100vh - 120px);
+    box-sizing: border-box;
+  }
+  @media (max-width: 780px) {
+    .f-sidebar { position: static; min-height: auto; }
+  }
 
-    /* Bố cục 2 cột chính: Trái (1.65fr) - Phải (1fr) */
-    .friends-grid {
-        display: grid;
-        grid-template-columns: 1.65fr 1fr;
-        gap: 22px;
-        align-items: start;
-    }
+  .f-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .f-nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 42px;
+    padding: 0 12px;
+    border-radius: 12px;
+    text-decoration: none;
+    color: var(--fr-text);
+    font-size: 0.86rem;
+    font-weight: 600;
+    transition: all 0.15s ease;
+  }
+  .f-nav-item:hover {
+    background: var(--fr-surface-alt);
+  }
+  .f-nav-item.active {
+    background: var(--fr-primary-soft);
+    color: var(--fr-primary);
+    font-weight: 700;
+  }
+  .f-nav-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .f-nav-left i,
+  .f-nav-left svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+  }
+  .dot-online-nav {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22c55e;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .f-badge {
+    min-width: 24px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--fr-surface-alt);
+    border: 1px solid var(--fr-border);
+    color: var(--fr-muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .f-nav-item.active .f-badge {
+    background: rgba(91, 70, 255, 0.16);
+    border-color: transparent;
+    color: var(--fr-primary);
+  }
 
-    @media (max-width: 940px) {
-        .friends-grid { grid-template-columns: 1fr; }
-    }
+  .f-side-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .f-stats-card {
+    background: var(--fr-primary-soft);
+    border-radius: 14px;
+    padding: 14px 12px;
+  }
+  .f-stats-title {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--fr-text);
+    margin-bottom: 10px;
+  }
+  .f-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    text-align: center;
+  }
+  .f-stat-val {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--fr-text);
+    line-height: 1.2;
+  }
+  .f-stat-lbl {
+    font-size: 0.68rem;
+    color: var(--fr-muted);
+    margin-top: 2px;
+  }
 
-    .left-stack, .right-stack {
-        display: flex;
-        flex-direction: column;
-        gap: 18px;
-    }
+  .btn-back-lobby {
+    height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #7c6bff, #5b46ff);
+    color: #ffffff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(91, 70, 255, 0.25);
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+  .btn-back-lobby:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+  }
 
-    /* Thanh tìm kiếm */
-    .search-bar-card {
-        padding: 10px 16px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-    .search-bar-card input {
-        flex: 1;
-        border: none;
-        outline: none;
-        background: transparent;
-        color: var(--text-main);
-        font-size: 0.88rem;
-        height: 32px;
-    }
+  /* ================= LỚP 4: CỘT GIỮA (KHU VỰC CHÍNH) ================= */
+  .f-center {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+  .f-page-title {
+    font-size: 1.65rem;
+    font-weight: 800;
+    margin: 0 0 4px;
+    letter-spacing: -0.02em;
+  }
+  .f-page-sub {
+    font-size: 0.9rem;
+    color: var(--fr-muted);
+    margin: 0;
+  }
 
-    /* Hàng 5 tab lọc trạng thái */
-    .tabs-pill-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
+  /* Thanh Tìm kiếm & Sắp xếp */
+  .f-toolbar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  @media (max-width: 560px) {
+    .f-toolbar { flex-direction: column; align-items: stretch; }
+  }
+  .f-search-wrap {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+  .f-search-wrap i,
+  .f-search-wrap svg {
+    position: absolute !important;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 17px;
+    height: 17px;
+    color: var(--fr-muted);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .f-search-input {
+    width: 100%;
+    height: 44px;
+    padding: 0 14px 0 42px;
+    border-radius: 12px;
+    border: 1px solid var(--fr-border);
+    background: var(--fr-surface);
+    color: var(--fr-text);
+    font-size: 0.86rem;
+    outline: none;
+    box-sizing: border-box;
+    box-shadow: var(--fr-shadow);
+  }
+  .f-search-input:focus {
+    border-color: var(--fr-primary);
+  }
+  .f-sort-select {
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--fr-border);
+    background: var(--fr-surface);
+    color: var(--fr-text);
+    font-size: 0.84rem;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+    box-shadow: var(--fr-shadow);
+  }
 
-    .status-tab-pill {
-        padding: 7px 14px;
-        border-radius: 999px;
-        border: 1px solid var(--border-color);
-        background: var(--bg-surface);
-        font-size: 0.79rem;
-        font-weight: 600;
-        text-decoration: none;
-        color: var(--text-muted);
-        transition: all 0.15s;
-    }
-    .status-tab-pill:hover {
-        border-color: var(--primary);
-        color: var(--primary);
-    }
-    .status-tab-pill.active {
-        background: var(--bg-pill-active);
-        border-color: var(--primary);
-        color: var(--primary);
-        font-weight: 700;
-    }
+  .f-sec-title {
+    font-size: 1rem;
+    font-weight: 800;
+    margin: 0 0 10px;
+    color: var(--fr-text);
+  }
 
-    .card-pad { padding: 20px 22px; }
+  .f-empty-banner {
+    padding: 13px 16px;
+    border-radius: 12px;
+    background: var(--fr-primary-soft);
+    border: 1px solid rgba(91, 70, 255, 0.14);
+    color: var(--fr-primary);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
 
-    .section-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 14px;
-    }
-    .section-head h3 { font-size: 0.98rem; font-weight: 800; }
+  .f-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .f-card {
+    background: var(--fr-surface);
+    border: 1px solid var(--fr-border);
+    border-radius: 16px;
+    padding: 16px 18px;
+    box-shadow: var(--fr-shadow);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    transition: border-color 0.15s ease;
+  }
+  .f-card:hover {
+    border-color: rgba(91, 70, 255, 0.35);
+  }
+  @media (max-width: 640px) {
+    .f-card { flex-direction: column; align-items: flex-start; }
+  }
 
-    .list-stack {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-    }
+  .f-card-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+  .f-ava-box {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .f-ava-box img,
+  .f-ava-fallback {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    background: linear-gradient(135deg, #5b46ff, #8b5cf6);
+    color: #fff;
+    font-weight: 800;
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .f-status-dot {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid var(--fr-surface);
+    background: #22c55e;
+  }
+  .f-card-name {
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: var(--fr-text);
+  }
+  .f-card-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 3px;
+    font-size: 0.8rem;
+    color: var(--fr-muted);
+  }
+  .f-lvl-pill {
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--fr-primary-soft);
+    color: var(--fr-primary);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+  .f-card-goal {
+    margin-top: 5px;
+    font-size: 0.8rem;
+    color: var(--fr-muted);
+    line-height: 1.4;
+  }
 
-    .person-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 10px;
-        padding: 10px 12px;
-        border-radius: 13px;
-        background: var(--bg-subtle);
-        border: 1px solid var(--border-color);
-    }
+  .f-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .btn-f-primary {
+    height: 36px;
+    padding: 0 15px;
+    border-radius: 10px;
+    border: none;
+    background: var(--fr-primary);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .btn-f-primary:hover { filter: brightness(1.08); }
+  .btn-f-outline {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--fr-border);
+    background: var(--fr-surface);
+    color: var(--fr-text);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .btn-f-outline:hover {
+    border-color: var(--fr-primary);
+    color: var(--fr-primary);
+  }
+  .btn-f-more {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--fr-border);
+    background: var(--fr-surface);
+    color: var(--fr-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
 
-    .ava-circle-wrap { position: relative; width: 40px; height: 40px; flex-shrink: 0; }
-    .ava-circle {
-        width: 100%;
-        height: 100%;
-        border-radius: 50%;
-        background: linear-gradient(135deg, #5b46ff, #8b5cf6);
-        color: #fff;
-        font-weight: 700;
-        font-size: 0.9rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        object-fit: cover;
-    }
-    .ava-menu-trigger {
-        cursor: pointer;
-        transition: transform 0.12s, box-shadow 0.12s;
-        border-radius: 50%;
-    }
-    .ava-menu-trigger:hover {
-        transform: scale(1.05);
-        box-shadow: 0 0 0 2px var(--primary);
-    }
-    .dot-status {
-        position: absolute;
-        right: 0;
-        bottom: 0;
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        border: 2px solid var(--bg-surface);
-    }
-    .dot-online { background: #22c55e; }
-    .dot-offline { background: #94a3b8; }
+  .f-menu-wrap { position: relative; }
+  .f-dropdown {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 42px;
+    min-width: 215px;
+    background: var(--fr-surface);
+    border: 1px solid var(--fr-border);
+    border-radius: 12px;
+    padding: 6px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16);
+    z-index: 90;
+  }
+  .f-dropdown.open { display: block; }
+  .f-dropdown a,
+  .f-dropdown button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    text-decoration: none;
+    background: transparent;
+    border: none;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--fr-text);
+    cursor: pointer;
+    box-sizing: border-box;
+  }
+  .f-dropdown a:hover,
+  .f-dropdown button:hover {
+    background: var(--fr-surface-alt);
+  }
 
-    /* Thẻ gợi ý bên phải */
-    .suggest-item-card {
-        padding: 12px 14px;
-        border-radius: 13px;
-        background: var(--bg-subtle);
-        border: 1px solid var(--border-color);
-    }
-
-    .topic-mini-tag {
-        display: inline-block;
-        padding: 2px 8px;
-        border-radius: 999px;
-        background: var(--bg-surface);
-        border: 1px solid var(--border-color);
-        font-size: 0.71rem;
-        font-weight: 600;
-        color: var(--text-main);
-    }
-
-    .stats-card {
-        padding: 15px 18px;
-        text-align: center;
-        font-size: 0.82rem;
-        font-weight: 700;
-        color: var(--text-muted);
-    }
-
-    /* Dropdown thao tác thêm & avatar */
-    .more-menu-wrap { position: relative; }
-    .more-dropdown {
-        display: none;
-        position: absolute;
-        right: 0;
-        top: 36px;
-        min-width: 195px;
-        background: var(--bg-surface);
-        border: 1px solid var(--border-color);
-        border-radius: 12px;
-        padding: 5px;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
-        z-index: 80;
-    }
-    .more-dropdown.open { display: block; }
-    .more-dropdown.ava-dropdown {
-        left: 0;
-        right: auto;
-        top: 46px;
-        min-width: 220px;
-    }
-    .more-dropdown button,
-    .more-dropdown a {
-        display: block;
-        width: 100%;
-        text-align: left;
-        text-decoration: none;
-        background: transparent;
-        border: none;
-        padding: 8px 10px;
-        border-radius: 8px;
-        font-size: 0.81rem;
-        font-weight: 600;
-        color: var(--text-main);
-        cursor: pointer;
-        box-sizing: border-box;
-    }
-    .more-dropdown button:hover,
-    .more-dropdown a:hover { background: var(--bg-subtle); }
-
-    .modal-badge-icon {
-        width: 64px;
-        height: 64px;
-        border-radius: 50%;
-        background: radial-gradient(circle at 30% 30%, #a78bfa, #5b46ff);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.7rem;
-        color: #fff;
-        margin: 0 auto 14px;
-        box-shadow: 0 10px 24px rgba(91, 70, 255, 0.35);
-    }
-
-    /* Badge số thông báo chưa đọc trên chuông */
-    .bell-unread-count-badge {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 18px;
-        height: 18px;
-        padding: 0 5px;
-        border-radius: 999px;
-        background: #ef4444;
-        color: #ffffff;
-        font-size: 0.68rem;
-        font-weight: 800;
-        line-height: 1;
-        box-shadow: 0 2px 6px rgba(239, 68, 68, 0.45);
-    }
+  /* ================= LỚP 5: CỘT PHẢI (GỢI Ý BẠN HỌC) ================= */
+  .f-right-panel {
+    position: sticky;
+    top: 84px;
+    background: var(--fr-surface);
+    border: 1px solid var(--fr-border);
+    border-radius: 20px;
+    padding: 20px 16px;
+    box-shadow: var(--fr-shadow);
+    box-sizing: border-box;
+  }
+  @media (max-width: 1120px) {
+    .f-right-panel { position: static; }
+  }
+  .f-right-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    margin: 0 0 3px;
+  }
+  .f-right-sub {
+    font-size: 0.78rem;
+    color: var(--fr-muted);
+    margin: 0 0 14px;
+  }
+  .f-sug-list {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .f-sug-card {
+    border: 1px solid var(--fr-border);
+    border-radius: 14px;
+    padding: 12px;
+    background: var(--fr-surface-alt);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .f-sug-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .f-sug-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .f-sug-ava {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: linear-gradient(135deg, #5b46ff, #8b5cf6);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.88rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .f-sug-name {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--fr-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .f-sug-tags {
+    font-size: 0.72rem;
+    color: var(--fr-muted);
+    margin-top: 2px;
+  }
+  .btn-sug-add {
+    width: 100%;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--fr-border);
+    background: var(--fr-surface);
+    color: var(--fr-text);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .btn-sug-add:hover {
+    border-color: var(--fr-primary);
+    color: var(--fr-primary);
+  }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="friends-container">
-    <!-- Tiêu đề trang -->
-    <div class="friends-header">
-        <div>
-            <h1>Quản lý bạn bè & Tìm kiếm người học</h1>
-            <p>Kết nối, trò chuyện và luyện nói cùng bạn học từ khắp nơi</p>
+{% set cur_tab = tab | default('all') %}
+{% set online_list = friends_list|selectattr('is_online')|list %}
+{% set total_friends = friends_list|length %}
+
+<div class="friends-shell">
+  <!-- LỚP 3: SIDEBAR ĐIỀU HƯỚNG DỌC -->
+  <aside class="f-sidebar">
+    <nav class="f-nav" aria-label="Lọc danh sách bạn học">
+      <a href="{{ url_for('connect.friends', tab='all') }}" class="f-nav-item {% if cur_tab == 'all' %}active{% endif %}">
+        <span class="f-nav-left"><i data-lucide="users"></i><span>Tất cả bạn bè</span></span>
+        <span class="f-badge">{{ total_friends }}</span>
+      </a>
+      <a href="{{ url_for('connect.friends', tab='online') }}" class="f-nav-item {% if cur_tab == 'online' %}active{% endif %}">
+        <span class="f-nav-left"><span class="dot-online-nav"></span><i data-lucide="user-check"></i><span>Đang trực tuyến</span></span>
+        <span class="f-badge">{{ online_list|length }}</span>
+      </a>
+      <a href="{{ url_for('connect.friends', tab='received') }}" class="f-nav-item {% if cur_tab == 'received' %}active{% endif %}">
+        <span class="f-nav-left"><i data-lucide="inbox"></i><span>Lời mời đã nhận</span></span>
+        <span class="f-badge">{{ received_reqs|length }}</span>
+      </a>
+      <a href="{{ url_for('connect.friends', tab='sent') }}" class="f-nav-item {% if cur_tab == 'sent' %}active{% endif %}">
+        <span class="f-nav-left"><i data-lucide="send"></i><span>Lời mời đã gửi</span></span>
+        <span class="f-badge">{{ sent_reqs|length }}</span>
+      </a>
+    </nav>
+
+    <div class="f-side-footer">
+      <div class="f-stats-card">
+        <div class="f-stats-title">Thống kê bạn học</div>
+        <div class="f-stats-grid">
+          <div>
+            <div class="f-stat-val">{{ total_friends }}</div>
+            <div class="f-stat-lbl">Bạn bè</div>
+          </div>
+          <div>
+            <div class="f-stat-val">{{ friend_calls_count | default(0) }}</div>
+            <div class="f-stat-lbl">Cuộc gọi</div>
+          </div>
+          <div>
+            <div class="f-stat-val">{{ "%.1f"|format(total_talk_hours | default(0.0)) }}h</div>
+            <div class="f-stat-lbl">Đàm thoại</div>
+          </div>
         </div>
-        <a href="{{ url_for('connect.lobby') }}" class="btn btn-primary btn-sm">🎙️ Về sảnh ghép đôi</a>
+      </div>
+
+      <a href="{{ url_for('connect.lobby') }}" class="btn-back-lobby">
+        <i data-lucide="mic" style="width:16px;height:16px;"></i>
+        <span>Về sảnh ghép đôi</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- LỚP 4: KHU VỰC GIỮA -->
+  <main class="f-center">
+    <div>
+      <h1 class="f-page-title">Bạn bè & Người học</h1>
+      <p class="f-page-sub">Quản lý kết nối, trò chuyện và tìm bạn luyện nói 1-1</p>
     </div>
 
-    <div class="friends-grid">
-        <!-- CỘT TRÁI -->
-        <div class="left-stack">
-            <!-- Ô tìm kiếm -->
-            <form method="GET" action="{{ url_for('connect.friends') }}" class="surface-card search-bar-card" id="friendSearchForm">
-                <input type="hidden" name="tab" value="{{ tab }}">
-                <span style="color:var(--text-muted); font-size:0.95rem;">🔍</span>
-                <input type="text" name="q" id="liveSearchInput" value="{{ q }}" placeholder="Tìm kiếm bạn học theo tên, ID (@username)...">
-                {% if q %}
-                <a href="{{ url_for('connect.friends', tab=tab) }}" style="font-size:0.78rem; color:var(--text-muted); text-decoration:none; font-weight:700;">✕ Xóa</a>
-                {% endif %}
+    <!-- Thanh tìm kiếm & sắp xếp -->
+    <form method="GET" action="{{ url_for('connect.friends') }}" class="f-toolbar">
+      <input type="hidden" name="tab" value="{{ cur_tab }}">
+      <div class="f-search-wrap">
+        <i data-lucide="search"></i>
+        <input type="text" name="q" id="friendSearchInput" class="f-search-input"
+               value="{{ q | default('') }}"
+               placeholder="Tìm kiếm bạn học theo tên, ID (@username)...">
+      </div>
+      <select id="friendSortSelect" class="f-sort-select" aria-label="Sắp xếp">
+        <option value="online">Đang online</option>
+        <option value="name">Tên A–Z</option>
+      </select>
+    </form>
+
+    <!-- Lời mời kết bạn đang chờ -->
+    {% if cur_tab in ('all', 'received') %}
+    <section>
+      <h2 class="f-sec-title">Lời mời kết bạn đang chờ ({{ received_reqs|length }})</h2>
+      {% if received_reqs %}
+      <div class="f-list">
+        {% for req in received_reqs %}
+        {% set _r_ava = req['anh_dai_dien'] %}
+        {% set _r_src = (_r_ava if (_r_ava.startswith('http') or _r_ava.startswith('data:')) else url_for('static', filename=_r_ava)) if _r_ava else '' %}
+        <div class="f-card">
+          <div class="f-card-left">
+            <div class="f-ava-box">
+              {% if _r_src %}<img src="{{ _r_src }}" alt="{{ req['ten_hien_thi'] }}">
+              {% else %}<div class="f-ava-fallback">{{ (req['ten_hien_thi'] or 'U')[0]|upper }}</div>{% endif %}
+            </div>
+            <div>
+              <div class="f-card-name">{{ req['ten_hien_thi'] }}</div>
+              <div class="f-card-meta">
+                <span>@{{ req['username'] or req['ma_nguoi_gui'] }}</span>
+                <span class="f-lvl-pill">{{ req['ma_trinh_do'] or 'B1' }}</span>
+              </div>
+              {% if req['loi_nhan_ngan'] %}
+              <div class="f-card-goal">"{{ req['loi_nhan_ngan'] }}"</div>
+              {% endif %}
+            </div>
+          </div>
+          <div class="f-actions">
+            <form method="POST" action="{{ url_for('connect.friends', tab=cur_tab, q=q) }}" style="margin:0;">
+              <input type="hidden" name="action" value="accept_request">
+              <input type="hidden" name="req_id" value="{{ req['ma_loi_moi'] }}">
+              <button type="submit" class="btn-f-primary">Chấp nhận</button>
             </form>
-
-            <!-- 5 Pill lọc trạng thái -->
-            {% set online_count = friends_list | selectattr('is_online', 'equalto', 1) | list | length %}
-            <div class="tabs-pill-row">
-                <a href="{{ url_for('connect.friends', tab='all', q=q) }}" class="status-tab-pill {% if tab=='all' %}active{% endif %}">
-                    Tất cả bạn bè (<span id="count-all-friends">{{ friends_list|length }}</span>)
-                </a>
-                <a href="{{ url_for('connect.friends', tab='online', q=q) }}" class="status-tab-pill {% if tab=='online' %}active{% endif %}">
-                    Đang trực tuyến (<span id="count-online-friends">{{ online_count }}</span>)
-                </a>
-                <a href="{{ url_for('connect.friends', tab='received', q=q) }}" class="status-tab-pill {% if tab=='received' %}active{% endif %}">
-                    Lời mời đã nhận (<span id="count-received-reqs">{{ received_reqs|length }}</span>)
-                </a>
-                <a href="{{ url_for('connect.friends', tab='sent', q=q) }}" class="status-tab-pill {% if tab=='sent' %}active{% endif %}">
-                    Lời mời đã gửi (<span id="count-sent-reqs">{{ sent_reqs|length }}</span>)
-                </a>
-                <a href="{{ url_for('connect.friends', tab='discover', q=q) }}" class="status-tab-pill {% if tab=='discover' %}active{% endif %}">
-                    Tìm người học mới
-                </a>
-            </div>
-
-            <!-- Khối 1: Lời mời kết bạn đang chờ -->
-            <div class="surface-card card-pad">
-                <div class="section-head">
-                    <h3>{% if tab == 'sent' %}Lời mời kết bạn đã gửi{% else %}Lời mời kết bạn đang chờ{% endif %}</h3>
-                    <span style="font-size:0.76rem; color:var(--text-muted);">
-                        {% if tab == 'sent' %}{{ sent_reqs|length }} lời mời đang chờ{% else %}{{ received_reqs|length }} yêu cầu mới{% endif %}
-                    </span>
-                </div>
-
-                <div class="list-stack">
-                    {% if tab == 'sent' %}
-                        {% if sent_reqs %}
-                            {% for r in sent_reqs %}
-                            <div class="person-row">
-                                <div style="display:flex; align-items:center; gap:11px;">
-                                    <div class="ava-circle-wrap">
-                                        <div class="ava-circle">{{ (r['ten_hien_thi'] or 'U')[0]|upper }}</div>
-                                    </div>
-                                    <div>
-                                        <div style="font-size:0.88rem; font-weight:700;">{{ r['ten_hien_thi'] }}</div>
-                                        <div style="font-size:0.76rem; color:var(--text-muted);">
-                                            @{{ r['username'] or 'user' }} • {{ r['ma_trinh_do'] or 'B1' }}{% if r['loi_nhan_ngan'] %} • "{{ r['loi_nhan_ngan'] }}"{% endif %}
-                                        </div>
-                                    </div>
-                                </div>
-                                <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;">
-                                    <input type="hidden" name="action" value="cancel_sent_request">
-                                    <input type="hidden" name="req_id" value="{{ r['ma_loi_moi'] }}">
-                                    <button type="submit" class="btn btn-sm">Thu hồi</button>
-                                </form>
-                            </div>
-                            {% endfor %}
-                        {% else %}
-                            <div style="font-size:0.82rem; color:var(--text-muted);">Bạn chưa gửi lời mời kết bạn nào đang chờ.</div>
-                        {% endif %}
-                    {% else %}
-                        {% if received_reqs %}
-                            {% for r in received_reqs %}
-                            {% set _r_ava = r['anh_dai_dien'] %}
-                            {% set _r_src = (_r_ava if (_r_ava.startswith('http') or _r_ava.startswith('data:')) else url_for('static', filename=_r_ava)) if _r_ava else '' %}
-                            <div class="person-row">
-                                <div style="display:flex; align-items:center; gap:11px;">
-                                    <div class="ava-circle-wrap">
-                                        {% if _r_src %}
-                                        <img src="{{ _r_src }}" class="ava-circle" alt="{{ (r['ten_hien_thi'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                                        <div class="ava-circle" style="display:none;">{{ (r['ten_hien_thi'] or 'U')[0]|upper }}</div>
-                                        {% else %}
-                                        <div class="ava-circle">{{ (r['ten_hien_thi'] or 'U')[0]|upper }}</div>
-                                        {% endif %}
-                                    </div>
-                                    <div>
-                                        <div style="font-size:0.88rem; font-weight:700;">{{ r['ten_hien_thi'] }}</div>
-                                        <div style="font-size:0.76rem; color:var(--text-muted);">
-                                            @{{ r['username'] or 'user' }} • {{ r['ma_trinh_do'] or 'B1' }}{% if r['loi_nhan_ngan'] %} • {{ r['loi_nhan_ngan'] }}{% endif %}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div style="display:flex; align-items:center; gap:8px;">
-                                    <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;">
-                                        <input type="hidden" name="action" value="accept_request">
-                                        <input type="hidden" name="req_id" value="{{ r['ma_loi_moi'] }}">
-                                        <button type="submit" class="btn btn-sm btn-primary">Chấp nhận</button>
-                                    </form>
-                                    <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;">
-                                        <input type="hidden" name="action" value="reject_request">
-                                        <input type="hidden" name="req_id" value="{{ r['ma_loi_moi'] }}">
-                                        <button type="submit" class="btn btn-sm">Từ chối</button>
-                                    </form>
-                                </div>
-                            </div>
-                            {% endfor %}
-                        {% else %}
-                            <div style="font-size:0.82rem; color:var(--text-muted);">Không có lời mời kết bạn nào đang chờ xử lý.</div>
-                        {% endif %}
-
-                        {% if sent_reqs %}
-                            <div style="font-size:0.78rem; font-weight:700; color:var(--text-muted); margin-top:6px;">
-                                Lời mời bạn đã gửi ({{ sent_reqs|length }})
-                            </div>
-                            {% for r in sent_reqs %}
-                            <div class="person-row">
-                                <div style="display:flex; align-items:center; gap:11px;">
-                                    <div class="ava-circle-wrap">
-                                        <div class="ava-circle">{{ (r['ten_hien_thi'] or 'U')[0]|upper }}</div>
-                                    </div>
-                                    <div>
-                                        <div style="font-size:0.88rem; font-weight:700;">{{ r['ten_hien_thi'] }}</div>
-                                        <div style="font-size:0.76rem; color:var(--text-muted);">
-                                            @{{ r['username'] or 'user' }} • {{ r['ma_trinh_do'] or 'B1' }} • Đang chờ phản hồi
-                                        </div>
-                                    </div>
-                                </div>
-                                <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;">
-                                    <input type="hidden" name="action" value="cancel_sent_request">
-                                    <input type="hidden" name="req_id" value="{{ r['ma_loi_moi'] }}">
-                                    <button type="submit" class="btn btn-sm">Thu hồi</button>
-                                </form>
-                            </div>
-                            {% endfor %}
-                        {% endif %}
-                    {% endif %}
-                </div>
-            </div>
-
-            <!-- Khối 2: Danh sách bạn bè -->
-            <div class="surface-card card-pad">
-                <div class="section-head">
-                    <h3>Danh sách bạn bè</h3>
-                    <span style="font-size:0.76rem; color:var(--text-muted);">{{ friends_list|length }} người bạn</span>
-                </div>
-
-                <div class="list-stack" id="friendsListContainer">
-                    {% set display_friends = (friends_list | selectattr('is_online', 'equalto', 1) | list) if tab == 'online' else friends_list %}
-                    {% if display_friends %}
-                        {% for f in display_friends %}
-                        {% set _f_ava = f['anh_dai_dien'] %}
-                        {% set _f_src = (_f_ava if (_f_ava.startswith('http') or _f_ava.startswith('data:')) else url_for('static', filename=_f_ava)) if _f_ava else '' %}
-                        <div class="person-row friend-filterable-row" data-user-id="{{ f['ma_nguoi_dung'] }}" data-search="{{ (f['ten_hien_thi'] ~ ' ' ~ (f['username'] or ''))|lower }}">
-                            <div style="display:flex; align-items:center; gap:11px;">
-                                <!-- AVATAR BẠN BÈ (BẤM ĐỂ MỞ MENU ĐẦY ĐỦ) -->
-                                <div class="more-menu-wrap">
-                                    <div class="ava-circle-wrap ava-menu-trigger"
-                                         onclick="toggleMoreMenu(event, 'ava-menu-{{ f['ma_nguoi_dung'] }}')"
-                                         title="Nhấn để xem tùy chọn">
-                                        {% if _f_src %}
-                                        <img src="{{ _f_src }}" class="ava-circle" alt="{{ (f['ten_hien_thi'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                                        <div class="ava-circle" style="display:none;">{{ (f['ten_hien_thi'] or 'U')[0]|upper }}</div>
-                                        {% else %}
-                                        <div class="ava-circle">{{ (f['ten_hien_thi'] or 'U')[0]|upper }}</div>
-                                        {% endif %}
-                                        <span class="dot-status {% if f['is_online'] %}dot-online{% else %}dot-offline{% endif %}" data-status-dot="{{ f['ma_nguoi_dung'] }}"></span>
-                                    </div>
-
-                                    <div class="more-dropdown ava-dropdown" id="ava-menu-{{ f['ma_nguoi_dung'] }}">
-                                        <a href="{{ url_for('profile.view', user_id=f['ma_nguoi_dung']) }}">👤 Xem hồ sơ cá nhân</a>
-                                        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;">
-                                            <input type="hidden" name="action" value="toggle_restrict">
-                                            <input type="hidden" name="friend_id" value="{{ f['ma_nguoi_dung'] }}">
-                                            <button type="submit">
-                                                {% if f['han_che_online'] %}👁️ Bỏ hạn chế bạn bè{% else %}🙈 Hạn chế bạn bè (ẩn online){% endif %}
-                                            </button>
-                                        </form>
-                                        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Xác nhận hủy kết bạn với {{ f['ten_hien_thi']|e }}?');">
-                                            <input type="hidden" name="action" value="unfriend">
-                                            <input type="hidden" name="friend_id" value="{{ f['ma_nguoi_dung'] }}">
-                                            <button type="submit" style="color:var(--danger);">💔 Hủy kết bạn</button>
-                                        </form>
-                                        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Chặn {{ f['ten_hien_thi']|e }} sẽ đồng thời hủy kết bạn và ẩn mọi tương tác. Tiếp tục?');">
-                                            <input type="hidden" name="action" value="block_user">
-                                            <input type="hidden" name="target_id" value="{{ f['ma_nguoi_dung'] }}">
-                                            <button type="submit" style="color:var(--danger);">🚫 Chặn người dùng</button>
-                                        </form>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <div style="font-size:0.88rem; font-weight:700;">{{ f['ten_hien_thi'] }}</div>
-                                    <div style="font-size:0.76rem; color:var(--text-muted);">
-                                        @{{ f['username'] or 'learner' }} • {{ f['ma_trinh_do'] or 'B1' }} •
-                                        <span data-status-text="{{ f['ma_nguoi_dung'] }}">
-                                        {% if f['is_online'] %}
-                                            Mục tiêu: {{ f['ten_muc_tieu'] or 'Giao tiếp tự nhiên' }}
-                                        {% else %}
-                                            Offline
-                                        {% endif %}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div style="display:flex; align-items:center; gap:8px;">
-                                {% if f['is_online'] %}
-                                <button type="button" class="btn btn-sm btn-primary" onclick="openFriendCallModal('{{ f['ten_hien_thi']|e }}')">
-                                    📞 Gọi ngay
-                                </button>
-                                {% endif %}
-                                <a href="{{ url_for('connect.chat', friend_id=f['ma_nguoi_dung']) }}" class="btn btn-sm">
-                                    💬 Nhắn tin
-                                </a>
-
-                                <div class="more-menu-wrap">
-                                    <button type="button" class="btn btn-sm" style="padding:0 10px;" onclick="toggleMoreMenu(event, 'menu-{{ f['ma_nguoi_dung'] }}')">•••</button>
-                                    <div class="more-dropdown" id="menu-{{ f['ma_nguoi_dung'] }}">
-                                        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Xác nhận hủy kết bạn với {{ f['ten_hien_thi']|e }}?');">
-                                            <input type="hidden" name="action" value="unfriend">
-                                            <input type="hidden" name="friend_id" value="{{ f['ma_nguoi_dung'] }}">
-                                            <button type="submit">💔 Hủy kết bạn</button>
-                                        </form>
-                                        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Chặn {{ f['ten_hien_thi']|e }} sẽ đồng thời hủy kết bạn và ẩn mọi tương tác. Tiếp tục?');">
-                                            <input type="hidden" name="action" value="block_user">
-                                            <input type="hidden" name="target_id" value="{{ f['ma_nguoi_dung'] }}">
-                                            <button type="submit" style="color:var(--danger);">🚫 Chặn người dùng</button>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        {% endfor %}
-                    {% else %}
-                        <div style="font-size:0.82rem; color:var(--text-muted);">Chưa có bạn bè nào trong danh mục này.</div>
-                    {% endif %}
-                </div>
-            </div>
+            <form method="POST" action="{{ url_for('connect.friends', tab=cur_tab, q=q) }}" style="margin:0;">
+              <input type="hidden" name="action" value="reject_request">
+              <input type="hidden" name="req_id" value="{{ req['ma_loi_moi'] }}">
+              <button type="submit" class="btn-f-outline">Từ chối</button>
+            </form>
+          </div>
         </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="f-empty-banner">Không có lời mời nào đang chờ xử lý</div>
+      {% endif %}
+    </section>
+    {% endif %}
 
-        <!-- CỘT PHẢI -->
-        <div class="right-stack">
-            <div class="surface-card card-pad">
-                <div class="section-head" style="margin-bottom:4px;">
-                    <h3>Tìm kiếm & Gợi ý bạn học</h3>
+    <!-- Danh sách chính theo tab -->
+    {% if cur_tab in ('all', 'online') %}
+      {% set list_to_show = online_list if cur_tab == 'online' else friends_list %}
+      <section>
+        <h2 class="f-sec-title">
+          {% if cur_tab == 'online' %}Đang trực tuyến ({{ list_to_show|length }})
+          {% else %}Danh sách bạn bè ({{ list_to_show|length }}){% endif %}
+        </h2>
+        {% if list_to_show %}
+        <div class="f-list" id="friendsCardList">
+          {% for f in list_to_show %}
+          {% set _f_ava = f['anh_dai_dien'] %}
+          {% set _f_src = (_f_ava if (_f_ava.startswith('http') or _f_ava.startswith('data:')) else url_for('static', filename=_f_ava)) if _f_ava else '' %}
+          <div class="f-card"
+               data-name="{{ (f['ten_hien_thi'] or '')|lower }}"
+               data-online="{{ 1 if f['is_online'] else 0 }}"
+               data-search="{{ (f['ten_hien_thi'] or '')|lower }} {{ (f['username'] or '')|lower }}">
+            <div class="f-card-left">
+              <div class="f-ava-box" onclick="location.href='{{ url_for('profile.view', user_id=f['ma_nguoi_dung']) }}'" title="Xem hồ sơ">
+                {% if _f_src %}<img src="{{ _f_src }}" alt="{{ f['ten_hien_thi'] }}">
+                {% else %}<div class="f-ava-fallback">{{ (f['ten_hien_thi'] or 'U')[0]|upper }}</div>{% endif %}
+                <span class="f-status-dot" style="background:{{ '#22c55e' if f['is_online'] else '#94a3b8' }};"></span>
+              </div>
+              <div>
+                <div class="f-card-name">{{ f['ten_hien_thi'] }}</div>
+                <div class="f-card-meta">
+                  <span>@{{ f['username'] or f['ma_nguoi_dung'] }}</span>
+                  <span class="f-lvl-pill">{{ f['ma_trinh_do'] or 'B1' }}</span>
                 </div>
-                <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:14px;">
-                    {% if q %}Kết quả tìm kiếm cho "{{ q }}"{% else %}Khám phá bạn học phù hợp{% endif %}
+                <div class="f-card-goal">
+                  {% if f['ten_muc_tieu'] %}Mục tiêu: {{ f['ten_muc_tieu'] }}
+                  {% else %}Mục tiêu: Giao tiếp tự nhiên, phản xạ tự tin, luyện nói mỗi ngày{% endif %}
                 </div>
-
-                <div class="list-stack">
-                    {% if suggestions %}
-                        {% for s in suggestions %}
-                        {% set _s_ava = s['anh_dai_dien'] %}
-                        {% set _s_src = (_s_ava if (_s_ava.startswith('http') or _s_ava.startswith('data:')) else url_for('static', filename=_s_ava)) if _s_ava else '' %}
-                        <div class="suggest-item-card">
-                            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                                <div style="display:flex; align-items:center; gap:10px;">
-                                    <a href="{{ url_for('profile.view', user_id=s['ma_nguoi_dung']) }}" class="ava-circle-wrap" style="width:36px; height:36px; text-decoration:none; display:block;" title="Xem hồ sơ cá nhân">
-                                        {% if _s_src %}
-                                        <img src="{{ _s_src }}" class="ava-circle" alt="{{ (s['ten_hien_thi'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                                        <div class="ava-circle" style="display:none;">{{ (s['ten_hien_thi'] or 'U')[0]|upper }}</div>
-                                        {% else %}
-                                        <div class="ava-circle">{{ (s['ten_hien_thi'] or 'U')[0]|upper }}</div>
-                                        {% endif %}
-                                    </a>
-                                    <div>
-                                        <a href="{{ url_for('profile.view', user_id=s['ma_nguoi_dung']) }}" style="font-size:0.86rem; font-weight:700; color:var(--text-main); text-decoration:none;">{{ s['ten_hien_thi'] }}</a>
-                                        <div style="font-size:0.73rem; color:var(--text-muted);">@{{ s['username'] or 'learner' }} • {{ s['ma_trinh_do'] or 'B1' }}</div>
-                                    </div>
-                                </div>
-
-                                <div style="display:flex; align-items:center; gap:6px;">
-                                    <button type="button" class="btn btn-sm" style="font-weight:700;" onclick="openSendRequestModal({{ s['ma_nguoi_dung'] }}, '{{ s['ten_hien_thi']|e }}')">
-                                        👤+ Kết bạn
-                                    </button>
-
-                                    <div class="more-menu-wrap">
-                                        <button type="button" class="btn btn-sm" style="padding:0 9px;" onclick="toggleMoreMenu(event, 'suggest-menu-{{ s['ma_nguoi_dung'] }}')">•••</button>
-                                        <div class="more-dropdown" id="suggest-menu-{{ s['ma_nguoi_dung'] }}">
-                                            <a href="{{ url_for('profile.view', user_id=s['ma_nguoi_dung']) }}">👤 Xem hồ sơ cá nhân</a>
-                                            <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;">
-                                                <input type="hidden" name="action" value="toggle_restrict">
-                                                <input type="hidden" name="friend_id" value="{{ s['ma_nguoi_dung'] }}">
-                                                <button type="submit">🙈 Hạn chế người dùng</button>
-                                            </form>
-                                            <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Chặn {{ s['ten_hien_thi']|e }}?');">
-                                                <input type="hidden" name="action" value="block_user">
-                                                <input type="hidden" name="target_id" value="{{ s['ma_nguoi_dung'] }}">
-                                                <button type="submit" style="color:var(--danger);">🚫 Chặn người dùng</button>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div style="font-size:0.74rem; color:var(--text-muted); margin-top:7px; display:flex; align-items:center; gap:6px;">
-                                <span data-suggest-dot="{{ s['ma_nguoi_dung'] }}" style="width:7px; height:7px; border-radius:50%; background:{{ '#22c55e' if s['is_online'] else '#94a3b8' }}; display:inline-block;"></span>
-                                <span data-suggest-text="{{ s['ma_nguoi_dung'] }}">{{ 'Trực tuyến' if s['is_online'] else 'Offline' }}</span>
-                                <span>• 📍 {{ 'Việt Nam' if s['ma_quoc_gia']=='VN' else (s['ma_quoc_gia'] or 'Việt Nam') }}</span>
-                            </div>
-
-                            {% if s['topics'] %}
-                            <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:7px;">
-                                {% for tp in s['topics'] %}
-                                <span class="topic-mini-tag">#{{ tp }}</span>
-                                {% endfor %}
-                            </div>
-                            {% endif %}
-                        </div>
-                        {% endfor %}
-                    {% else %}
-                        <div style="font-size:0.82rem; color:var(--text-muted);">
-                            Không tìm thấy người học mới phù hợp với từ khóa.
-                        </div>
-                    {% endif %}
-                </div>
+              </div>
             </div>
 
-            <div class="surface-card stats-card">
-                <span id="stat-friends-total">{{ friends_list|length }}</span> Bạn bè &nbsp;•&nbsp;
-                <span id="stat-friend-calls">{{ friend_calls_count | default(0) }}</span> cuộc gọi bạn bè &nbsp;•&nbsp;
-                <span id="stat-talk-hours">{{ total_talk_hours | default('0') }}</span> giờ đàm thoại
+            <div class="f-actions">
+              <a href="{{ url_for('practice.room', partner_id=f['ma_nguoi_dung']) }}" class="btn-f-primary">
+                <i data-lucide="phone" style="width:14px;height:14px;"></i><span>Gọi ngay</span>
+              </a>
+              <a href="{{ url_for('connect.chat', friend_id=f['ma_nguoi_dung']) }}" class="btn-f-outline">
+                <i data-lucide="message-square" style="width:14px;height:14px;"></i><span>Nhắn tin</span>
+              </a>
+              <div class="f-menu-wrap">
+                <button type="button" class="btn-f-more" onclick="toggleFriendMenu(event, 'fmenu-{{ f['ma_nguoi_dung'] }}')" aria-label="Tùy chọn">
+                  <i data-lucide="more-horizontal" style="width:16px;height:16px;"></i>
+                </button>
+                <div class="f-dropdown" id="fmenu-{{ f['ma_nguoi_dung'] }}">
+                  <a href="{{ url_for('profile.view', user_id=f['ma_nguoi_dung']) }}">👤 Xem hồ sơ cá nhân</a>
+                  <form method="POST" action="{{ url_for('connect.friends', tab=cur_tab, q=q) }}" style="margin:0;">
+                    <input type="hidden" name="action" value="toggle_restrict">
+                    <input type="hidden" name="friend_id" value="{{ f['ma_nguoi_dung'] }}">
+                    <button type="submit">{% if f['han_che_online'] %}👁️ Bỏ hạn chế bạn bè{% else %}🙈 Hạn chế bạn bè (ẩn online){% endif %}</button>
+                  </form>
+                  <form method="POST" action="{{ url_for('connect.friends', tab=cur_tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Xác nhận hủy kết bạn với {{ f['ten_hien_thi']|e }}?');">
+                    <input type="hidden" name="action" value="unfriend">
+                    <input type="hidden" name="friend_id" value="{{ f['ma_nguoi_dung'] }}">
+                    <button type="submit" style="color:#ef4444;">💔 Hủy kết bạn</button>
+                  </form>
+                  <form method="POST" action="{{ url_for('connect.friends', tab=cur_tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Xác nhận chặn {{ f['ten_hien_thi']|e }}?');">
+                    <input type="hidden" name="action" value="block_user">
+                    <input type="hidden" name="target_id" value="{{ f['ma_nguoi_dung'] }}">
+                    <button type="submit" style="color:#dc2626;">⛔ Chặn người dùng</button>
+                  </form>
+                </div>
+              </div>
             </div>
+          </div>
+          {% endfor %}
         </div>
-    </div>
-</div>
+        {% else %}
+        <div class="f-empty-banner">Chưa có bạn bè nào trong mục này.</div>
+        {% endif %}
+      </section>
+    {% elif cur_tab == 'sent' %}
+      <section>
+        <h2 class="f-sec-title">Lời mời đã gửi ({{ sent_reqs|length }})</h2>
+        {% if sent_reqs %}
+        <div class="f-list">
+          {% for req in sent_reqs %}
+          {% set _o_ava = req['anh_dai_dien'] %}
+          {% set _o_src = (_o_ava if (_o_ava.startswith('http') or _o_ava.startswith('data:')) else url_for('static', filename=_o_ava)) if _o_ava else '' %}
+          <div class="f-card">
+            <div class="f-card-left">
+              <div class="f-ava-box">
+                {% if _o_src %}<img src="{{ _o_src }}" alt="{{ req['ten_hien_thi'] }}">
+                {% else %}<div class="f-ava-fallback">{{ (req['ten_hien_thi'] or 'U')[0]|upper }}</div>{% endif %}
+              </div>
+              <div>
+                <div class="f-card-name">{{ req['ten_hien_thi'] }}</div>
+                <div class="f-card-meta"><span>@{{ req['username'] or req['ma_nguoi_nhan'] }}</span><span class="f-lvl-pill">{{ req['ma_trinh_do'] or 'B1' }}</span></div>
+              </div>
+            </div>
+            <form method="POST" action="{{ url_for('connect.friends', tab=cur_tab, q=q) }}" style="margin:0;">
+              <input type="hidden" name="action" value="cancel_sent_request">
+              <input type="hidden" name="req_id" value="{{ req['ma_loi_moi'] }}">
+              <button type="submit" class="btn-f-outline">Thu hồi lời mời</button>
+            </form>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="f-empty-banner">Bạn chưa gửi lời mời kết bạn nào.</div>
+        {% endif %}
+      </section>
+    {% endif %}
+  </main>
 
-<!-- MODAL GỬI LỜI MỜI KẾT BẠN -->
-<div class="modal-backdrop" id="sendReqModal">
-    <div class="modal-box" style="max-width:420px;">
-        <h3 style="font-size:1.05rem; font-weight:800;">Gửi lời mời kết bạn tới <span id="targetFriendName"></span></h3>
-        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin-top:12px;">
+  <!-- LỚP 5: CỘT PHẢI (GỢI Ý BẠN HỌC) -->
+  <aside class="f-right-panel">
+    <h2 class="f-right-title">Gợi ý bạn học</h2>
+    <p class="f-right-sub">Gợi ý dựa trên trình độ & chủ đề</p>
+
+    <div class="f-sug-list">
+      {% if suggestions %}
+        {% for s in suggestions[:6] %}
+        {% set _s_ava = s['anh_dai_dien'] %}
+        {% set _s_src = (_s_ava if (_s_ava.startswith('http') or _s_ava.startswith('data:')) else url_for('static', filename=_s_ava)) if _s_ava else '' %}
+        <div class="f-sug-card">
+          <div class="f-sug-top">
+            <div class="f-sug-user">
+              {% if _s_src %}<img src="{{ _s_src }}" class="f-sug-ava" alt="{{ s['ten_hien_thi'] }}">
+              {% else %}<div class="f-sug-ava">{{ (s['ten_hien_thi'] or 'U')[0]|upper }}</div>{% endif %}
+              <div style="min-width:0;">
+                <div class="f-sug-name">{{ s['ten_hien_thi'] }}</div>
+                <div class="f-sug-tags">
+                  {% if s['topics'] %}
+                    {% for t in s['topics'][:2] %}#{{ t }} {% endfor %}
+                  {% else %}
+                    #DailyLife #Travel
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            <span class="f-lvl-pill">{{ s['ma_trinh_do'] or 'B1' }}</span>
+          </div>
+          <form method="POST" action="{{ url_for('connect.friends', tab=cur_tab, q=q) }}" style="margin:0;">
             <input type="hidden" name="action" value="send_request">
-            <input type="hidden" name="target_id" id="targetFriendId">
-            <div class="form-group">
-                <label class="form-label">Lời nhắn làm quen (tối đa 100 ký tự)</label>
-                <input type="text" name="note" maxlength="100" class="form-input" placeholder="Chào bạn, mình cùng luyện nói tiếng Anh nhé!">
-            </div>
-            <div style="display:flex; justify-content:flex-end; gap:8px;">
-                <button type="button" class="btn" onclick="document.getElementById('sendReqModal').classList.remove('open')">Hủy</button>
-                <button type="submit" class="btn btn-primary">Gửi lời mời</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- MODAL ĐỔ CHUÔNG GỌI BẠN BÈ 30S -->
-<div class="modal-backdrop" id="friendCallModal">
-    <div class="modal-box" style="max-width:400px; text-align:center;">
-        <div class="modal-badge-icon">📞</div>
-        <h3 style="font-size:1.12rem; font-weight:800;">Đang gọi <span id="callingFriendName"></span>...</h3>
-        <p style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">
-            Đang đổ chuông (tự động ngắt sau <strong id="ringCountdown">30</strong> giây)
-        </p>
-        <div style="margin-top:18px;">
-            <button type="button" class="btn" style="background:var(--danger); color:#fff; border:none; width:100%;" onclick="closeFriendCallModal()">
-                Hủy cuộc gọi
+            <input type="hidden" name="target_id" value="{{ s['ma_nguoi_dung'] }}">
+            <button type="submit" class="btn-sug-add">
+              <i data-lucide="user-plus" style="width:14px;height:14px;"></i><span>Kết bạn</span>
             </button>
+          </form>
         </div>
+        {% endfor %}
+      {% else %}
+        <div style="font-size:0.8rem; color:var(--fr-muted); padding:8px 0;">Không có gợi ý mới lúc này.</div>
+      {% endif %}
     </div>
+  </aside>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-    const isEnFriends = (function() {
-        const srvLang = "{{ (current_user['ngon_ngu_giao_dien'] if current_user is defined and current_user and current_user['ngon_ngu_giao_dien'] else (user['ngon_ngu_giao_dien'] if user is defined and user and user['ngon_ngu_giao_dien'] else '')) }}";
-        const lang = (srvLang || localStorage.getItem('leatal_lang') || document.documentElement.lang || 'vi').toLowerCase();
-        return lang.startsWith('en');
-    })();
+  if (typeof lucide !== "undefined") lucide.createIcons();
 
-    // Đồng bộ ngôn ngữ tiếng Anh cho trang Friends khi chế độ 'en' được bật
-    (function applyFriendsI18n() {
-        if (!isEnFriends) return;
+  function toggleFriendMenu(e, menuId) {
+    e.stopPropagation();
+    document.querySelectorAll('.f-dropdown').forEach(m => { if (m.id !== menuId) m.classList.remove('open'); });
+    const el = document.getElementById(menuId);
+    if (el) el.classList.toggle('open');
+  }
+  document.addEventListener('click', () => {
+    document.querySelectorAll('.f-dropdown').forEach(m => m.classList.remove('open'));
+  });
 
-        document.title = 'Manage Friends & Find Learners - LEATAL';
-
-        const searchEl = document.getElementById('liveSearchInput');
-        if (searchEl) searchEl.placeholder = 'Search learners by name, ID (@username)...';
-
-        const noteEl = document.querySelector('#sendReqModal input[name="note"]');
-        if (noteEl) noteEl.placeholder = "Hi! Let's practice speaking English together!";
-
-        const textMap = {
-            'Quản lý bạn bè & Tìm kiếm người học': 'Manage Friends & Find Learners',
-            'Kết nối, trò chuyện và luyện nói cùng bạn học từ khắp nơi': 'Connect, chat, and practice speaking with learners worldwide',
-            '🎙️ Về sảnh ghép đôi': '🎙️ Back to Matching Lobby',
-            '✕ Xóa': '✕ Clear',
-            'Lời mời kết bạn đã gửi': 'Sent Friend Requests',
-            'Lời mời kết bạn đang chờ': 'Pending Friend Requests',
-            'Thu hồi': 'Cancel',
-            'Bạn chưa gửi lời mời kết bạn nào đang chờ.': 'You have no pending sent friend requests.',
-            'Chấp nhận': 'Accept',
-            'Từ chối': 'Decline',
-            'Không có lời mời kết bạn nào đang chờ xử lý.': 'No pending friend requests right now.',
-            'Danh sách bạn bè': 'Friends List',
-            '📞 Gọi ngay': '📞 Call Now',
-            '💬 Nhắn tin': '💬 Message',
-            '👤 Xem hồ sơ cá nhân': '👤 View Profile',
-            '🙈 Hạn chế bạn bè (ẩn online)': '🙈 Restrict (hide online)',
-            '👁️ Bỏ hạn chế bạn bè': '👁️ Unrestrict friend',
-            '🙈 Hạn chế người dùng': '🙈 Restrict user',
-            '💔 Hủy kết bạn': '💔 Unfriend',
-            '🚫 Chặn người dùng': '🚫 Block User',
-            'Chưa có bạn bè nào trong danh mục này.': 'No friends found in this category.',
-            'Tìm kiếm & Gợi ý bạn học': 'Search & Friend Suggestions',
-            'Khám phá bạn học phù hợp': 'Discover matching study partners',
-            '👤+ Kết bạn': '👤+ Add Friend',
-            'Trực tuyến': 'Online',
-            'Việt Nam': 'Vietnam',
-            'Không tìm thấy người học mới phù hợp với từ khóa.': 'No new learners match your search.',
-            'Lời nhắn làm quen (tối đa 100 ký tự)': 'Intro message (max 100 chars)',
-            'Hủy': 'Cancel',
-            'Gửi lời mời': 'Send Request',
-            'Hủy cuộc gọi': 'End Call',
-            'Bạn bè': 'Friends',
-            'cuộc gọi bạn bè': 'friend calls',
-            'giờ đàm thoại': 'talk hours',
-            'giây)': 'seconds)'
-        };
-
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-        while (walker.nextNode()) {
-            const node = walker.currentNode;
-            const raw = node.nodeValue;
-            const t = raw.trim();
-            if (!t) continue;
-
-            if (textMap[t]) {
-                node.nodeValue = raw.replace(t, textMap[t]);
-            } else if (t.startsWith('Tất cả bạn bè (')) {
-                node.nodeValue = raw.replace('Tất cả bạn bè', 'All Friends');
-            } else if (t.startsWith('Đang trực tuyến (')) {
-                node.nodeValue = raw.replace('Đang trực tuyến', 'Online Now');
-            } else if (t.startsWith('Lời mời đã nhận (')) {
-                node.nodeValue = raw.replace('Lời mời đã nhận', 'Received');
-            } else if (t.startsWith('Lời mời đã gửi (')) {
-                node.nodeValue = raw.replace('Lời mời đã gửi', 'Sent');
-            } else if (t === 'Tìm người học mới') {
-                node.nodeValue = raw.replace(t, 'Discover');
-            } else if (/^\d+\s+lời mời đang chờ$/.test(t)) {
-                node.nodeValue = raw.replace(t, t.replace('lời mời đang chờ', 'pending requests'));
-            } else if (/^\d+\s+yêu cầu mới$/.test(t)) {
-                node.nodeValue = raw.replace(t, t.replace('yêu cầu mới', 'new requests'));
-            } else if (/^\d+\s+người bạn$/.test(t)) {
-                node.nodeValue = raw.replace(t, t.replace('người bạn', 'friends'));
-            } else if (t.includes('Mục tiêu:')) {
-                node.nodeValue = raw.replace('Mục tiêu:', 'Goal:').replace('Giao tiếp tự nhiên', 'Natural conversation');
-            } else if (t.startsWith('Kết quả tìm kiếm cho ')) {
-                node.nodeValue = raw.replace('Kết quả tìm kiếm cho', 'Search results for');
-            } else if (t.startsWith('Gửi lời mời kết bạn tới ')) {
-                node.nodeValue = raw.replace('Gửi lời mời kết bạn tới', 'Send friend request to');
-            } else if (t.startsWith('Đang gọi ')) {
-                node.nodeValue = raw.replace('Đang gọi', 'Calling');
-            } else if (t.startsWith('Đang đổ chuông (tự động ngắt sau')) {
-                node.nodeValue = raw.replace('Đang đổ chuông (tự động ngắt sau', 'Ringing (auto-ends after');
-            }
-        }
-    })();
-
-    // Hiển thị số thông báo chưa đọc trên chuông thay vì chỉ chấm đỏ
-    function updateBellBadgeCount(unreadCount) {
-        const count = Number(unreadCount || 0);
-        const bellBtn = document.querySelector('[data-notif-bell], #notifBellBtn, a[href*="/notifications"]');
-        if (!bellBtn) return;
-
-        let badge = bellBtn.querySelector('.bell-unread-count-badge');
-        if (count <= 0) {
-            if (badge) badge.remove();
-            return;
-        }
-        if (!badge) {
-            badge = document.createElement('span');
-            badge.className = 'bell-unread-count-badge';
-            badge.style.position = 'absolute';
-            badge.style.top = '-4px';
-            badge.style.right = '-4px';
-            if (getComputedStyle(bellBtn).position === 'static') {
-                bellBtn.style.position = 'relative';
-            }
-            bellBtn.appendChild(badge);
-        }
-        badge.textContent = count > 99 ? '99+' : String(count);
-    }
-
-    fetch("{{ url_for('notifications.api_list') }}")
-        .then(r => r.ok ? r.json() : null)
-        .then(data => {
-            if (data && data.ok && typeof data.unread_count === 'number') {
-                updateBellBadgeCount(data.unread_count);
-            }
-        })
-        .catch(() => {});
-
-    const searchInput = document.getElementById('liveSearchInput');
-    const friendRows = Array.from(document.querySelectorAll('.friend-filterable-row'));
+  // Lọc nhanh trên client khi gõ ô tìm kiếm
+  const searchInput = document.getElementById('friendSearchInput');
+  if (searchInput) {
     searchInput.addEventListener('input', () => {
-        const kw = searchInput.value.trim().toLowerCase().replace(/^@/, '');
-        friendRows.forEach(row => {
-            row.style.display = row.dataset.search.includes(kw) ? 'flex' : 'none';
-        });
+      const q = searchInput.value.trim().toLowerCase();
+      document.querySelectorAll('#friendsCardList .f-card').forEach(card => {
+        const hay = card.dataset.search || '';
+        card.style.display = (!q || hay.includes(q)) ? 'flex' : 'none';
+      });
     });
+  }
 
-    function openSendRequestModal(uid, name) {
-        document.getElementById('targetFriendId').value = uid;
-        document.getElementById('targetFriendName').textContent = name;
-        document.getElementById('sendReqModal').classList.add('open');
-    }
-
-    function toggleMoreMenu(e, menuId) {
-        e.stopPropagation();
-        document.querySelectorAll('.more-dropdown').forEach(m => {
-            if (m.id !== menuId) m.classList.remove('open');
-        });
-        document.getElementById(menuId).classList.toggle('open');
-    }
-    document.addEventListener('click', () => {
-        document.querySelectorAll('.more-dropdown').forEach(m => m.classList.remove('open'));
+  // Sắp xếp danh sách bạn bè trên client
+  const sortSelect = document.getElementById('friendSortSelect');
+  if (sortSelect) {
+    sortSelect.addEventListener('change', () => {
+      const list = document.getElementById('friendsCardList');
+      if (!list) return;
+      const cards = Array.from(list.querySelectorAll('.f-card'));
+      cards.sort((a, b) => {
+        if (sortSelect.value === 'name') {
+          return (a.dataset.name || '').localeCompare(b.dataset.name || '', 'vi');
+        }
+        return Number(b.dataset.online || 0) - Number(a.dataset.online || 0);
+      });
+      cards.forEach(c => list.appendChild(c));
     });
+  }
 
-    // Đồng bộ đếm ngược đổ chuông 30s theo thời gian thực (không lệch khi chuyển tab)
-    let ringTimer = null;
-    function openFriendCallModal(friendName) {
-        document.getElementById('callingFriendName').textContent = friendName;
-        const endAt = Date.now() + 30000;
-        const cdEl = document.getElementById('ringCountdown');
-        cdEl.textContent = 30;
-        document.getElementById('friendCallModal').classList.add('open');
+  // Đa ngôn ngữ VI/EN
+  (function applyFriendsI18n() {
+    const srvLang = "{{ (current_user['ngon_ngu_giao_dien'] if current_user is defined and current_user and current_user['ngon_ngu_giao_dien'] else (user['ngon_ngu_giao_dien'] if user is defined and user and user['ngon_ngu_giao_dien'] else '')) }}";
+    const isEn = (srvLang || localStorage.getItem('leatal_lang') || document.documentElement.lang || 'vi').toLowerCase().startsWith('en');
+    if (!isEn) return;
 
-        if (ringTimer) clearInterval(ringTimer);
-        ringTimer = setInterval(() => {
-            const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
-            cdEl.textContent = left;
-            if (left <= 0) {
-                closeFriendCallModal();
-                alert(isEnFriends ? 'No answer after 30 seconds of ringing.' : 'Hết 30 giây đổ chuông, bạn bè chưa bắt máy.');
-            }
-        }, 250);
+    document.title = 'Friends & Learners - LEATAL';
+    const map = {
+      'Tất cả bạn bè': 'All Friends',
+      'Đang trực tuyến': 'Online Now',
+      'Lời mời đã nhận': 'Incoming',
+      'Lời mời đã gửi': 'Outgoing',
+      'Thống kê bạn học': 'Connections Stats',
+      'Bạn bè': 'Friends',
+      'Cuộc gọi': 'Calls',
+      'Đàm thoại': 'Talk time',
+      'Về sảnh ghép đôi': 'Back to Lobby',
+      'Bạn bè & Người học': 'Friends & Learners',
+      'Quản lý kết nối, trò chuyện và tìm bạn luyện nói 1-1': 'Manage connections, chat, and find 1-1 speaking partners',
+      'Tên A–Z': 'Name A–Z',
+      'Đang online': 'Online first',
+      'Không có lời mời nào đang chờ xử lý': 'No pending friend requests',
+      'Chưa có bạn bè nào trong mục này.': 'No friends in this section yet.',
+      'Bạn chưa gửi lời mời kết bạn nào.': 'You have not sent any friend requests yet.',
+      'Gọi ngay': 'Call now',
+      'Nhắn tin': 'Message',
+      'Chấp nhận': 'Accept',
+      'Từ chối': 'Decline',
+      'Thu hồi lời mời': 'Cancel request',
+      'Kết bạn': 'Add friend',
+      'Gợi ý bạn học': 'Suggested Learners',
+      'Gợi ý dựa trên trình độ & chủ đề': 'Based on your level & topics',
+      'Không có gợi ý mới lúc này.': 'No new suggestions right now.',
+      '👤 Xem hồ sơ cá nhân': '👤 View Profile',
+      '🙈 Hạn chế bạn bè (ẩn online)': '🙈 Restrict (hide online)',
+      '👁️ Bỏ hạn chế bạn bè': '👁️ Unrestrict friend',
+      '💔 Hủy kết bạn': '💔 Unfriend',
+      '⛔ Chặn người dùng': '⛔ Block user'
+    };
+
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const t = node.nodeValue.trim();
+      if (map[t]) node.nodeValue = node.nodeValue.replace(t, map[t]);
     }
-
-    function closeFriendCallModal() {
-        if (ringTimer) clearInterval(ringTimer);
-        document.getElementById('friendCallModal').classList.remove('open');
-    }
-
-    // Đồng bộ trạng thái online/offline và thống kê bạn bè theo thời gian thực qua SocketIO
-    if (typeof socket !== "undefined") {
-        socket.on("friend_status_changed", (data) => {
-            const uid = data.user_id;
-            const isOnline = Boolean(data.is_online);
-
-            const dot = document.querySelector(`[data-status-dot="${uid}"]`);
-            if (dot) {
-                dot.classList.toggle("dot-online", isOnline);
-                dot.classList.toggle("dot-offline", !isOnline);
-            }
-
-            const sDot = document.querySelector(`[data-suggest-dot="${uid}"]`);
-            const sTxt = document.querySelector(`[data-suggest-text="${uid}"]`);
-            if (sDot) sDot.style.background = isOnline ? "#22c55e" : "#94a3b8";
-            if (sTxt) sTxt.textContent = isOnline ? (isEnFriends ? "Online" : "Trực tuyến") : "Offline";
-
-            const onlineDots = document.querySelectorAll(".friend-filterable-row .dot-online").length;
-            const countOnlineEl = document.getElementById("count-online-friends");
-            if (countOnlineEl) countOnlineEl.textContent = onlineDots;
-        });
-
-        socket.on("friends_stats_update", (data) => {
-            if (typeof data.friends_count === "number") {
-                const el1 = document.getElementById("count-all-friends");
-                const el2 = document.getElementById("stat-friends-total");
-                if (el1) el1.textContent = data.friends_count;
-                if (el2) el2.textContent = data.friends_count;
-            }
-            if (typeof data.friend_calls_count === "number") {
-                const el = document.getElementById("stat-friend-calls");
-                if (el) el.textContent = data.friend_calls_count;
-            }
-            if (data.total_talk_hours !== undefined) {
-                const el = document.getElementById("stat-talk-hours");
-                if (el) el.textContent = data.total_talk_hours;
-            }
-        });
-    }
+    if (searchInput) searchInput.placeholder = 'Search learners by name or @username...';
+  })();
 </script>
 {% endblock %}
