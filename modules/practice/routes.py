@@ -16,14 +16,26 @@ def login_required(f):
 
 
 def ensure_practice_schema(conn):
-    cols = [r[1] for r in conn.execute("PRAGMA table_info(phien_luyen_tap)").fetchall()]
+    try:
+        rows = conn.execute(
+            """
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_name = 'phien_luyen_tap'
+            """
+        ).fetchall()
+        cols = [r[0] for r in rows]
+    except Exception:
+        cols = []
+
     if "thoi_diem_ket_thuc" not in cols:
-        conn.execute("ALTER TABLE phien_luyen_tap ADD COLUMN thoi_diem_ket_thuc TEXT")
+        conn.execute("ALTER TABLE phien_luyen_tap ADD COLUMN IF NOT EXISTS thoi_diem_ket_thuc TEXT")
     if "thoi_luong_giay" not in cols:
-        conn.execute("ALTER TABLE phien_luyen_tap ADD COLUMN thoi_luong_giay INTEGER DEFAULT 0")
+        conn.execute("ALTER TABLE phien_luyen_tap ADD COLUMN IF NOT EXISTS thoi_luong_giay INTEGER DEFAULT 0")
+
     conn.execute("""
         CREATE TABLE IF NOT EXISTS danh_gia_phien (
-            ma_danh_gia INTEGER PRIMARY KEY AUTOINCREMENT,
+            ma_danh_gia SERIAL PRIMARY KEY,
             ma_phien INTEGER NOT NULL,
             ma_nguoi_danh_gia INTEGER NOT NULL,
             ma_nguoi_duoc_danh_gia INTEGER NOT NULL,
@@ -45,14 +57,35 @@ def ensure_practice_schema(conn):
 
 
 def insert_tham_gia(conn, session_id, user_id, role, now_str):
-    cols_info = conn.execute("PRAGMA table_info(tham_gia)").fetchall()
-    col_names = [c[1] for c in cols_info]
+    try:
+        cols_info = conn.execute(
+            """
+            SELECT column_name, data_type, is_nullable
+            FROM information_schema.columns
+            WHERE table_name = 'tham_gia'
+            ORDER BY ordinal_position
+            """
+        ).fetchall()
+    except Exception:
+        cols_info = []
 
+    if not cols_info:
+        conn.execute(
+            """
+            INSERT INTO tham_gia (ma_phien, ma_nguoi_dung, vai_tro)
+            VALUES (?, ?, ?)
+            ON CONFLICT DO NOTHING
+            """,
+            (session_id, user_id, role),
+        )
+        return
+
+    col_names = [c[0] for c in cols_info]
     col_values = {}
     for idx, c in enumerate(cols_info):
-        cname = c[1]
-        ctype = (c[2] or "").upper()
-        not_null = bool(c[3])
+        cname = c[0]
+        ctype = (c[1] or "").upper()
+        not_null = (str(c[2]).upper() == "NO")
         if idx == 0 or cname == "ma_phien":
             col_values[cname] = session_id
         elif idx == 1 or cname == "ma_nguoi_dung":
@@ -69,8 +102,8 @@ def insert_tham_gia(conn, session_id, user_id, role, now_str):
     placeholders = ", ".join(["?"] * len(col_names))
     cols_sql = ", ".join(col_names)
     conn.execute(
-        f"INSERT OR IGNORE INTO tham_gia ({cols_sql}) VALUES ({placeholders})",
-        [col_values[name] for name in col_names]
+        f"INSERT INTO tham_gia ({cols_sql}) VALUES ({placeholders}) ON CONFLICT DO NOTHING",
+        [col_values[name] for name in col_names],
     )
 
 
@@ -101,7 +134,6 @@ def room(session_id=None):
 
     if not phien or not partner:
         if req_partner_id:
-            # Kiểm tra nếu đã có phiên "Đang gọi" chung giữa 2 người thì dùng lại để 2 máy vào cùng phòng
             existing_shared = conn.execute("""
                 SELECT p.* FROM phien_luyen_tap p
                 JOIN tham_gia tg1 ON tg1.ma_phien = p.ma_phien AND tg1.ma_nguoi_dung = ?
@@ -123,12 +155,12 @@ def room(session_id=None):
 
             partner_id = partner["ma_nguoi_dung"] if partner else uid
             loai = "Gọi bạn bè" if req_partner_id else "Ghép cặp"
-            cur = conn.cursor()
-            cur.execute("""
+            row_new = conn.execute("""
                 INSERT INTO phien_luyen_tap (loai_phien, ma_chu_de, thoi_diem_bat_dau, thoi_diem_ket_noi, trang_thai)
                 VALUES (?, 'TOP-01', ?, ?, 'Đang gọi')
-            """, (loai, now_str, now_str))
-            new_sid = cur.lastrowid
+                RETURNING ma_phien
+            """, (loai, now_str, now_str)).fetchone()
+            new_sid = row_new[0]
 
             insert_tham_gia(conn, new_sid, uid, "Được ghép", now_str)
             if partner_id != uid:
@@ -177,7 +209,7 @@ def api_peer_register():
         INSERT INTO webrtc_peers (ma_phien, ma_nguoi_dung, peer_id, updated_at)
         VALUES (?, ?, ?, ?)
         ON CONFLICT(ma_phien, ma_nguoi_dung)
-        DO UPDATE SET peer_id = excluded.peer_id, updated_at = excluded.updated_at
+        DO UPDATE SET peer_id = EXCLUDED.peer_id, updated_at = EXCLUDED.updated_at
     """, (session_id, uid, peer_id, now_str))
     conn.commit()
     conn.close()
@@ -259,7 +291,6 @@ def api_next_partner():
     ensure_practice_schema(conn)
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    # 1. Kết thúc phiên hiện tại với lý do 'Next'
     topic_id = "TOP-01"
     if session_id:
         old_p = conn.execute("SELECT ma_chu_de FROM phien_luyen_tap WHERE ma_phien = ?", (session_id,)).fetchone()
@@ -274,7 +305,6 @@ def api_next_partner():
             WHERE ma_phien = ?
         """, (now_str, duration_sec, session_id))
 
-    # 2. Chọn người học khác (ưu tiên khác người vừa gọi và không nằm trong danh sách chặn)
     candidate = conn.execute("""
         SELECT ma_nguoi_dung, ten_hien_thi, ma_trinh_do
         FROM nguoi_dung
@@ -289,7 +319,6 @@ def api_next_partner():
         LIMIT 1
     """, (uid, current_partner_id, uid, uid)).fetchone()
 
-    # Nếu CSDL chỉ có duy nhất 1 người khác, lấy lại người đó
     if not candidate:
         candidate = conn.execute("""
             SELECT ma_nguoi_dung, ten_hien_thi, ma_trinh_do
@@ -302,13 +331,12 @@ def api_next_partner():
         conn.close()
         return jsonify({"ok": False, "error": "Hiện chưa có người học trực tuyến khác."})
 
-    # 3. Tạo phiên luyện tập mới
-    cur = conn.cursor()
-    cur.execute("""
+    row_new = conn.execute("""
         INSERT INTO phien_luyen_tap (loai_phien, ma_chu_de, thoi_diem_bat_dau, thoi_diem_ket_noi, trang_thai)
         VALUES ('Ghép cặp', ?, ?, ?, 'Đang gọi')
-    """, (topic_id, now_str, now_str))
-    new_sid = cur.lastrowid
+        RETURNING ma_phien
+    """, (topic_id, now_str, now_str)).fetchone()
+    new_sid = row_new[0]
 
     insert_tham_gia(conn, new_sid, uid, "Được ghép", now_str)
     insert_tham_gia(conn, new_sid, candidate["ma_nguoi_dung"], "Được ghép", now_str)
@@ -321,6 +349,8 @@ def api_next_partner():
         "partner_name": candidate["ten_hien_thi"] or "Bạn học LEATAL",
         "partner_level": candidate["ma_trinh_do"] or "B1"
     })
+
+
 @practice_bp.route("/api/incoming-call", methods=["GET"])
 @login_required
 def api_incoming_call():
@@ -328,7 +358,6 @@ def api_incoming_call():
     conn = get_db()
     ensure_practice_schema(conn)
 
-    # Tìm phiên đang ở trạng thái 'Đang gọi' mà user hiện tại là người được mời (không phải người tạo đầu tiên)
     row = conn.execute("""
         SELECT p.ma_phien, p.thoi_diem_bat_dau,
                u.ma_nguoi_dung AS caller_id,
@@ -341,7 +370,6 @@ def api_incoming_call():
         JOIN nguoi_dung u ON u.ma_nguoi_dung = tg_caller.ma_nguoi_dung
         WHERE p.trang_thai = 'Đang gọi'
           AND p.loai_phien = 'Gọi bạn bè'
-          AND tg_caller.rowid < tg_me.rowid
           AND p.ma_phien NOT IN (
               SELECT ma_phien FROM webrtc_peers WHERE ma_nguoi_dung = ?
           )
