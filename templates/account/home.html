@@ -1,0 +1,1321 @@
+{% extends "layouts/base_app.html" %} {% set is_en =
+((user['ngon_ngu_giao_dien'] or '')|lower in ('en', 'english')) %} {% block
+title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
+{% block extra_css %}
+<style>
+  .home-wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 40px 24px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 64px;
+  }
+
+  /* Profile banner */
+  .profile-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 20px;
+    border-radius: 16px;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    font-size: 0.9rem;
+  }
+
+  /* SECTION 1: HERO */
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 40px;
+    align-items: center;
+  }
+  .hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--bg-pill-active);
+    color: var(--primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 18px;
+  }
+  .pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    animation: pulseDot 2s infinite;
+  }
+  @keyframes pulseDot {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.45;
+      transform: scale(0.85);
+    }
+  }
+  .hero-h1 {
+    font-size: clamp(1.9rem, 3.2vw, 2.65rem);
+    font-weight: 800;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+  }
+  .hero-desc {
+    font-size: 1.05rem;
+    color: var(--text-muted);
+    line-height: 1.65;
+    max-width: 560px;
+    margin-bottom: 28px;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+  .btn-hero-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 28px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.96rem;
+    text-decoration: none;
+    box-shadow: 0 10px 24px rgba(91, 77, 240, 0.28);
+    transition:
+      transform 0.16s ease,
+      opacity 0.16s ease;
+  }
+  .btn-hero-primary:hover {
+    transform: translateY(-2px);
+    opacity: 0.95;
+  }
+  .btn-hero-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px;
+    border-radius: 999px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition:
+      background 0.16s ease,
+      color 0.16s ease;
+  }
+  .btn-hero-ghost:hover {
+    background: var(--bg-subtle);
+    color: var(--primary);
+  }
+
+  /* Hero Soundwave Visual */
+  .hero-visual {
+    position: relative;
+    width: 100%;
+    max-width: 380px;
+    aspect-ratio: 1 / 1;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .hero-glow {
+    position: absolute;
+    inset: 32px;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgba(91, 77, 240, 0.24),
+      rgba(168, 85, 247, 0.14),
+      rgba(251, 191, 36, 0.16)
+    );
+    filter: blur(42px);
+  }
+  .ring-pulse {
+    position: absolute;
+    width: 210px;
+    height: 210px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(125, 113, 245, 0.35);
+    animation: ringPulse 4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+  }
+  .ring-outer {
+    position: absolute;
+    width: 270px;
+    height: 270px;
+    border-radius: 50%;
+    border: 1px solid rgba(125, 113, 245, 0.18);
+  }
+  @keyframes ringPulse {
+    0% {
+      transform: scale(0.88);
+      opacity: 0.6;
+    }
+    70%,
+    100% {
+      transform: scale(1.22);
+      opacity: 0;
+    }
+  }
+  .wave-card {
+    position: relative;
+    z-index: 2;
+    width: 128px;
+    height: 128px;
+    border-radius: 32px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .wave-bar {
+    width: 8px;
+    border-radius: 999px;
+    animation: waveBar 1.4s ease-in-out infinite;
+  }
+  .wb1 {
+    height: 32px;
+    background: #7d71f5;
+    animation-delay: 0s;
+  }
+  .wb2 {
+    height: 56px;
+    background: #5b4df0;
+    animation-delay: 0.2s;
+  }
+  .wb3 {
+    height: 44px;
+    background: #a855f7;
+    animation-delay: 0.4s;
+  }
+  .wb4 {
+    height: 64px;
+    background: #5b4df0;
+    animation-delay: 0.15s;
+  }
+  .wb5 {
+    height: 36px;
+    background: #fbbf24;
+    animation-delay: 0.35s;
+  }
+  @keyframes waveBar {
+    0%,
+    100% {
+      transform: scaleY(0.45);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+  .float-bubble {
+    position: absolute;
+    z-index: 3;
+    padding: 10px 16px;
+    border-radius: 16px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+    animation: floatSlow 6s ease-in-out infinite;
+  }
+  .fb-1 {
+    top: 24px;
+    left: 0;
+    border-bottom-left-radius: 4px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+  }
+  .fb-2 {
+    bottom: 36px;
+    right: -6px;
+    border-bottom-right-radius: 4px;
+    background: var(--primary);
+    color: #fff;
+    animation-delay: 1.5s;
+  }
+  .fb-3 {
+    top: 56px;
+    right: 12px;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.74rem;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    color: #d97706;
+  }
+  [data-theme="dark"] .fb-3 {
+    color: #fbbf24;
+  }
+  @keyframes floatSlow {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+
+  /* SECTION HEADERS */
+  .sec-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .sec-kicker {
+    font-size: 0.76rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--primary);
+    margin-bottom: 6px;
+  }
+  .sec-title {
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .sec-sub {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+  }
+
+  /* CARDS */
+  .l-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 24px;
+    padding: 28px 30px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .card-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .badge-soft {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    background: var(--bg-pill-active);
+    color: var(--primary);
+  }
+  .badge-warm {
+    background: rgba(245, 158, 11, 0.14);
+    color: #d97706;
+  }
+  [data-theme="dark"] .badge-warm {
+    color: #fbbf24;
+  }
+  .text-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .text-btn:hover {
+    color: var(--primary);
+  }
+
+  .ice-en {
+    font-size: 1.38rem;
+    font-weight: 800;
+    line-height: 1.4;
+    margin: 18px 0 8px;
+    transition: opacity 0.18s ease;
+  }
+  .ice-vi {
+    font-size: 0.92rem;
+    color: var(--text-muted);
+    font-style: italic;
+    line-height: 1.55;
+    margin-bottom: 14px;
+  }
+  .chips-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin: 14px 0 8px;
+  }
+  .chips-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip-item {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  .card-foot {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .pill-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .pill-action:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  .pill-action.primary-soft {
+    background: var(--bg-pill-active);
+    border-color: transparent;
+    color: var(--primary);
+  }
+  .pill-action.primary-soft:hover {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .word-head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 16px 0 8px;
+  }
+  .word-title {
+    font-size: 1.75rem;
+    font-weight: 800;
+  }
+  .word-ipa {
+    font-size: 0.94rem;
+    color: var(--text-muted);
+    font-family: ui-monospace, monospace;
+  }
+  .word-def {
+    font-size: 0.98rem;
+    line-height: 1.55;
+  }
+  .example-box {
+    margin-top: 16px;
+    padding: 15px 18px;
+    border-radius: 16px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+  .example-kicker {
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+
+  /* SECTION 3: CHALLENGE BANNER & 3 TIPS */
+  .challenge-banner {
+    position: relative;
+    overflow: hidden;
+    border-radius: 26px;
+    padding: 34px 36px;
+    background: linear-gradient(120deg, #1e2240 0%, #2d2b63 52%, #493bd9 100%);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .challenge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fde68a;
+    font-size: 0.76rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .challenge-title {
+    font-size: 1.65rem;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+  .challenge-desc {
+    font-size: 0.96rem;
+    color: rgba(224, 231, 255, 0.9);
+    line-height: 1.6;
+    max-width: 660px;
+  }
+  .btn-challenge {
+    flex-shrink: 0;
+    padding: 14px 24px;
+    border-radius: 999px;
+    border: none;
+    background: #fff;
+    color: #493bd9;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition:
+      transform 0.16s ease,
+      background 0.16s ease;
+  }
+  .btn-challenge:hover {
+    transform: translateY(-1px);
+    background: #eef2ff;
+  }
+  .btn-challenge.joined {
+    background: #34d399;
+    color: #0f172a;
+  }
+
+  .tips-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+  }
+  .tip-btn-card {
+    text-align: left;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 24px;
+    padding: 24px;
+    cursor: pointer;
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition:
+      transform 0.18s ease,
+      border-color 0.18s ease;
+  }
+  .tip-btn-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--primary);
+  }
+  .tip-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+  }
+  .tip-card-title {
+    font-size: 1.08rem;
+    font-weight: 800;
+    line-height: 1.4;
+    margin: 16px 0 10px;
+  }
+  .tip-card-desc {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+  .tip-read {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-color);
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--primary);
+  }
+
+  /* SECTION 4: TRUST BANNER */
+  .trust-banner {
+    border-radius: 22px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    padding: 22px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+  }
+  .trust-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .trust-ico {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: rgba(16, 185, 129, 0.14);
+    color: #10b981;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+  .trust-link {
+    background: none;
+    border: none;
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .trust-link:hover {
+    text-decoration: underline;
+  }
+
+  /* FOOTER */
+  .home-footer {
+    border-top: 1px solid var(--border-color);
+    padding: 28px 24px;
+    margin-top: 20px;
+  }
+  .footer-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+  .footer-links button {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .footer-links button:hover {
+    color: var(--primary);
+  }
+
+  /* MODAL & TOAST */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal-box {
+    width: 100%;
+    max-width: 520px;
+    border-radius: 24px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    padding: 28px;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
+  }
+  .modal-body {
+    font-size: 0.92rem;
+    color: var(--text-muted);
+    line-height: 1.65;
+    margin: 16px 0 24px;
+  }
+  .modal-body ul {
+    padding-left: 20px;
+    margin: 10px 0;
+  }
+  .modal-body li {
+    margin-bottom: 8px;
+  }
+  .toast-wrap {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .toast-item {
+    padding: 12px 18px;
+    border-radius: 14px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 0.86rem;
+    font-weight: 600;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  }
+
+  @media (max-width: 960px) {
+    .hero-grid,
+    .two-col,
+    .tips-grid {
+      grid-template-columns: 1fr;
+    }
+    .challenge-banner,
+    .trust-banner {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>
+{% endblock %} {% block content %}
+<main class="home-wrap">
+  {% if not profile_ready %}
+  <div class="profile-banner">
+    <div>
+      <strong
+        >{{ 'Complete your profile for better matches.' if is_en else 'Hoàn
+        thiện hồ sơ để ghép cặp chính xác hơn.' }}</strong
+      >
+      <span style="color: var(--text-muted); margin-left: 6px">
+        {{ 'Add your English level and learning goal so LEATAL can pair you with
+        the right partner.' if is_en else 'Cập nhật trình độ và mục tiêu học để
+        hệ thống gợi ý bạn luyện nói phù hợp.' }}
+      </span>
+    </div>
+    <a
+      href="{{ url_for('profile.profile_view') }}"
+      class="btn btn-sm btn-primary"
+      style="flex-shrink: 0"
+    >
+      {{ 'Update Profile' if is_en else 'Cập nhật hồ sơ' }}
+    </a>
+  </div>
+  {% endif %}
+
+  <!-- SECTION 1: HERO WELCOME BANNER -->
+  <section class="hero-grid">
+    <div>
+      <div class="hero-pill">
+        <span class="pulse-dot"></span>
+        {{ '1-on-1 English Speaking Space' if is_en else 'Không gian luyện nói
+        tiếng Anh 1-1' }}
+      </div>
+      <h1 class="hero-h1">
+        {% if is_en %} Hi {{ user['ten_hien_thi'] or 'Learner' }}, how would you
+        like to practice today? {% else %} Chào {{ user['ten_hien_thi'] or 'Bạn
+        học' }}, hôm nay bạn muốn luyện nói theo phong cách nào? {% endif %}
+      </h1>
+      <p class="hero-desc">
+        {{ 'A friendly, pressure-free 1-on-1 English speaking space. Step into a
+        natural conversation with a single tap.' if is_en else 'Không gian luyện
+        nói tiếng Anh 1-1 thân thiện, không áp lực. Bước vào cuộc trò chuyện tự
+        nhiên chỉ với một chạm.' }}
+      </p>
+      <div class="hero-actions">
+        <a href="{{ url_for('connect.lobby') }}" class="btn-hero-primary">
+          <span
+            >{{ 'Enter 1-on-1 Practice' if is_en else 'Vào phòng luyện nói 1-1'
+            }}</span
+          >
+          <span>→</span>
+        </a>
+        <button
+          type="button"
+          class="btn-hero-ghost"
+          onclick="openGuideModal('beginner')"
+        >
+          🧭 {{ 'Beginner guide' if is_en else 'Xem hướng dẫn cho người mới' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="hero-visual" aria-hidden="true">
+      <div class="hero-glow"></div>
+      <div class="ring-pulse"></div>
+      <div class="ring-outer"></div>
+      <div class="wave-card">
+        <span class="wave-bar wb1"></span>
+        <span class="wave-bar wb2"></span>
+        <span class="wave-bar wb3"></span>
+        <span class="wave-bar wb4"></span>
+        <span class="wave-bar wb5"></span>
+      </div>
+      <div class="float-bubble fb-1">"How was your week?"</div>
+      <div class="float-bubble fb-2">"Let's practice together!"</div>
+      <div class="float-bubble fb-3">
+        ✨ {{ 'More natural every day' if is_en else 'Tự nhiên hơn mỗi ngày' }}
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: ĐIỂM NHẤN HÔM NAY -->
+  <section>
+    <div class="sec-head">
+      <div>
+        <div class="sec-kicker">
+          {{ "TODAY'S HIGHLIGHTS" if is_en else 'ĐIỂM NHẤN HÔM NAY' }}
+        </div>
+        <h2 class="sec-title">
+          {{ 'Warm up gently before your conversation' if is_en else 'Khởi động
+          nhẹ nhàng trước khi trò chuyện' }}
+        </h2>
+      </div>
+      <p class="sec-sub">
+        {{ 'Updated daily just for you' if is_en else 'Cập nhật mới mỗi ngày
+        dành riêng cho bạn' }}
+      </p>
+    </div>
+
+    <div class="two-col">
+      <!-- Card A: Daily Ice-Breaker -->
+      <article class="l-card">
+        <div>
+          <div class="card-row">
+            <span class="badge-soft"
+              >💬 {{ "Today's Ice-Breaker" if is_en else 'Câu hỏi mở hôm nay'
+              }}</span
+            >
+            {% if not is_en %}
+            <button
+              type="button"
+              class="text-btn"
+              onclick="toggleTranslation()"
+            >
+              🌐 <span id="toggleTransLabel">Xem bản dịch</span>
+            </button>
+            {% endif %}
+          </div>
+
+          <h3 id="icebreakerEn" class="ice-en">
+            "If you could live in any city for a year, where would you go and
+            why?"
+          </h3>
+          <p id="icebreakerVi" class="ice-vi" style="display: none">
+            "Nếu bạn có thể sống ở bất kỳ thành phố nào trong một năm, bạn sẽ
+            chọn nơi nào và vì sao?"
+          </p>
+
+          <div class="chips-label">
+            {{ 'Quick conversation starters' if is_en else 'Gợi ý mở lời nhanh'
+            }}
+          </div>
+          <div id="starterChips" class="chips-wrap">
+            <span class="chip-item">"I've always dreamed of..."</span>
+            <span class="chip-item">"What I love most about it is..."</span>
+            <span class="chip-item">"Honestly, it's because..."</span>
+          </div>
+        </div>
+
+        <div class="card-foot">
+          <span id="questionCounter" class="sec-sub"
+            >{{ 'Question 1 / 4' if is_en else 'Câu hỏi 1 / 4' }}</span
+          >
+          <button type="button" class="pill-action" onclick="nextIcebreaker()">
+            🔄 {{ 'Next question' if is_en else 'Đổi câu hỏi khác' }}
+          </button>
+        </div>
+      </article>
+
+      <!-- Card B: Word / Expression of the Day -->
+      {% set word = daily.get('word_of_day', {}) %}
+      <article class="l-card">
+        <div>
+          <div class="card-row">
+            <span class="badge-soft badge-warm"
+              >✨ {{ 'Word of the Day' if is_en else 'Từ vựng tự nhiên trong
+              ngày' }}</span
+            >
+            <span class="sec-sub"
+              >{{ word.get('part_of_speech') or ('Idiom • Speaking' if is_en
+              else 'Giao tiếp') }}</span
+            >
+          </div>
+
+          <div class="word-head">
+            <h3 class="word-title">
+              {{ word.get('word') or 'Break the ice' }}
+            </h3>
+            {% if word.get('phonetic') %}
+            <span class="word-ipa">{{ word.get('phonetic') }}</span>
+            {% endif %}
+          </div>
+
+          {% if is_en %}
+          <p class="word-def">
+            {{ word.get('definition_en') or 'To make people who have not met
+            before feel more relaxed with each other.' }}
+          </p>
+          {% else %}
+          <p class="word-def">
+            <strong
+              >{{ word.get('definition_vi') or word.get('definition_en') or 'Phá
+              tan sự ngại ngùng, bắt chuyện để bầu không khí thoải mái hơn.'
+              }}</strong
+            >
+          </p>
+          {% endif %} {% if word.get('example_en') %}
+          <div class="example-box">
+            <div class="example-kicker">
+              {{ 'REAL-LIFE EXAMPLE' if is_en else 'VÍ DỤ THỰC TẾ' }}
+            </div>
+            <div>“{{ word.get('example_en') }}”</div>
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="card-foot">
+          <span class="sec-sub"
+            >{{ 'Standard US English audio' if is_en else 'Giọng đọc chuẩn Anh -
+            Mỹ' }}</span
+          >
+          <button
+            type="button"
+            class="pill-action primary-soft"
+            id="wordAudioBtn"
+            data-word="{{ word.get('word') or 'Break the ice' }}"
+            data-audio="{{ word.get('audio', '') }}"
+          >
+            🔊 {{ 'Listen' if is_en else 'Nghe phát âm' }}
+          </button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- SECTION 3: THỬ THÁCH TUẦN & MẸO GIAO TIẾP -->
+  <section style="display: flex; flex-direction: column; gap: 36px">
+    <div class="challenge-banner">
+      <div>
+        <div class="challenge-pill">
+          🔥 {{ 'Weekly Challenge' if is_en else 'Thử thách tuần này' }}
+        </div>
+        <h2 class="challenge-title">
+          {{ '15 minutes of confident small talk' if is_en else '15 phút tự tin
+          mở lời' }}
+        </h2>
+        <p class="challenge-desc">
+          {{ 'Spend at least 15 minutes this week asking 3 open-ended questions
+          in your calls. Focus on natural flow, not perfect grammar!' if is_en
+          else 'Dành ít nhất 15 phút trong tuần này để chủ động đặt 3 câu hỏi mở
+          cho bạn đối thoại. Không cần hoàn hảo ngữ pháp, chỉ cần giữ nhịp trò
+          chuyện tự nhiên!' }}
+        </p>
+      </div>
+      <button
+        type="button"
+        id="challengeBtn"
+        class="btn-challenge"
+        onclick="toggleChallenge()"
+      >
+        <span id="challengeLabel"
+          >{{ 'Join challenge' if is_en else 'Tham gia thử thách' }}</span
+        >
+      </button>
+    </div>
+
+    <div>
+      <div class="sec-head" style="margin-bottom: 20px">
+        <div>
+          <div class="sec-kicker">
+            {{ 'SHARING CORNER' if is_en else 'GÓC CHIA SẺ' }}
+          </div>
+          <h2 class="sec-title">
+            {{ 'Practical speaking tips' if is_en else 'Mẹo giao tiếp thực
+            chiến' }}
+          </h2>
+        </div>
+      </div>
+
+      <div class="tips-grid">
+        <button
+          type="button"
+          class="tip-btn-card"
+          onclick="openGuideModal('tip1')"
+        >
+          <div>
+            <div class="card-row">
+              <span
+                class="tip-icon"
+                style="background: rgba(244, 63, 94, 0.12); color: #f43f5e"
+                >😊</span
+              >
+              <span class="sec-sub"
+                >⏱ {{ '2 min read' if is_en else '2 phút đọc' }}</span
+              >
+            </div>
+            <h3 class="tip-card-title">
+              {{ 'How to start a 1-on-1 call naturally in the first 30 seconds'
+              if is_en else 'Cách mở đầu cuộc gọi 1-1 không bị ngượng trong 30
+              giây đầu' }}
+            </h3>
+            <p class="tip-card-desc">
+              {{ 'Go beyond "How are you?" with 3 warm openers that help both of
+              you relax right away.' if is_en else 'Thay vì chỉ hỏi "How are
+              you?", hãy dùng 3 mẫu câu nhẹ nhàng giúp cả hai bắt nhịp ngay lập
+              tức.' }}
+            </p>
+          </div>
+          <div class="tip-read">
+            {{ 'Quick read ↗' if is_en else 'Đọc nhanh ↗' }}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          class="tip-btn-card"
+          onclick="openGuideModal('tip2')"
+        >
+          <div>
+            <div class="card-row">
+              <span
+                class="tip-icon"
+                style="background: rgba(245, 158, 11, 0.14); color: #d97706"
+                >👂</span
+              >
+              <span class="sec-sub"
+                >⏱ {{ '2 min read' if is_en else '2 phút đọc' }}</span
+              >
+            </div>
+            <h3 class="tip-card-title">
+              {{ 'Polite ways to ask someone to repeat when you miss a word' if
+              is_en else 'Hỏi lại thế nào cho lịch sự khi nghe không kịp?' }}
+            </h3>
+            <p class="tip-card-desc">
+              {{ 'Never feel shy when you miss a phrase. Use these natural
+              expressions like a native speaker.' if is_en else 'Đừng ngại nói
+              mình chưa nghe rõ. Đây là những cách hỏi lại tự nhiên như người
+              bản xứ.' }}
+            </p>
+          </div>
+          <div class="tip-read">
+            {{ 'Quick read ↗' if is_en else 'Đọc nhanh ↗' }}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          class="tip-btn-card"
+          onclick="openGuideModal('tip3')"
+        >
+          <div>
+            <div class="card-row">
+              <span
+                class="tip-icon"
+                style="background: var(--bg-pill-active); color: var(--primary)"
+                >✨</span
+              >
+              <span class="sec-sub"
+                >⏱ {{ '3 min read' if is_en else '3 phút đọc' }}</span
+              >
+            </div>
+            <h3 class="tip-card-title">
+              {{ '5 natural alternatives to "I think" for smoother speaking' if
+              is_en else '5 cụm từ thay thế "I think" giúp bạn nói tự nhiên hơn'
+              }}
+            </h3>
+            <p class="tip-card-desc">
+              {{ 'Refresh how you share personal opinions so your English sounds
+              flexible and confident.' if is_en else 'Làm mới cách nêu quan điểm
+              cá nhân để câu nói mượt mà, linh hoạt và giàu sắc thái hơn.' }}
+            </p>
+          </div>
+          <div class="tip-read">
+            {{ 'Quick read ↗' if is_en else 'Đọc nhanh ↗' }}
+          </div>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: KHÔNG GIAN VĂN MINH -->
+  <section class="trust-banner">
+    <div class="trust-left">
+      <div class="trust-ico">🛡️</div>
+      <div>
+        <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 4px">
+          {{ 'Respectful & supportive speaking community' if is_en else 'Cộng
+          đồng luyện nói văn minh & tôn trọng lẫn nhau' }}
+        </h3>
+        <p class="sec-sub">
+          {{ 'Everyone here is learning. Listen openly, encourage each other,
+          and keep LEATAL safe for all.' if is_en else 'Mọi người đều đang học
+          hỏi. Hãy lắng nghe cởi mở, khích lệ nhau và giữ không gian LEATAL luôn
+          an toàn.' }}
+        </p>
+      </div>
+    </div>
+    <button type="button" class="trust-link" onclick="openGuideModal('rules')">
+      {{ 'Community guidelines ›' if is_en else 'Quy tắc cộng đồng ›' }}
+    </button>
+  </section>
+</main>
+
+<!-- FOOTER -->
+<footer class="home-footer">
+  <div class="footer-inner">
+    <div>
+      <strong style="color: var(--text-main)">LEATAL</strong> • {{ '1-on-1
+      English speaking platform for learners in Vietnam' if is_en else 'Nền tảng
+      luyện nói tiếng Anh 1-1 cho người học Việt Nam' }}
+    </div>
+    <div class="footer-links">
+      <button type="button" onclick="openGuideModal('beginner')">
+        {{ 'Guide & FAQ' if is_en else 'Hướng dẫn & FAQ' }}
+      </button>
+      <button type="button" onclick="openGuideModal('rules')">
+        {{ 'Community Rules' if is_en else 'Quy tắc cộng đồng' }}
+      </button>
+      <button
+        type="button"
+        onclick="window.location.href='{{ url_for('safety.center') }}'"
+      >
+        {{ 'Safety & Support' if is_en else 'Hỗ trợ' }}
+      </button>
+    </div>
+  </div>
+</footer>
+
+<!-- GUIDE MODAL -->
+<div id="guideModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="card-row" style="align-items: flex-start">
+      <div>
+        <span id="modalBadge" class="badge-soft"></span>
+        <h3
+          id="modalTitle"
+          style="
+            font-size: 1.25rem;
+            font-weight: 800;
+            margin-top: 10px;
+            line-height: 1.35;
+          "
+        ></h3>
+      </div>
+      <button
+        type="button"
+        class="pill-action"
+        style="padding: 6px 10px"
+        onclick="closeGuideModal()"
+      >
+        ✕
+      </button>
+    </div>
+    <div id="modalBody" class="modal-body"></div>
+    <div style="display: flex; justify-content: flex-end">
+      <button
+        type="button"
+        class="btn-hero-primary"
+        style="
+          padding: 10px 22px;
+          font-size: 0.85rem;
+          border: none;
+          cursor: pointer;
+        "
+        onclick="closeGuideModal()"
+      >
+        {{ 'Got it' if is_en else 'Đã hiểu' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="toastContainer" class="toast-wrap"></div>
+{% endblock %} {% block scripts %}
+<script>
+  const IS_EN = {{ 'true' if is_en else 'false' }};
+
+  const icebreakers = [
+      {
+          en: '"If you could live in any city for a year, where would you go and why?"',
+          vi: '"Nếu bạn có thể sống ở bất kỳ thành phố nào trong một năm, bạn sẽ chọn nơi nào và vì sao?"',
+          chips: ['"I\'ve always dreamed of..."', '"What I love most about it is..."', '"Honestly, it\'s because..."']
+      },
+      {
+          en: '"What is a small habit that has made your daily life much better?"',
+          vi: '"Thói quen nhỏ nào đã giúp cuộc sống hằng ngày của bạn tốt hơn rất nhiều?"',
+          chips: ['"Recently, I started..."', '"It really helps me stay..."', '"At first it was hard, but..."']
+      },
+      {
+          en: '"If you had a free weekend with no work or study, how would you spend it?"',
+          vi: '"Nếu có một cuối tuần hoàn toàn rảnh rỗi không công việc hay học tập, bạn sẽ làm gì?"',
+          chips: ['"I would probably..."', '"Nothing beats..."', '"I\'d love to catch up on..."']
+      },
+      {
+          en: '"What movie, book, or song could you recommend to anyone without hesitation?"',
+          vi: '"Bộ phim, cuốn sách hoặc bài hát nào bạn có thể giới thiệu ngay cho bất kỳ ai?"',
+          chips: ['"You should definitely check out..."', '"The reason it stuck with me is..."', '"It gave me a fresh perspective on..."']
+      }
+  ];
+  let currentIceIndex = 0;
+  let isTransVisible = false;
+
+  function toggleTranslation() {
+      isTransVisible = !isTransVisible;
+      const viEl = document.getElementById('icebreakerVi');
+      const lbl = document.getElementById('toggleTransLabel');
+      if (viEl) viEl.style.display = isTransVisible ? 'block' : 'none';
+      if (lbl) lbl.textContent = isTransVisible ? 'Ẩn bản dịch' : 'Xem bản dịch';
+  }
+
+  function nextIcebreaker() {
+      currentIceIndex = (currentIceIndex + 1) % icebreakers.length;
+      const item = icebreakers[currentIceIndex];
+      const enEl = document.getElementById('icebreakerEn');
+      const viEl = document.getElementById('icebreakerVi');
+      const chipsEl = document.getElementById('starterChips');
+      const counterEl = document.getElementById('questionCounter');
+      enEl.style.opacity = '0';
+      setTimeout(() => {
+          enEl.textContent = item.en;
+          if (viEl) viEl.textContent = item.vi;
+          counterEl.textContent = (IS_EN ? 'Question ' : 'Câu hỏi ') + (currentIceIndex + 1) + ' / ' + icebreakers.length;
+          chipsEl.innerHTML = item.chips.map(c => `<span class="chip-item">${c}</span>`).join('');
+          enEl.style.opacity = '1';
+      }, 150);
+  }
+
+  const wordAudioBtn = document.getElementById('wordAudioBtn');
+  if (wordAudioBtn) {
+      wordAudioBtn.addEventListener('click', () => {
+          const audioUrl = wordAudioBtn.dataset.audio;
+          const wordText = wordAudioBtn.dataset.word;
+          if (audioUrl) {
+              new Audio(audioUrl).play().catch(() => speakFallback(wordText));
+          } else {
+              speakFallback(wordText);
+          }
+      });
+  }
+  function speakFallback(text) {
+      if (!text || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US';
+      utter.rate = 0.92;
+      window.speechSynthesis.speak(utter);
+      showToast((IS_EN ? 'Pronouncing: ' : 'Đang phát âm: ') + '"' + text + '"');
+  }
+
+  let joinedChallenge = false;
+  function toggleChallenge() {
+      joinedChallenge = !joinedChallenge;
+      const btn = document.getElementById('challengeBtn');
+      const lbl = document.getElementById('challengeLabel');
+      btn.classList.toggle('joined', joinedChallenge);
+      if (joinedChallenge) {
+          lbl.textContent = IS_EN ? '✓ Joined challenge' : '✓ Đã tham gia thử thách';
+          showToast(IS_EN ? 'Awesome! You joined this week’s challenge.' : 'Tuyệt vời! Bạn đã tham gia thử thách tuần này.');
+      } else {
+          lbl.textContent = IS_EN ? 'Join challenge' : 'Tham gia thử thách';
+          showToast(IS_EN ? 'Left the weekly challenge.' : 'Đã hủy tham gia thử thách.');
+      }
+  }
+
+  const guideContent = {
+      beginner: {
+          badge: IS_EN ? 'Quick Guide' : 'Hướng dẫn nhanh',
+          title: IS_EN ? 'How to start 1-on-1 speaking on LEATAL?' : 'Bắt đầu luyện nói 1-1 trên LEATAL như thế nào?',
+          body: IS_EN
+              ? '<p><strong>Step 1:</strong> Go to <em>Practice</em> in the top bar and pick a topic you enjoy.</p><p><strong>Step 2:</strong> Tap match 1-on-1 to connect with a partner in seconds.</p><p><strong>Step 3:</strong> Relax and chat! Prompt cards are always ready inside the call.</p>'
+              : '<p><strong>Bước 1:</strong> Chọn mục <em>Luyện nói</em> trên thanh điều hướng để chọn chủ đề bạn thấy thoải mái nhất.</p><p><strong>Bước 2:</strong> Bấm ghép cặp 1-1 để kết nối với người học phù hợp trong vài giây.</p><p><strong>Bước 3:</strong> Thoải mái trò chuyện! Bạn luôn có sẵn câu hỏi gợi mở ngay trong phòng gọi.</p>'
+      },
+      tip1: {
+          badge: IS_EN ? 'Speaking Tip • 2 min' : 'Mẹo giao tiếp • 2 phút đọc',
+          title: IS_EN ? 'How to start a 1-on-1 call naturally in 30 seconds' : 'Cách mở đầu cuộc gọi 1-1 không bị ngượng trong 30 giây đầu',
+          body: '<ul><li><strong>"Hey! How has your day been going so far?"</strong></li><li><strong>"Nice to meet you! Where are you calling from today?"</strong></li><li><strong>"Is this your first call today?"</strong></li></ul>'
+      },
+      tip2: {
+          badge: IS_EN ? 'Speaking Tip • 2 min' : 'Mẹo giao tiếp • 2 phút đọc',
+          title: IS_EN ? 'Polite ways to ask someone to repeat' : 'Hỏi lại thế nào cho lịch sự khi nghe không kịp?',
+          body: '<ul><li><strong>"Sorry, could you say that again a bit slower?"</strong></li><li><strong>"I didn\'t quite catch the last part. Could you repeat it?"</strong></li><li><strong>"Do you mean...?"</strong></li></ul>'
+      },
+      tip3: {
+          badge: IS_EN ? 'Speaking Tip • 3 min' : 'Mẹo giao tiếp • 3 phút đọc',
+          title: IS_EN ? '5 natural alternatives to "I think"' : '5 cụm từ thay thế "I think" giúp bạn nói tự nhiên hơn',
+          body: '<ul><li><strong>"In my view, ..."</strong></li><li><strong>"From my perspective, ..."</strong></li><li><strong>"I\'d say that..."</strong></li><li><strong>"Honestly, I feel like..."</strong></li><li><strong>"It seems to me that..."</strong></li></ul>'
+      },
+      rules: {
+          badge: IS_EN ? 'Community Rules' : 'Quy tắc cộng đồng',
+          title: IS_EN ? 'Keeping LEATAL friendly and safe' : 'Giữ LEATAL là không gian luyện nói thân thiện',
+          body: IS_EN
+              ? '<ul><li><strong>Respect everyone:</strong> Never mock pronunciation or grammar mistakes.</li><li><strong>Stay polite:</strong> No offensive language or harassment.</li><li><strong>Report issues:</strong> Use the report button if anything feels unsafe.</li></ul>'
+              : '<ul><li><strong>Tôn trọng sự khác biệt:</strong> Không chê bai phát âm hay lỗi ngữ pháp của người khác.</li><li><strong>Lịch sự & an toàn:</strong> Không sử dụng ngôn từ xúc phạm hoặc quấy rối.</li><li><strong>Hỗ trợ kịp thời:</strong> Bạn có thể báo cáo ngay trong phòng gọi nếu gặp hành vi không chuẩn mực.</li></ul>'
+      }
+  };
+
+  const modalEl = document.getElementById('guideModal');
+  function openGuideModal(key) {
+      const data = guideContent[key];
+      if (!data) return;
+      document.getElementById('modalBadge').textContent = data.badge;
+      document.getElementById('modalTitle').textContent = data.title;
+      document.getElementById('modalBody').innerHTML = data.body;
+      modalEl.classList.add('open');
+  }
+  function closeGuideModal() { modalEl.classList.remove('open'); }
+  modalEl.addEventListener('click', e => { if (e.target === modalEl) closeGuideModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGuideModal(); });
+
+  function showToast(msg) {
+      const wrap = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast-item';
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+  }
+</script>
+{% endblock %}

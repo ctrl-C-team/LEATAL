@@ -13,6 +13,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from core.database import get_db
 from core.mailer import send_otp_email
+from core.daily_content import get_daily_content
 
 load_dotenv()
 
@@ -135,7 +136,7 @@ def login():
         if user["trang_thai_tai_khoan"] == "Chờ xác minh":
             return redirect(url_for("profile.security"))
 
-        return redirect(url_for("profile.profile_view"))
+        return redirect(url_for("profile.home"))
 
     return render_template("account/login.html")
 
@@ -387,7 +388,32 @@ def google_callback():
     conn.close()
     session["user_id"] = uid
     flash(f"Đăng nhập Google thành công ({email_raw})!", "success")
-    return redirect(url_for("profile.profile_view"))
+    return redirect(url_for("profile.home"))
+
+
+@profile_bp.route("/home")
+@login_required
+def home():
+    uid=session["user_id"]
+    conn=get_db()
+    q=conn.execute
+    u=q("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung=?",(uid,)).fetchone()
+    lv=q("SELECT ten_trinh_do FROM trinh_do WHERE ma_trinh_do=?",(u["ma_trinh_do"],)).fetchone()
+    gl=q("SELECT ten_muc_tieu FROM muc_tieu WHERE ma_muc_tieu=?",(u["ma_muc_tieu"],)).fetchone()
+    calls=q("SELECT COUNT(*) FROM tham_gia WHERE ma_nguoi_dung=?",(uid,)).fetchone()[0]
+    friends=q("SELECT COUNT(*) FROM ban_be WHERE (ma_nguoi_dung_a=? OR ma_nguoi_dung_b=?) AND trang_thai='Đang hoạt động'",(uid,uid)).fetchone()[0]
+    rows=q("SELECT p.thoi_diem_bat_dau FROM tham_gia t JOIN phien_luyen_tap p ON t.ma_phien=p.ma_phien WHERE t.ma_nguoi_dung=?",(uid,)).fetchall()
+    conn.close()
+    days=set()
+    for r in rows:
+        try: days.add(datetime.fromisoformat(str(r[0] or "")[:10]).date())
+        except ValueError: pass
+    d=datetime.today().date()
+    d=d if d in days else d-timedelta(days=1)
+    st=0
+    while d in days: st+=1; d-=timedelta(days=1)
+    fb="Not set" if u["ngon_ngu_giao_dien"]=="en" else "Chưa cập nhật"
+    return render_template("account/home.html",user=u,level_name=lv[0] if lv else fb,goal_name=gl[0] if gl else fb,total_calls=calls,total_friends=friends,streak_days=st,profile_ready=is_profile_complete(u),daily=get_daily_content())
 
 
 # ================= 1. HỒ SƠ CÁ NHÂN (ẢNH 1: TK-02) =================

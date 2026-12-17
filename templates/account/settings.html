@@ -6,14 +6,14 @@
     body {
         background: radial-gradient(circle at 12% 8%, rgba(91, 70, 255, 0.08), transparent 36%),
                     radial-gradient(circle at 88% 85%, rgba(139, 92, 246, 0.07), transparent 40%),
-                    #f4f6fb;
+                    var(--bg-page);
         min-height: 100vh;
     }
 
     [data-theme="dark"] body {
         background: radial-gradient(circle at 12% 8%, rgba(124, 107, 255, 0.14), transparent 38%),
                     radial-gradient(circle at 88% 85%, rgba(56, 189, 248, 0.08), transparent 42%),
-                    #0b1120;
+                    var(--bg-page);
     }
 
     /* Nổi thông báo lưu thành công lên góc trên bên phải */
@@ -196,7 +196,7 @@
     /* Thiết bị & Ngôn ngữ */
     .device-grid {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: 1fr;
         gap: 20px;
     }
 
@@ -342,13 +342,7 @@
                         </select>
                     </div>
 
-                    <div>
-                        <label class="form-label">{{ 'Display theme' if user['ngon_ngu_giao_dien']=='en' else 'Chế độ hiển thị' }}</label>
-                        <select id="themeSelect" class="form-select">
-                            <option value="light">{{ 'Light' if user['ngon_ngu_giao_dien']=='en' else 'Sáng' }}</option>
-                            <option value="dark">{{ 'Dark' if user['ngon_ngu_giao_dien']=='en' else 'Tối' }}</option>
-                        </select>
-                    </div>
+                    
                 </div>
             </div>
 
@@ -411,13 +405,10 @@
 
 {% block scripts %}
 <script>
-    const themeSelect = document.getElementById('themeSelect');
     const settingsForm = document.getElementById('settingsForm');
     const actionBar = document.getElementById('settingsActionBar');
     const cancelBtn = document.getElementById('cancelChangesBtn');
 
-    const initialTheme = localStorage.getItem('leatal_theme') || 'light';
-    themeSelect.value = initialTheme;
 
     const inputs = Array.from(settingsForm.querySelectorAll('input[type="checkbox"], select'));
     const initialState = inputs.map(el => el.type === 'checkbox' ? el.checked : el.value);
@@ -443,9 +434,6 @@
         checkDirty();
     });
 
-    settingsForm.addEventListener('submit', () => {
-        localStorage.setItem('leatal_theme', themeSelect.value);
-        document.documentElement.setAttribute('data-theme', themeSelect.value);
-    });
+    
 </script>
 {% endblock %}
