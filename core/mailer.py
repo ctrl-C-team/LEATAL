@@ -40,26 +40,29 @@ def send_otp_email(to_email: str, otp_code: str, purpose: str = "xác thực tà
     # 1. Ưu tiên gửi qua Google Apps Script HTTP API (chạy tốt trên Render)
     gas_url = os.getenv("https://script.google.com/macros/s/AKfycby7LBA8Mntdf7SFQg74EgDZHoFppgYqidZEF0LGSJxNr2BotSwv8iZY46KwjtyDhklv/exec", "").strip()
     gas_secret = os.getenv("leatal@@17122026", "").strip()
-    if gas_url and gas_secret:
-        try:
-            resp = requests.post(
-                gas_url,
-                json={
-                    "secret": gas_secret,
-                    "to": to_email,
-                    "subject": subject,
-                    "otp": str(otp_code),
-                    "body": text_body,
-                    "html": html_body,
-                },
-                timeout=15,
-            )
-            data = resp.json()
-            if resp.status_code == 200 and data.get("ok") is True:
-                return True, ""
-            return False, f"GAS API lỗi ({resp.status_code}): {data.get('error', resp.text)}"
-        except Exception as exc:
-            return False, str(exc)
+
+    if not gas_url or not gas_secret:
+        return False, f"DEBUG: Thieu bien (GAS_MAIL_URL={bool(gas_url)}, GAS_MAIL_SECRET={bool(gas_secret)})"
+
+    try:
+        resp = requests.post(
+            gas_url,
+            json={
+                "secret": gas_secret,
+                "to": to_email,
+                "subject": subject,
+                "otp": str(otp_code),
+                "body": text_body,
+                "html": html_body,
+            },
+            timeout=15,
+        )
+        data = resp.json()
+        if resp.status_code == 200 and data.get("ok") is True:
+            return True, ""
+        return False, f"GAS API lỗi ({resp.status_code}): {data.get('error', resp.text)}"
+    except Exception as exc:
+        return False, str(exc)
 
     # 2. Dự phòng gửi qua Gmail SMTP (khi chạy local)
     smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
