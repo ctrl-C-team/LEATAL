@@ -1,0 +1,74 @@
+{
+  "version": 2,
+  "date": "2026-12-17",
+  "news_updated_at": 1797497968.2145312,
+  "word_of_day": {
+    "word": "nuance",
+    "phonetic": "/ˈnjuː.ɑːns/",
+    "part_of_speech": "noun",
+    "definition_en": "A minor distinction.",
+    "definition_vi": "Một sự khác biệt nhỏ.",
+    "example_en": "",
+    "example_vi": "",
+    "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/nuance-au.mp3"
+  },
+  "news": [
+    {
+      "title_en": "LG caught cheating in RTINGS TV testing by applying test-specific optimizations - GSMArena.com news",
+      "title_vi": "LG bị phát hiện gian lận trong thử nghiệm RTINGS TV bằng cách áp dụng các tối ưu hóa dành riêng cho thử nghiệm - Tin tức GSMArena.com",
+      "source": "GSMArena.com",
+      "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxQdDFIT1B5N1NaV0gzWTc2ZWc5NTFYbGdDeEd5eVVjVXBLZHVvTEFvSXFhYS1QOG5PUWJ2Rkg0d3ZJYnVoekRVdmNCel9fcm00VUVLNGRiX2puNUtwMk55TEpRQ0FhS3NvUFZCQ2VFeVo1eFNfU0Z6WngzUGhLc1VBRE8tb2pZWmNGakp5STVRVUt5TmVxU0ExZHFlYjJqejhWckx2TlRhUWNKMWNBTDR3LWgzb1F0Ym95TUlj0gG3AUFVX3lxTFAyQUtRUmQybjZRNUpSSE9CbWYwOFJweDJrYUtDMWJoaGN6SkRUNFF4QXNjclRiNGlEN0p0MmNkdzdjU053ZWc2M0REajBfdE9aXzJlVUZYb21BeUlmcGM3b0ttMkhTNVRMSnhsVnhlMmRoYWEyblJMQlFjUDNBZU9GWGRaODlEWnJoX2JCRnZJWkswWWNmZmVJaXR4bTRaXzdINEZXdlhkQmNIelJCM1JqWFQ5ejJXdw?oc=5"
+    },
+    {
+      "title_en": "Adobe will let Photoshop and Lightroom users turn off generative AI",
+      "title_vi": "Adobe sẽ cho phép người dùng Photoshop và Lightroom tắt AI tổng hợp",
+      "source": "TechCrunch",
+      "link": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOTDFab21zaXJMY281bXZlcjBGYTBnSkx1TTZldzZoYXU0a09iS0lsMzF0ZW9YT056LV9Zb2xpWF9VeWpabFZFQi12Y0U4cGJ1UHd6b1dGbEd1SHdBVzMtaEN4R1RGWnQ5TGI5V0xweF9tNVFPODl2bUFwUnBEZDhWb0RTUjFLamtNVVUyblVfa2dON3VnX2x6X2VEU0w5d2tjRnVCMw?oc=5"
+    },
+    {
+      "title_en": "You can talk to Muse on Meta’s AI smart glasses now",
+      "title_vi": "Bây giờ bạn có thể nói chuyện với Muse trên kính thông minh AI của Meta",
+      "source": "The Verge",
+      "link": "https://news.google.com/rss/articles/CBMikgFBVV95cUxOU1ZPQ3hSdXlWYk9acGpsdlFlZGM5VnJURWVHcFk1cjhpQ2c0N3JDdTlDQUFzRW82MEstY2JqYnR1SUFnYVFlWFp4WjhMMDJlQW91MG9WZDMzVlR5WWNBTmlqOEtNNVNhbDY5NS1xMkdoUDNLTEdPTnpaNDdfWjZZOXpyOU1Qc2lLVnVwc1I0TFNLdw?oc=5"
+    },
+    {
+      "title_en": "Apple Home Collection Officially Launches December 16",
+      "title_vi": "Bộ sưu tập Apple Home chính thức ra mắt vào ngày 16 tháng 12",
+      "source": "Hypebeast",
+      "link": "https://news.google.com/rss/articles/CBMifkFVX3lxTE1nSXJ2NFBUcmxuc1Zkb3U0TVA0UGk5Y3djaDl2cnVzV3ZHaUN5ZGRabmNXMXJuV2ZSY3FDejJ5NV85bmFrd0JiMWlWR0N6aGFhYkZ6cmJLem5HblVYdkNMb1NBTXVEU1Q5Mk9mOVlMbHBDMDEwYzdfSlBKOS1JUQ?oc=5"
+    }
+  ],
+  "topic_of_day": {
+    "topic_vi": "Công việc tương lai",
+    "topic_en": "Future of Work",
+    "prompt_en": "Do you prefer working remotely, in an office, or a hybrid setup?",
+    "prompt_vi": "Bạn thích làm việc từ xa, tại văn phòng, hay kết hợp cả hai hơn?",
+    "level": "B1"
+  },
+  "sharing_tips": [
+    {
+      "tag_vi": "Tự tin",
+      "tag_en": "Confidence",
+      "title_vi": "Dừng 1 giây bằng cụm đệm",
+      "title_en": "Buy a second with natural fillers",
+      "summary_vi": "Thay vì ngập ngừng, dùng các cụm tự nhiên như Well hoặc Let me think about that.",
+      "summary_en": "Instead of freezing mid-sentence, bridge your thoughts with natural phrases like Well or Let me think about that."
+    },
+    {
+      "tag_vi": "Phát âm",
+      "tag_en": "Pronunciation",
+      "title_vi": "Shadowing 5 phút mỗi sáng",
+      "title_en": "5-minute morning shadowing",
+      "summary_vi": "Nghe 1 câu ngắn rồi nhại lại ngay theo nhịp, trọng âm và ngữ điệu thay vì đọc rời từng từ.",
+      "summary_en": "Listen to a short sentence and echo its rhythm, stress, and intonation instead of reading word by word."
+    },
+    {
+      "tag_vi": "Phản xạ",
+      "tag_en": "Fluency",
+      "title_vi": "Quy tắc 3 câu khi bí ý",
+      "title_en": "The 3-sentence rule when stuck",
+      "summary_vi": "Trả lời theo khung: Ý kiến ngắn, 1 lý do cá nhân, và 1 ví dụ quen thuộc quanh bạn.",
+      "summary_en": "Answer using a simple frame: one short opinion, one personal reason, and one everyday example."
+    }
+  ]
+}

@@ -13,7 +13,15 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from core.database import get_db
 from core.mailer import send_otp_email
-from core.daily_content import get_daily_content
+from core.home_content_service import ensure_home_content_schema, get_approved_home_bundle
+
+def _get_safe_home_bundle(_=None):
+    _c = get_db()
+    try:
+        ensure_home_content_schema(_c)
+        return get_approved_home_bundle(_c)
+    finally:
+        _c.close()
 
 load_dotenv()
 
@@ -413,7 +421,7 @@ def home():
     st=0
     while d in days: st+=1; d-=timedelta(days=1)
     fb="Not set" if u["ngon_ngu_giao_dien"]=="en" else "Chưa cập nhật"
-    return render_template("account/home.html",user=u,level_name=lv[0] if lv else fb,goal_name=gl[0] if gl else fb,total_calls=calls,total_friends=friends,streak_days=st,profile_ready=is_profile_complete(u),daily=get_daily_content())
+    return render_template("account/home.html",user=u,level_name=lv[0] if lv else fb,goal_name=gl[0] if gl else fb,total_calls=calls,total_friends=friends,streak_days=st,profile_ready=is_profile_complete(u),daily=_get_safe_home_bundle(conn))
 
 
 # ================= 1. HỒ SƠ CÁ NHÂN (ẢNH 1: TK-02) =================

@@ -254,7 +254,7 @@ def dashboard():
                 ))
         conn.commit()
     except Exception:
-        pass
+        conn.rollback()
 
     all_reports = conn.execute("""
         SELECT * FROM hang_cho_vi_pham
@@ -362,3 +362,4 @@ def report_action():
         conn.commit()
     conn.close()
     return redirect(url_for("admin.dashboard"))
+import modules.admin.home_content_routes  # noqa: E402,F401

@@ -821,6 +821,10 @@ title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
 
     <div class="two-col">
       <!-- Card A: Daily Ice-Breaker -->
+      {% set ice_list = daily.get('icebreakers', []) %}
+      {% set first_ice = ice_list[0] if ice_list else none %}
+      {% set first_hints = (first_ice.meta.get('hints', []) if first_ice else []) or ['"I\'ve been thinking about..."', '"Honestly, it\'s because..."', '"What I enjoy most is..."'] %}
+      {% set ice_total = ice_list|length if ice_list else 1 %}
       <article class="l-card">
         <div>
           <div class="card-row">
@@ -840,12 +844,10 @@ title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
           </div>
 
           <h3 id="icebreakerEn" class="ice-en">
-            "If you could live in any city for a year, where would you go and
-            why?"
+            {{ first_ice.tieu_de_en if first_ice else '"What is something fun you are looking forward to this week?"' }}
           </h3>
           <p id="icebreakerVi" class="ice-vi" style="display: none">
-            "Nếu bạn có thể sống ở bất kỳ thành phố nào trong một năm, bạn sẽ
-            chọn nơi nào và vì sao?"
+            {{ (first_ice.tieu_de_vi or first_ice.tieu_de_en) if first_ice else '"Điều thú vị nào bạn đang mong chờ trong tuần này?"' }}
           </p>
 
           <div class="chips-label">
@@ -853,15 +855,15 @@ title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
             }}
           </div>
           <div id="starterChips" class="chips-wrap">
-            <span class="chip-item">"I've always dreamed of..."</span>
-            <span class="chip-item">"What I love most about it is..."</span>
-            <span class="chip-item">"Honestly, it's because..."</span>
+            {% for hint in first_hints %}
+            <span class="chip-item">{{ hint }}</span>
+            {% endfor %}
           </div>
         </div>
 
         <div class="card-foot">
           <span id="questionCounter" class="sec-sub"
-            >{{ 'Question 1 / 4' if is_en else 'Câu hỏi 1 / 4' }}</span
+            >{{ ('Question 1 / ' ~ ice_total) if is_en else ('Câu hỏi 1 / ' ~ ice_total) }}</span
           >
           <button type="button" class="pill-action" onclick="nextIcebreaker()">
             🔄 {{ 'Next question' if is_en else 'Đổi câu hỏi khác' }}
@@ -870,7 +872,16 @@ title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
       </article>
 
       <!-- Card B: Word / Expression of the Day -->
-      {% set word = daily.get('word_of_day', {}) %}
+      {% set word_row = daily.get('word') %}
+      {% set word = {
+        'word': word_row.tieu_de_en if word_row else '',
+        'phonetic': word_row.meta.get('ipa', '') if word_row else '',
+        'part_of_speech': word_row.meta.get('part_of_speech', '') if word_row else '',
+        'definition_en': word_row.meta.get('definition_en', word_row.noi_dung_en) if word_row else '',
+        'definition_vi': word_row.tieu_de_vi if word_row else '',
+        'example_en': word_row.noi_dung_en if word_row else '',
+        'audio': word_row.meta.get('audio_url', '') if word_row else ''
+      } %}
       <article class="l-card">
         <div>
           <div class="card-row">
@@ -942,16 +953,12 @@ title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
         <div class="challenge-pill">
           🔥 {{ 'Weekly Challenge' if is_en else 'Thử thách tuần này' }}
         </div>
+        {% set ch = daily.get('challenge') %}
         <h2 class="challenge-title">
-          {{ '15 minutes of confident small talk' if is_en else '15 phút tự tin
-          mở lời' }}
+          {{ (ch.tieu_de_en if is_en else ch.tieu_de_vi) if ch else ('15 minutes of confident small talk' if is_en else '15 phút tự tin mở lời') }}
         </h2>
         <p class="challenge-desc">
-          {{ 'Spend at least 15 minutes this week asking 3 open-ended questions
-          in your calls. Focus on natural flow, not perfect grammar!' if is_en
-          else 'Dành ít nhất 15 phút trong tuần này để chủ động đặt 3 câu hỏi mở
-          cho bạn đối thoại. Không cần hoàn hảo ngữ pháp, chỉ cần giữ nhịp trò
-          chuyện tự nhiên!' }}
+          {{ (ch.noi_dung_en if is_en else ch.noi_dung_vi) if ch else ('Spend at least 15 minutes this week asking 3 open-ended questions in your calls. Focus on natural flow, not perfect grammar!' if is_en else 'Dành ít nhất 15 phút trong tuần này để chủ động đặt 3 câu hỏi mở cho bạn đối thoại. Không cần hoàn hảo ngữ pháp, chỉ cần giữ nhịp trò chuyện tự nhiên!') }}
         </p>
       </div>
       <button
@@ -979,103 +986,48 @@ title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
         </div>
       </div>
 
+      {% set tips_list = daily.get('tips', []) %}
+      {% set tip_icon_styles = [
+        'background: rgba(244, 63, 94, 0.12); color: #f43f5e',
+        'background: rgba(245, 158, 11, 0.14); color: #d97706',
+        'background: var(--bg-pill-active); color: var(--primary)'
+      ] %}
       <div class="tips-grid">
+        {% for tip in tips_list %}
         <button
           type="button"
           class="tip-btn-card"
-          onclick="openGuideModal('tip1')"
+          onclick="openTipModal({{ loop.index0 }})"
         >
           <div>
             <div class="card-row">
               <span
                 class="tip-icon"
-                style="background: rgba(244, 63, 94, 0.12); color: #f43f5e"
-                >😊</span
+                style="{{ tip_icon_styles[loop.index0 % 3] }}"
+                >{{ tip.meta.get('icon', '💡') }}</span
               >
               <span class="sec-sub"
-                >⏱ {{ '2 min read' if is_en else '2 phút đọc' }}</span
+                >⏱ {{ tip.meta.get('read_minutes', '2') }} {{ 'min read' if is_en else 'phút đọc' }}</span
               >
             </div>
             <h3 class="tip-card-title">
-              {{ 'How to start a 1-on-1 call naturally in the first 30 seconds'
-              if is_en else 'Cách mở đầu cuộc gọi 1-1 không bị ngượng trong 30
-              giây đầu' }}
+              {{ (tip.tieu_de_en or tip.tieu_de_vi) if is_en else (tip.tieu_de_vi or tip.tieu_de_en) }}
             </h3>
             <p class="tip-card-desc">
-              {{ 'Go beyond "How are you?" with 3 warm openers that help both of
-              you relax right away.' if is_en else 'Thay vì chỉ hỏi "How are
-              you?", hãy dùng 3 mẫu câu nhẹ nhàng giúp cả hai bắt nhịp ngay lập
-              tức.' }}
+              {{ (tip.noi_dung_en or tip.noi_dung_vi) if is_en else (tip.noi_dung_vi or tip.noi_dung_en) }}
             </p>
           </div>
           <div class="tip-read">
             {{ 'Quick read ↗' if is_en else 'Đọc nhanh ↗' }}
           </div>
         </button>
-
-        <button
-          type="button"
-          class="tip-btn-card"
-          onclick="openGuideModal('tip2')"
-        >
-          <div>
-            <div class="card-row">
-              <span
-                class="tip-icon"
-                style="background: rgba(245, 158, 11, 0.14); color: #d97706"
-                >👂</span
-              >
-              <span class="sec-sub"
-                >⏱ {{ '2 min read' if is_en else '2 phút đọc' }}</span
-              >
-            </div>
-            <h3 class="tip-card-title">
-              {{ 'Polite ways to ask someone to repeat when you miss a word' if
-              is_en else 'Hỏi lại thế nào cho lịch sự khi nghe không kịp?' }}
-            </h3>
-            <p class="tip-card-desc">
-              {{ 'Never feel shy when you miss a phrase. Use these natural
-              expressions like a native speaker.' if is_en else 'Đừng ngại nói
-              mình chưa nghe rõ. Đây là những cách hỏi lại tự nhiên như người
-              bản xứ.' }}
-            </p>
-          </div>
-          <div class="tip-read">
-            {{ 'Quick read ↗' if is_en else 'Đọc nhanh ↗' }}
-          </div>
-        </button>
-
-        <button
-          type="button"
-          class="tip-btn-card"
-          onclick="openGuideModal('tip3')"
-        >
-          <div>
-            <div class="card-row">
-              <span
-                class="tip-icon"
-                style="background: var(--bg-pill-active); color: var(--primary)"
-                >✨</span
-              >
-              <span class="sec-sub"
-                >⏱ {{ '3 min read' if is_en else '3 phút đọc' }}</span
-              >
-            </div>
-            <h3 class="tip-card-title">
-              {{ '5 natural alternatives to "I think" for smoother speaking' if
-              is_en else '5 cụm từ thay thế "I think" giúp bạn nói tự nhiên hơn'
-              }}
-            </h3>
-            <p class="tip-card-desc">
-              {{ 'Refresh how you share personal opinions so your English sounds
-              flexible and confident.' if is_en else 'Làm mới cách nêu quan điểm
-              cá nhân để câu nói mượt mà, linh hoạt và giàu sắc thái hơn.' }}
-            </p>
-          </div>
-          <div class="tip-read">
-            {{ 'Quick read ↗' if is_en else 'Đọc nhanh ↗' }}
-          </div>
-        </button>
+        {% else %}
+        <div class="l-card" style="grid-column: 1 / -1; text-align: center; padding: 28px">
+          <p class="sec-sub">
+            {{ 'No approved speaking tips available yet.' if is_en else 'Hiện chưa có mẹo giao tiếp nào được duyệt hiển thị.' }}
+          </p>
+        </div>
+        {% endfor %}
       </div>
     </div>
   </section>
@@ -1178,26 +1130,21 @@ title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
   const IS_EN = {{ 'true' if is_en else 'false' }};
 
   const icebreakers = [
+    {% if ice_list %}
+      {% for ice in ice_list %}
+        {
+          en: {{ ice.tieu_de_en | tojson }},
+          vi: {{ (ice.tieu_de_vi or ice.tieu_de_en) | tojson }},
+          chips: {{ ((ice.meta.get('hints', []) or []) if ice.meta.get('hints') else ['"I\'ve been thinking about..."', '"Honestly, it\'s because..."', '"What I enjoy most is..."']) | tojson }}
+        }{% if not loop.last %},{% endif %}
+      {% endfor %}
+    {% else %}
       {
-          en: '"If you could live in any city for a year, where would you go and why?"',
-          vi: '"Nếu bạn có thể sống ở bất kỳ thành phố nào trong một năm, bạn sẽ chọn nơi nào và vì sao?"',
-          chips: ['"I\'ve always dreamed of..."', '"What I love most about it is..."', '"Honestly, it\'s because..."']
-      },
-      {
-          en: '"What is a small habit that has made your daily life much better?"',
-          vi: '"Thói quen nhỏ nào đã giúp cuộc sống hằng ngày của bạn tốt hơn rất nhiều?"',
-          chips: ['"Recently, I started..."', '"It really helps me stay..."', '"At first it was hard, but..."']
-      },
-      {
-          en: '"If you had a free weekend with no work or study, how would you spend it?"',
-          vi: '"Nếu có một cuối tuần hoàn toàn rảnh rỗi không công việc hay học tập, bạn sẽ làm gì?"',
-          chips: ['"I would probably..."', '"Nothing beats..."', '"I\'d love to catch up on..."']
-      },
-      {
-          en: '"What movie, book, or song could you recommend to anyone without hesitation?"',
-          vi: '"Bộ phim, cuốn sách hoặc bài hát nào bạn có thể giới thiệu ngay cho bất kỳ ai?"',
-          chips: ['"You should definitely check out..."', '"The reason it stuck with me is..."', '"It gave me a fresh perspective on..."']
+        en: '"What is something fun you are looking forward to this week?"',
+        vi: '"Điều thú vị nào bạn đang mong chờ trong tuần này?"',
+        chips: ['"I\'ve been thinking about..."', '"Honestly, it\'s because..."', '"What I enjoy most is..."']
       }
+    {% endif %}
   ];
   let currentIceIndex = 0;
   let isTransVisible = false;
@@ -1222,7 +1169,12 @@ title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
           enEl.textContent = item.en;
           if (viEl) viEl.textContent = item.vi;
           counterEl.textContent = (IS_EN ? 'Question ' : 'Câu hỏi ') + (currentIceIndex + 1) + ' / ' + icebreakers.length;
-          chipsEl.innerHTML = item.chips.map(c => `<span class="chip-item">${c}</span>`).join('');
+          chipsEl.replaceChildren(...(item.chips || []).map(c => {
+              const span = document.createElement('span');
+              span.className = 'chip-item';
+              span.textContent = c;
+              return span;
+          }));
           enEl.style.opacity = '1';
       }, 150);
   }
@@ -1264,6 +1216,17 @@ title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
       }
   }
 
+  const dbTips = [
+    {% for tip in tips_list %}
+      {
+        badge: {{ (( 'Speaking Tip • ' ~ tip.meta.get('read_minutes', '2') ~ ' min' ) if is_en else ( 'Mẹo giao tiếp • ' ~ tip.meta.get('read_minutes', '2') ~ ' phút đọc' )) | tojson }},
+        title: {{ ((tip.tieu_de_en or tip.tieu_de_vi) if is_en else (tip.tieu_de_vi or tip.tieu_de_en)) | tojson }},
+        desc: {{ ((tip.noi_dung_en or tip.noi_dung_vi) if is_en else (tip.noi_dung_vi or tip.noi_dung_en)) | tojson }},
+        bullets: {{ ((tip.meta.get('details_en') or tip.meta.get('details_vi') or []) if is_en else (tip.meta.get('details_vi') or tip.meta.get('details_en') or [])) | tojson }}
+      }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ];
+
   const guideContent = {
       beginner: {
           badge: IS_EN ? 'Quick Guide' : 'Hướng dẫn nhanh',
@@ -1271,21 +1234,6 @@ title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
           body: IS_EN
               ? '<p><strong>Step 1:</strong> Go to <em>Practice</em> in the top bar and pick a topic you enjoy.</p><p><strong>Step 2:</strong> Tap match 1-on-1 to connect with a partner in seconds.</p><p><strong>Step 3:</strong> Relax and chat! Prompt cards are always ready inside the call.</p>'
               : '<p><strong>Bước 1:</strong> Chọn mục <em>Luyện nói</em> trên thanh điều hướng để chọn chủ đề bạn thấy thoải mái nhất.</p><p><strong>Bước 2:</strong> Bấm ghép cặp 1-1 để kết nối với người học phù hợp trong vài giây.</p><p><strong>Bước 3:</strong> Thoải mái trò chuyện! Bạn luôn có sẵn câu hỏi gợi mở ngay trong phòng gọi.</p>'
-      },
-      tip1: {
-          badge: IS_EN ? 'Speaking Tip • 2 min' : 'Mẹo giao tiếp • 2 phút đọc',
-          title: IS_EN ? 'How to start a 1-on-1 call naturally in 30 seconds' : 'Cách mở đầu cuộc gọi 1-1 không bị ngượng trong 30 giây đầu',
-          body: '<ul><li><strong>"Hey! How has your day been going so far?"</strong></li><li><strong>"Nice to meet you! Where are you calling from today?"</strong></li><li><strong>"Is this your first call today?"</strong></li></ul>'
-      },
-      tip2: {
-          badge: IS_EN ? 'Speaking Tip • 2 min' : 'Mẹo giao tiếp • 2 phút đọc',
-          title: IS_EN ? 'Polite ways to ask someone to repeat' : 'Hỏi lại thế nào cho lịch sự khi nghe không kịp?',
-          body: '<ul><li><strong>"Sorry, could you say that again a bit slower?"</strong></li><li><strong>"I didn\'t quite catch the last part. Could you repeat it?"</strong></li><li><strong>"Do you mean...?"</strong></li></ul>'
-      },
-      tip3: {
-          badge: IS_EN ? 'Speaking Tip • 3 min' : 'Mẹo giao tiếp • 3 phút đọc',
-          title: IS_EN ? '5 natural alternatives to "I think"' : '5 cụm từ thay thế "I think" giúp bạn nói tự nhiên hơn',
-          body: '<ul><li><strong>"In my view, ..."</strong></li><li><strong>"From my perspective, ..."</strong></li><li><strong>"I\'d say that..."</strong></li><li><strong>"Honestly, I feel like..."</strong></li><li><strong>"It seems to me that..."</strong></li></ul>'
       },
       rules: {
           badge: IS_EN ? 'Community Rules' : 'Quy tắc cộng đồng',
@@ -1297,6 +1245,30 @@ title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
   };
 
   const modalEl = document.getElementById('guideModal');
+  function openTipModal(index) {
+      const tip = dbTips[index];
+      if (!tip) return;
+      document.getElementById('modalBadge').textContent = tip.badge;
+      document.getElementById('modalTitle').textContent = tip.title;
+      const bodyEl = document.getElementById('modalBody');
+      bodyEl.replaceChildren();
+      if (tip.bullets && tip.bullets.length > 0) {
+          const ul = document.createElement('ul');
+          tip.bullets.forEach(item => {
+              const li = document.createElement('li');
+              const strong = document.createElement('strong');
+              strong.textContent = item;
+              li.appendChild(strong);
+              ul.appendChild(li);
+          });
+          bodyEl.appendChild(ul);
+      } else if (tip.desc) {
+          const p = document.createElement('p');
+          p.textContent = tip.desc;
+          bodyEl.appendChild(p);
+      }
+      modalEl.classList.add('open');
+  }
   function openGuideModal(key) {
       const data = guideContent[key];
       if (!data) return;
