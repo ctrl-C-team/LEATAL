@@ -261,16 +261,16 @@
             {% set online_count = friends_list | selectattr('is_online', 'equalto', 1) | list | length %}
             <div class="tabs-pill-row">
                 <a href="{{ url_for('connect.friends', tab='all', q=q) }}" class="status-tab-pill {% if tab=='all' %}active{% endif %}">
-                    Tất cả bạn bè ({{ friends_list|length }})
+                    Tất cả bạn bè (<span id="count-all-friends">{{ friends_list|length }}</span>)
                 </a>
                 <a href="{{ url_for('connect.friends', tab='online', q=q) }}" class="status-tab-pill {% if tab=='online' %}active{% endif %}">
-                    Đang trực tuyến ({{ online_count }})
+                    Đang trực tuyến (<span id="count-online-friends">{{ online_count }}</span>)
                 </a>
                 <a href="{{ url_for('connect.friends', tab='received', q=q) }}" class="status-tab-pill {% if tab=='received' %}active{% endif %}">
-                    Lời mời đã nhận ({{ received_reqs|length }})
+                    Lời mời đã nhận (<span id="count-received-reqs">{{ received_reqs|length }}</span>)
                 </a>
                 <a href="{{ url_for('connect.friends', tab='sent', q=q) }}" class="status-tab-pill {% if tab=='sent' %}active{% endif %}">
-                    Lời mời đã gửi ({{ sent_reqs|length }})
+                    Lời mời đã gửi (<span id="count-sent-reqs">{{ sent_reqs|length }}</span>)
                 </a>
                 <a href="{{ url_for('connect.friends', tab='discover', q=q) }}" class="status-tab-pill {% if tab=='discover' %}active{% endif %}">
                     Tìm người học mới
@@ -364,7 +364,7 @@
                     {% set display_friends = (friends_list | selectattr('is_online', 'equalto', 1) | list) if tab == 'online' else friends_list %}
                     {% if display_friends %}
                         {% for f in display_friends %}
-                        <div class="person-row friend-filterable-row" data-search="{{ (f['ten_hien_thi'] ~ ' ' ~ (f['username'] or ''))|lower }}">
+                        <div class="person-row friend-filterable-row" data-user-id="{{ f['ma_nguoi_dung'] }}" data-search="{{ (f['ten_hien_thi'] ~ ' ' ~ (f['username'] or ''))|lower }}">
                             <div style="display:flex; align-items:center; gap:11px;">
                                 <div class="ava-circle-wrap">
                                     {% if f['anh_dai_dien'] %}
@@ -372,17 +372,19 @@
                                     {% else %}
                                     <div class="ava-circle">{{ (f['ten_hien_thi'] or 'U')[0]|upper }}</div>
                                     {% endif %}
-                                    <span class="dot-status {% if f['is_online'] %}dot-online{% else %}dot-offline{% endif %}"></span>
+                                    <span class="dot-status {% if f['is_online'] %}dot-online{% else %}dot-offline{% endif %}" data-status-dot="{{ f['ma_nguoi_dung'] }}"></span>
                                 </div>
                                 <div>
                                     <div style="font-size:0.88rem; font-weight:700;">{{ f['ten_hien_thi'] }}</div>
                                     <div style="font-size:0.76rem; color:var(--text-muted);">
                                         @{{ f['username'] or 'learner' }} • {{ f['ma_trinh_do'] or 'B1' }} •
+                                        <span data-status-text="{{ f['ma_nguoi_dung'] }}">
                                         {% if f['is_online'] %}
                                             Mục tiêu: {{ f['ten_muc_tieu'] or 'Giao tiếp tự nhiên' }}
                                         {% else %}
                                             Offline
                                         {% endif %}
+                                        </span>
                                     </div>
                                 </div>
                             </div>
@@ -457,8 +459,9 @@
                             </div>
 
                             <div style="font-size:0.74rem; color:var(--text-muted); margin-top:7px; display:flex; align-items:center; gap:6px;">
-                                <span style="width:7px; height:7px; border-radius:50%; background:#22c55e; display:inline-block;"></span>
-                                <span>Trực tuyến • 📍 {{ 'Việt Nam' if s['ma_quoc_gia']=='VN' else (s['ma_quoc_gia'] or 'Việt Nam') }}</span>
+                                <span data-suggest-dot="{{ s['ma_nguoi_dung'] }}" style="width:7px; height:7px; border-radius:50%; background:{{ '#22c55e' if s['is_online'] else '#94a3b8' }}; display:inline-block;"></span>
+                                <span data-suggest-text="{{ s['ma_nguoi_dung'] }}">{{ 'Trực tuyến' if s['is_online'] else 'Offline' }}</span>
+                                <span>• 📍 {{ 'Việt Nam' if s['ma_quoc_gia']=='VN' else (s['ma_quoc_gia'] or 'Việt Nam') }}</span>
                             </div>
 
                             {% if s['topics'] %}
@@ -479,7 +482,9 @@
             </div>
 
             <div class="surface-card stats-card">
-                {{ friends_list|length }} Bạn bè &nbsp;•&nbsp; {{ friend_calls_count }} cuộc gọi bạn bè &nbsp;•&nbsp; 4,2 giờ đàm thoại
+                <span id="stat-friends-total">{{ friends_list|length }}</span> Bạn bè &nbsp;•&nbsp;
+                <span id="stat-friend-calls">{{ friend_calls_count | default(0) }}</span> cuộc gọi bạn bè &nbsp;•&nbsp;
+                <span id="stat-talk-hours">{{ total_talk_hours | default('0') }}</span> giờ đàm thoại
             </div>
         </div>
     </div>
@@ -549,25 +554,69 @@
         document.querySelectorAll('.more-dropdown').forEach(m => m.classList.remove('open'));
     });
 
+    // Đồng bộ đếm ngược đổ chuông 30s theo thời gian thực (không lệch khi chuyển tab)
     let ringTimer = null;
     function openFriendCallModal(friendName) {
         document.getElementById('callingFriendName').textContent = friendName;
-        let left = 30;
-        document.getElementById('ringCountdown').textContent = left;
+        const endAt = Date.now() + 30000;
+        const cdEl = document.getElementById('ringCountdown');
+        cdEl.textContent = 30;
         document.getElementById('friendCallModal').classList.add('open');
+
+        if (ringTimer) clearInterval(ringTimer);
         ringTimer = setInterval(() => {
-            left--;
-            document.getElementById('ringCountdown').textContent = left;
+            const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+            cdEl.textContent = left;
             if (left <= 0) {
                 closeFriendCallModal();
                 alert('Hết 30 giây đổ chuông, bạn bè chưa bắt máy.');
             }
-        }, 1000);
+        }, 250);
     }
 
     function closeFriendCallModal() {
-        clearInterval(ringTimer);
+        if (ringTimer) clearInterval(ringTimer);
         document.getElementById('friendCallModal').classList.remove('open');
+    }
+
+    // Đồng bộ trạng thái online/offline và thống kê bạn bè theo thời gian thực qua SocketIO
+    if (typeof socket !== "undefined") {
+        socket.on("friend_status_changed", (data) => {
+            const uid = data.user_id;
+            const isOnline = Boolean(data.is_online);
+
+            const dot = document.querySelector(`[data-status-dot="${uid}"]`);
+            if (dot) {
+                dot.classList.toggle("dot-online", isOnline);
+                dot.classList.toggle("dot-offline", !isOnline);
+            }
+
+            const sDot = document.querySelector(`[data-suggest-dot="${uid}"]`);
+            const sTxt = document.querySelector(`[data-suggest-text="${uid}"]`);
+            if (sDot) sDot.style.background = isOnline ? "#22c55e" : "#94a3b8";
+            if (sTxt) sTxt.textContent = isOnline ? "Trực tuyến" : "Offline";
+
+            const onlineDots = document.querySelectorAll(".friend-filterable-row .dot-online").length;
+            const countOnlineEl = document.getElementById("count-online-friends");
+            if (countOnlineEl) countOnlineEl.textContent = onlineDots;
+        });
+
+        socket.on("friends_stats_update", (data) => {
+            if (typeof data.friends_count === "number") {
+                const el1 = document.getElementById("count-all-friends");
+                const el2 = document.getElementById("stat-friends-total");
+                if (el1) el1.textContent = data.friends_count;
+                if (el2) el2.textContent = data.friends_count;
+            }
+            if (typeof data.friend_calls_count === "number") {
+                const el = document.getElementById("stat-friend-calls");
+                if (el) el.textContent = data.friend_calls_count;
+            }
+            if (data.total_talk_hours !== undefined) {
+                const el = document.getElementById("stat-talk-hours");
+                if (el) el.textContent = data.total_talk_hours;
+            }
+        });
     }
 </script>
 {% endblock %}

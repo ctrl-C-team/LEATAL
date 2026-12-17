@@ -1,7 +1,7 @@
 from datetime import datetime
 from functools import wraps
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash
-from core.database import get_db
+from core.database import get_db, USE_POSTGRES
 
 safety_bp = Blueprint("safety", __name__, url_prefix="/safety")
 
@@ -46,117 +46,19 @@ def ensure_safety_schema(conn, uid=None):
         )
     """)
 
-    chan_cols = {r[1] for r in conn.execute("PRAGMA table_info(chan)").fetchall()}
+    if USE_POSTGRES:
+        chan_cols = {
+            r[0]
+            for r in conn.execute(
+                "SELECT column_name FROM information_schema.columns WHERE table_name = 'chan'"
+            ).fetchall()
+        }
+    else:
+        chan_cols = {r[1] for r in conn.execute("PRAGMA table_info(chan)").fetchall()}
+
     if "nguon_chan" not in chan_cols:
         conn.execute("ALTER TABLE chan ADD COLUMN nguon_chan TEXT DEFAULT 'Từ phiên gọi 1-1'")
     conn.commit()
-
-    if uid:
-        # 1. Dữ liệu mẫu Báo cáo vi phạm
-        rp_cnt = conn.execute(
-            "SELECT COUNT(*) FROM bao_cao_vi_pham WHERE ma_nguoi_bao_cao = ?", (uid,)
-        ).fetchone()[0]
-        if rp_cnt == 0:
-            samples_rp = [
-                (
-                    "#RP-1042", uid, "Trần Minh Quân", "B1",
-                    "Từ phiên gọi 1-1",
-                    "Hành vi không phù hợp trong phòng nói",
-                    "Đối tác có thái độ thiếu tôn trọng và ngắt lời liên tục trong lúc luyện tập chủ đề Daily Life.",
-                    "Đang xem xét",
-                    "Đội ngũ kiểm duyệt đang đối chiếu bản ghi hệ thống phiên gọi và sẽ phản hồi trong vòng 24 giờ.",
-                    "14/12/2026"
-                ),
-                (
-                    "#RP-0988", uid, "Lê Hoàng Anh", "A2",
-                    "Từ khung tin nhắn",
-                    "Nội dung quảng cáo, tin nhắn rác",
-                    "Gửi liên kết quảng cáo khóa học bên ngoài vào khung trò chuyện 1-1.",
-                    "Đã xử lý",
-                    "Tài khoản vi phạm đã bị cảnh cáo và tạm khóa tính năng nhắn tin trong 7 ngày.",
-                    "05/12/2026"
-                ),
-                (
-                    "#RP-0915", uid, "Nguyễn Tiến", "B2",
-                    "Từ phiên gọi 1-1",
-                    "Sử dụng ngôn từ không đúng chuẩn mực",
-                    "Sử dụng từ ngữ thiếu lịch sự khi trao đổi.",
-                    "Đã xử lý",
-                    "Hệ thống đã ghi nhận vi phạm và áp dụng biện pháp hạn chế ghép đôi với tài khoản này.",
-                    "28/11/2026"
-                ),
-            ]
-            conn.executemany("""
-                INSERT INTO bao_cao_vi_pham (
-                    ma_hien_thi, ma_nguoi_bao_cao, ten_doi_tac, trinh_do_doi_tac,
-                    nguon_vi_pham, tieu_de_vi_pham, mo_ta_chi_tiet,
-                    trang_thai, phan_hoi_xu_ly, ngay_gui
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """, samples_rp)
-
-        # 2. Dữ liệu mẫu Phiếu hỗ trợ & Khiếu nại
-        sp_cnt = conn.execute(
-            "SELECT COUNT(*) FROM phieu_ho_tro WHERE ma_nguoi_gui = ?", (uid,)
-        ).fetchone()[0]
-        if sp_cnt == 0:
-            samples_sp = [
-                (
-                    "#SP-208", uid, "Lỗi âm thanh / Micro",
-                    "Yêu cầu hỗ trợ lỗi Micro trong phòng luyện nói",
-                    "Khi chuyển sang người học mới bằng nút Next, micro đôi lúc bị trễ 2 giây.",
-                    "Đã phản hồi",
-                    "Kỹ thuật viên đã cập nhật bộ đệm âm thanh. Bạn vui lòng tải lại trang và cấp quyền Micro mặc định.",
-                    "16/12/2026"
-                ),
-                (
-                    "#SP-194", uid, "Tài khoản & Bảo mật",
-                    "Hỏi về cách thay đổi email đăng nhập",
-                    "Tôi muốn cập nhật email sinh viên sang email cá nhân.",
-                    "Đang xử lý",
-                    "Yêu cầu của bạn đang được bộ phận hỗ trợ tài khoản kiểm tra.",
-                    "12/12/2026"
-                ),
-            ]
-            conn.executemany("""
-                INSERT INTO phieu_ho_tro (
-                    ma_hien_thi, ma_nguoi_gui, danh_muc, tieu_de,
-                    noi_dung, trang_thai, phan_hoi_ky_thuat, ngay_gui
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """, samples_sp)
-
-        # 3. Dữ liệu mẫu Danh sách chặn (nếu chưa có bản ghi nào)
-        blk_cnt = conn.execute(
-            "SELECT COUNT(*) FROM chan WHERE ma_nguoi_chan = ?", (uid,)
-        ).fetchone()[0]
-        if blk_cnt == 0:
-            demo_blocked = [
-                ("quan.tm@leatal.vn", "Trần Minh Quân", "B1", "10/12/2026", "Từ phiên gọi 1-1"),
-                ("anh.lh@leatal.vn", "Lê Hoàng Anh", "A2", "02/12/2026", "Từ khung tin nhắn"),
-                ("tien.ng@leatal.vn", "Nguyễn Tiến", "B2", "28/11/2026", "Từ phiên gọi 1-1"),
-            ]
-            for em, full_name, lvl, dt_blk, src_blk in demo_blocked:
-                row_u = conn.execute(
-                    "SELECT ma_nguoi_dung FROM nguoi_dung WHERE email_chuan_hoa = ?", (em,)
-                ).fetchone()
-                if not row_u:
-                    cur = conn.cursor()
-                    cur.execute("""
-                        INSERT INTO nguoi_dung (
-                            email, email_chuan_hoa, ten_hien_thi, ma_trinh_do,
-                            trang_thai_tai_khoan, ngay_tao
-                        ) VALUES (?, ?, ?, ?, 'Hoạt động', '11/2026')
-                    """, (em, em, full_name, lvl))
-                    target_uid = cur.lastrowid
-                else:
-                    target_uid = row_u["ma_nguoi_dung"]
-
-                if target_uid != uid:
-                    conn.execute("""
-                        INSERT INTO chan (ma_nguoi_chan, ma_nguoi_bi_chan, ngay_chan, nguon_chan)
-                        VALUES (?, ?, ?, ?)
-                    """, (uid, target_uid, dt_blk, src_blk))
-
-        conn.commit()
 
 
 @safety_bp.route("/", methods=["GET", "POST"])

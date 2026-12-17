@@ -115,6 +115,12 @@ def lobby():
         ORDER BY u.ma_nguoi_dung ASC
     """, (uid, uid, uid, uid, uid)).fetchall()
 
+    ready_row = conn.execute("""
+        SELECT COUNT(*) AS cnt FROM nguoi_dung
+        WHERE ma_nguoi_dung != ? AND trang_thai_tai_khoan = 'Hoạt động'
+    """, (uid,)).fetchone()
+    ready_count = ready_row["cnt"] if ready_row else 0
+
     conn.close()
     return render_template(
         "connect/lobby.html",
@@ -126,7 +132,8 @@ def lobby():
         selected_topics=saved_topics,
         selected_age=selected_age,
         selected_region=selected_region,
-        friends=friends
+        friends=friends,
+        ready_count=ready_count,
     )
 
 
@@ -187,44 +194,7 @@ def friends():
     conn = get_db()
     user = conn.execute("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
-    # Tạo sẵn 2 lời mời kết bạn & 2 người học gợi ý mẫu nếu CSDL chưa có để test giao diện
     cur = conn.cursor()
-    cur.execute("SELECT COUNT(*) FROM nguoi_dung WHERE email LIKE '%@demo.leatal.vn'")
-    if cur.fetchone()[0] == 0:
-        from werkzeug.security import generate_password_hash
-        demo_users = [
-            ('khanhlinh@demo.leatal.vn', 'khanhlinh', 'Khánh Linh', 'Nữ', 'B2', 'GOAL-01', 'VN', 'TOP-01', 'TOP-04'),
-            ('minhkhang@demo.leatal.vn', 'mkhang', 'Minh Khang', 'Nam', 'B1', 'GOAL-04', 'VN', 'TOP-06', 'TOP-01'),
-            ('duynguyen@demo.leatal.vn', 'duy_nguyen', 'Nguyễn Duy', 'Nam', 'B1', 'GOAL-01', 'VN', 'TOP-03', 'TOP-05'),
-            ('phuonganh@demo.leatal.vn', 'pa_anh', 'Phương Anh', 'Nữ', 'B2', 'GOAL-03', 'VN', 'TOP-02', 'TOP-07'),
-        ]
-        demo_ids = []
-        for em, uname, fname, gender, lvl, goal, nat, t1, t2 in demo_users:
-            cur.execute("""
-                INSERT OR IGNORE INTO nguoi_dung (
-                    email, email_chuan_hoa, username, mat_khau_da_bam, ten_hien_thi,
-                    gioi_tinh, ngay_sinh, ma_trinh_do, ma_muc_tieu, ma_quoc_gia, trang_thai_tai_khoan, ngay_tao
-                ) VALUES (?, ?, ?, ?, ?, ?, '2004-05-15', ?, ?, ?, 'Hoạt động', ?)
-            """, (em, em, uname, generate_password_hash('12345678'), fname, gender, lvl, goal, nat, now_str))
-            row_u = conn.execute("SELECT ma_nguoi_dung FROM nguoi_dung WHERE email_chuan_hoa = ?", (em,)).fetchone()
-            if row_u:
-                did = row_u["ma_nguoi_dung"]
-                demo_ids.append(did)
-                cur.execute("INSERT OR IGNORE INTO cai_dat_rieng_tu (ma_nguoi_dung) VALUES (?)", (did,))
-                cur.execute("INSERT OR IGNORE INTO quan_tam VALUES (?, ?, 1)", (did, t1))
-                cur.execute("INSERT OR IGNORE INTO quan_tam VALUES (?, ?, 2)", (did, t2))
-
-        if len(demo_ids) >= 2:
-            cur.execute("""
-                INSERT INTO yeu_cau_ket_ban (ma_nguoi_gui, ma_nguoi_nhan, loi_nhan_ngan, trang_thai, ngay_gui)
-                VALUES (?, ?, 'Muốn luyện phản xạ tự nhiên', 'Chờ phản hồi', '2 giờ trước')
-            """, (demo_ids[0], uid))
-            cur.execute("""
-                INSERT INTO yeu_cau_ket_ban (ma_nguoi_gui, ma_nguoi_nhan, loi_nhan_ngan, trang_thai, ngay_gui)
-                VALUES (?, ?, 'Học IELTS & Giao tiếp', 'Chờ phản hồi', '3 giờ trước')
-            """, (demo_ids[1], uid))
-        conn.commit()
 
     # Xử lý các thao tác kết bạn (KN-03-01, KN-03-02, KN-03-03)
     if request.method == "POST":
@@ -372,10 +342,14 @@ def friends():
 
     # Thống kê nhanh ở thẻ góc dưới phải
     call_stats = conn.execute("""
-        SELECT COUNT(*) AS cnt FROM phien_luyen_tap p
+        SELECT COUNT(*) AS cnt, COALESCE(SUM(p.thoi_luong_giay), 0) AS total_sec
+        FROM phien_luyen_tap p
         JOIN tham_gia tg ON tg.ma_phien = p.ma_phien
         WHERE tg.ma_nguoi_dung = ? AND p.loai_phien = 'Gọi bạn bè'
     """, (uid,)).fetchone()
+
+    total_sec = call_stats["total_sec"] if call_stats else 0
+    total_talk_hours = round(total_sec / 3600, 1)
 
     conn.close()
     return render_template(
@@ -387,7 +361,8 @@ def friends():
         sent_reqs=sent_reqs,
         friends_list=friends_list,
         suggestions=suggestions,
-        friend_calls_count=call_stats["cnt"] if call_stats else 0
+        friend_calls_count=call_stats["cnt"] if call_stats else 0,
+        total_talk_hours=total_talk_hours
     )
 
 

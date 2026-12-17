@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 from functools import wraps
 from flask import Blueprint, render_template, request, redirect, url_for, session, jsonify
 from core.database import get_db
@@ -31,65 +31,24 @@ def ensure_notification_schema(conn, uid=None):
     """)
     conn.commit()
 
-    if uid:
-        cnt = conn.execute(
-            "SELECT COUNT(*) FROM thong_bao WHERE ma_nguoi_nhan = ?", (uid,)
-        ).fetchone()[0]
-        if cnt == 0:
-            now = datetime.now()
-            samples = [
-                (
-                    uid, "support",
-                    "Yêu cầu hỗ trợ lỗi Micro đã có phản hồi",
-                    "Đội ngũ kỹ thuật vừa trả lời yêu cầu của bạn.",
-                    "/account/settings", None, 0,
-                    (now - timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S")
-                ),
-                (
-                    uid, "report",
-                    "Báo cáo vi phạm của bạn đã được xử lý",
-                    "Cảm ơn bạn đã góp phần giữ cộng đồng an toàn.",
-                    "/account/history", None, 0,
-                    (now - timedelta(hours=2)).strftime("%Y-%m-%d %H:%M:%S")
-                ),
-                (
-                    uid, "friend_request",
-                    "Khánh Linh • B1 đã gửi lời mời kết bạn.",
-                    "Chủ đề chung: Daily Life, Technology",
-                    "/connect/friends?tab=received", 4, 1,
-                    (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
-                ),
-                (
-                    uid, "friend_accept",
-                    "Minh Khang • B1 đã chấp nhận lời mời kết bạn.",
-                    "Giờ bạn có thể mời gọi luyện nói 1-1 cùng nhau.",
-                    "/connect/friends", 5, 1,
-                    (now - timedelta(days=2)).strftime("%Y-%m-%d %H:%M:%S")
-                ),
-                (
-                    uid, "security",
-                    "Phát hiện đăng nhập mới",
-                    "Tài khoản vừa đăng nhập trên Chrome (Windows).",
-                    "/account/security", None, 1,
-                    (now - timedelta(days=3)).strftime("%Y-%m-%d %H:%M:%S")
-                ),
-            ]
-            conn.executemany("""
-                INSERT INTO thong_bao (
-                    ma_nguoi_nhan, loai_thong_bao, tieu_de, noi_dung,
-                    lien_ket, ma_doi_tuong, da_doc, ngay_tao
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """, samples)
-            conn.commit()
-
 
 def format_relative_time(dt_str):
-    try:
-        dt = datetime.strptime(dt_str, "%Y-%m-%d %H:%M:%S")
-    except ValueError:
-        return dt_str
-    diff = datetime.now() - dt
-    secs = int(diff.total_seconds())
+    if not dt_str:
+        return ""
+    s = str(dt_str).strip()
+    dt = None
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M"):
+        try:
+            dt = datetime.strptime(s[:19], fmt)
+            break
+        except ValueError:
+            continue
+    if dt is None:
+        return s
+
+    secs = int((datetime.now() - dt).total_seconds())
+    if secs < 0:
+        return "Vừa xong"
     if secs < 60:
         return "Vừa xong"
     if secs < 3600:
@@ -219,7 +178,7 @@ def api_friend_action():
         if decision == "accept":
             if req_row:
                 conn.execute(
-                    "UPDATE yeu_cau_ket_ban SET trang_thai = 'Đã chấp nhận', ngay_phan_hoi = ? WHERE ma_loi_moi = ?",
+                    "UPDATE yeu_cau_ket_ban SET trang_thai = 'Chấp nhận', ngay_phan_hoi = ? WHERE ma_loi_moi = ?",
                     (now_str, req_row["ma_loi_moi"])
                 )
             u_a, u_b = min(uid, sender_id), max(uid, sender_id)
@@ -239,7 +198,7 @@ def api_friend_action():
                 conn.execute("UPDATE ban_be SET trang_thai = 'Đang hoạt động' WHERE ma_quan_he = ?", (exists["ma_quan_he"],))
         elif decision == "reject" and req_row:
             conn.execute(
-                "UPDATE yeu_cau_ket_ban SET trang_thai = 'Đã từ chối', ngay_phan_hoi = ? WHERE ma_loi_moi = ?",
+                "UPDATE yeu_cau_ket_ban SET trang_thai = 'Từ chối', ngay_phan_hoi = ? WHERE ma_loi_moi = ?",
                 (now_str, req_row["ma_loi_moi"])
             )
 

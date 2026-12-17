@@ -13,21 +13,21 @@
         background-color: #0b1120;
     }
 
-    /* Viên pill "Tìm bạn học" nằm ngay dưới icon tai nghe của topbar */
+    /* Viên pill "Tìm bạn học" căn giữa cân đối, không đè vạch active của topbar */
     .sub-nav-pill-wrap {
         display: flex;
         justify-content: center;
-        margin-top: -8px;
-        margin-bottom: 14px;
+        margin-top: 12px;
+        margin-bottom: 18px;
         position: relative;
         z-index: 40;
     }
     .lobby-nav-pill {
         background: var(--bg-surface);
         border: 1px solid var(--border-color);
-        padding: 4px 16px;
+        padding: 5px 18px;
         border-radius: 999px;
-        font-size: 0.76rem;
+        font-size: 0.78rem;
         font-weight: 700;
         color: var(--text-main);
         box-shadow: 0 4px 12px rgba(45, 36, 22, 0.08);
@@ -507,7 +507,7 @@
             </button>
             <div class="match-status-note">
                 <span style="width:8px; height:8px; border-radius:50%; background:var(--primary); display:inline-block; box-shadow:0 0 0 3px rgba(91,70,255,0.2);"></span>
-                <span>142 người đang sẵn sàng &nbsp;•&nbsp; Thời gian chờ trung bình ~15s</span>
+                <span><strong id="ready-count">{{ ready_count | default(0) }}</strong> người đang sẵn sàng &nbsp;•&nbsp; Thời gian chờ trung bình <strong id="avg-wait">{{ avg_wait_sec | default('~15s') }}</strong></span>
             </div>
         </div>
     </div>
@@ -637,6 +637,26 @@
 
 {% block scripts %}
 <script>
+    // Đồng bộ số người online / đang sẵn sàng theo thời gian thực qua SocketIO
+    if (typeof socket !== "undefined") {
+        socket.on("online_count", (data) => {
+            const el = document.getElementById("ready-count");
+            if (el && typeof data.count === "number") {
+                el.textContent = data.count;
+            }
+        });
+        socket.on("lobby_stats", (data) => {
+            const elCount = document.getElementById("ready-count");
+            const elWait = document.getElementById("avg-wait");
+            if (elCount && typeof data.ready_count === "number") {
+                elCount.textContent = data.ready_count;
+            }
+            if (elWait && data.avg_wait_sec) {
+                elWait.textContent = data.avg_wait_sec;
+            }
+        });
+    }
+
     const allLevelsCheck = document.getElementById('allLevelsCheck');
     const levelChecks = Array.from(document.querySelectorAll('.level-item-check'));
     if (allLevelsCheck) {
