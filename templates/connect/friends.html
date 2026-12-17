@@ -148,6 +148,15 @@
         justify-content: center;
         object-fit: cover;
     }
+    .ava-menu-trigger {
+        cursor: pointer;
+        transition: transform 0.12s, box-shadow 0.12s;
+        border-radius: 50%;
+    }
+    .ava-menu-trigger:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 0 2px var(--primary);
+    }
     .dot-status {
         position: absolute;
         right: 0;
@@ -187,7 +196,7 @@
         color: var(--text-muted);
     }
 
-    /* Dropdown thao tác thêm */
+    /* Dropdown thao tác thêm & avatar */
     .more-menu-wrap { position: relative; }
     .more-dropdown {
         display: none;
@@ -203,9 +212,18 @@
         z-index: 80;
     }
     .more-dropdown.open { display: block; }
-    .more-dropdown button {
+    .more-dropdown.ava-dropdown {
+        left: 0;
+        right: auto;
+        top: 46px;
+        min-width: 215px;
+    }
+    .more-dropdown button,
+    .more-dropdown a {
+        display: block;
         width: 100%;
         text-align: left;
+        text-decoration: none;
         background: transparent;
         border: none;
         padding: 8px 10px;
@@ -214,8 +232,10 @@
         font-weight: 600;
         color: var(--text-main);
         cursor: pointer;
+        box-sizing: border-box;
     }
-    .more-dropdown button:hover { background: var(--bg-subtle); }
+    .more-dropdown button:hover,
+    .more-dropdown a:hover { background: var(--bg-subtle); }
 
     .modal-badge-icon {
         width: 64px;
@@ -315,11 +335,13 @@
                     {% else %}
                         {% if received_reqs %}
                             {% for r in received_reqs %}
+                            {% set _r_ava = r['anh_dai_dien'] %}
+                            {% set _r_src = (_r_ava if (_r_ava.startswith('http') or _r_ava.startswith('data:')) else url_for('static', filename=_r_ava)) if _r_ava else '' %}
                             <div class="person-row">
                                 <div style="display:flex; align-items:center; gap:11px;">
                                     <div class="ava-circle-wrap">
-                                        {% if r['anh_dai_dien'] %}
-                                        <img src="{{ url_for('static', filename=r['anh_dai_dien']) }}" class="ava-circle" alt="{{ (r['ten_hien_thi'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        {% if _r_src %}
+                                        <img src="{{ _r_src }}" class="ava-circle" alt="{{ (r['ten_hien_thi'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                                         <div class="ava-circle" style="display:none;">{{ (r['ten_hien_thi'] or 'U')[0]|upper }}</div>
                                         {% else %}
                                         <div class="ava-circle">{{ (r['ten_hien_thi'] or 'U')[0]|upper }}</div>
@@ -365,17 +387,39 @@
                     {% set display_friends = (friends_list | selectattr('is_online', 'equalto', 1) | list) if tab == 'online' else friends_list %}
                     {% if display_friends %}
                         {% for f in display_friends %}
+                        {% set _f_ava = f['anh_dai_dien'] %}
+                        {% set _f_src = (_f_ava if (_f_ava.startswith('http') or _f_ava.startswith('data:')) else url_for('static', filename=_f_ava)) if _f_ava else '' %}
                         <div class="person-row friend-filterable-row" data-user-id="{{ f['ma_nguoi_dung'] }}" data-search="{{ (f['ten_hien_thi'] ~ ' ' ~ (f['username'] or ''))|lower }}">
                             <div style="display:flex; align-items:center; gap:11px;">
-                                <div class="ava-circle-wrap">
-                                    {% if f['anh_dai_dien'] %}
-                                    <img src="{{ url_for('static', filename=f['anh_dai_dien']) }}" class="ava-circle" alt="{{ (f['ten_hien_thi'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                                    <div class="ava-circle" style="display:none;">{{ (f['ten_hien_thi'] or 'U')[0]|upper }}</div>
-                                    {% else %}
-                                    <div class="ava-circle">{{ (f['ten_hien_thi'] or 'U')[0]|upper }}</div>
-                                    {% endif %}
-                                    <span class="dot-status {% if f['is_online'] %}dot-online{% else %}dot-offline{% endif %}" data-status-dot="{{ f['ma_nguoi_dung'] }}"></span>
+                                <!-- AVATAR BẠN BÈ (BẤM ĐỂ MỞ MENU) -->
+                                <div class="more-menu-wrap">
+                                    <div class="ava-circle-wrap ava-menu-trigger"
+                                         onclick="toggleMoreMenu(event, 'ava-menu-{{ f['ma_nguoi_dung'] }}')"
+                                         title="Nhấn để xem tùy chọn">
+                                        {% if _f_src %}
+                                        <img src="{{ _f_src }}" class="ava-circle" alt="{{ (f['ten_hien_thi'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <div class="ava-circle" style="display:none;">{{ (f['ten_hien_thi'] or 'U')[0]|upper }}</div>
+                                        {% else %}
+                                        <div class="ava-circle">{{ (f['ten_hien_thi'] or 'U')[0]|upper }}</div>
+                                        {% endif %}
+                                        <span class="dot-status {% if f['is_online'] %}dot-online{% else %}dot-offline{% endif %}" data-status-dot="{{ f['ma_nguoi_dung'] }}"></span>
+                                    </div>
+
+                                    <div class="more-dropdown ava-dropdown" id="ava-menu-{{ f['ma_nguoi_dung'] }}">
+                                        <a href="{{ url_for('profile.view', user_id=f['ma_nguoi_dung']) }}">👤 Xem hồ sơ cá nhân</a>
+                                        <form method="POST" style="margin:0;">
+                                            <input type="hidden" name="action" value="toggle_restrict">
+                                            <input type="hidden" name="friend_id" value="{{ f['ma_nguoi_dung'] }}">
+                                            <button type="submit">{% if f.get('han_che_online') %}👁️ Bỏ hạn chế bạn bè{% else %}🙈 Hạn chế bạn bè (ẩn online){% endif %}</button>
+                                        </form>
+                                        <form method="POST" style="margin:0;" onsubmit="return confirm('Xác nhận hủy kết bạn với {{ f['ten_hien_thi'] }}?');">
+                                            <input type="hidden" name="action" value="unfriend">
+                                            <input type="hidden" name="friend_id" value="{{ f['ma_nguoi_dung'] }}">
+                                            <button type="submit" style="color:var(--danger);">💔 Hủy kết bạn</button>
+                                        </form>
+                                    </div>
                                 </div>
+
                                 <div>
                                     <div style="font-size:0.88rem; font-weight:700;">{{ f['ten_hien_thi'] }}</div>
                                     <div style="font-size:0.76rem; color:var(--text-muted);">
@@ -439,12 +483,14 @@
                 <div class="list-stack">
                     {% if suggestions %}
                         {% for s in suggestions %}
+                        {% set _s_ava = s['anh_dai_dien'] %}
+                        {% set _s_src = (_s_ava if (_s_ava.startswith('http') or _s_ava.startswith('data:')) else url_for('static', filename=_s_ava)) if _s_ava else '' %}
                         <div class="suggest-item-card">
                             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
                                 <div style="display:flex; align-items:center; gap:10px;">
                                     <div class="ava-circle-wrap" style="width:36px; height:36px;">
-                                        {% if s['anh_dai_dien'] %}
-                                        <img src="{{ url_for('static', filename=s['anh_dai_dien']) }}" class="ava-circle" alt="{{ (s['ten_hien_thi'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        {% if _s_src %}
+                                        <img src="{{ _s_src }}" class="ava-circle" alt="{{ (s['ten_hien_thi'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                                         <div class="ava-circle" style="display:none;">{{ (s['ten_hien_thi'] or 'U')[0]|upper }}</div>
                                         {% else %}
                                         <div class="ava-circle">{{ (s['ten_hien_thi'] or 'U')[0]|upper }}</div>
@@ -564,6 +610,9 @@
             'Danh sách bạn bè': 'Friends List',
             '📞 Gọi ngay': '📞 Call Now',
             '💬 Nhắn tin': '💬 Message',
+            '👤 Xem hồ sơ cá nhân': '👤 View Profile',
+            '🙈 Hạn chế bạn bè (ẩn online)': '🙈 Restrict (hide online)',
+            '👁️ Bỏ hạn chế bạn bè': '👁️ Unrestrict friend',
             '💔 Hủy kết bạn': '💔 Unfriend',
             '🚫 Chặn người dùng': '🚫 Block User',
             'Chưa có bạn bè nào trong danh mục này.': 'No friends found in this category.',

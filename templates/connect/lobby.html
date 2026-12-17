@@ -336,6 +336,15 @@
         justify-content: center;
         object-fit: cover;
     }
+    .ava-menu-trigger {
+        cursor: pointer;
+        border-radius: 50%;
+        transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .ava-menu-trigger:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 0 2px var(--primary);
+    }
     .dot-online-sm {
         position: absolute;
         right: 0;
@@ -346,6 +355,41 @@
         background: #22c55e;
         border: 2px solid var(--bg-surface);
     }
+
+    /* Dropdown thao tác khi bấm vào avatar bạn bè */
+    .ava-menu-wrap { position: relative; }
+    .ava-dropdown {
+        display: none;
+        position: absolute;
+        left: 0;
+        top: 48px;
+        min-width: 215px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 5px;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+        z-index: 90;
+    }
+    .ava-dropdown.open { display: block; }
+    .ava-dropdown button,
+    .ava-dropdown a {
+        display: block;
+        width: 100%;
+        text-align: left;
+        text-decoration: none;
+        background: transparent;
+        border: none;
+        padding: 8px 10px;
+        border-radius: 8px;
+        font-size: 0.81rem;
+        font-weight: 600;
+        color: var(--text-main);
+        cursor: pointer;
+        box-sizing: border-box;
+    }
+    .ava-dropdown button:hover,
+    .ava-dropdown a:hover { background: var(--bg-subtle); }
 
     .lvl-tag-xs {
         display: inline-block;
@@ -545,17 +589,39 @@
             <div class="online-scroll-list">
                 {% if friends %}
                     {% for f in friends %}
+                    {% set _f_ava = f['anh_dai_dien'] %}
+                    {% set _f_src = (_f_ava if (_f_ava.startswith('http') or _f_ava.startswith('data:')) else url_for('static', filename=_f_ava)) if _f_ava else '' %}
                     <div class="online-row">
                         <div style="display:flex; align-items:center; gap:11px;">
-                            <div class="ava-wrap">
-                                {% if f['anh_dai_dien'] %}
-                                <img src="{{ url_for('static', filename=f['anh_dai_dien']) }}" class="ava-img" alt="{{ (f['ten_hien_thi'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                                <div class="ava-img" style="display:none;">{{ (f['ten_hien_thi'] or 'U')[0]|upper }}</div>
-                                {% else %}
-                                <div class="ava-img">{{ (f['ten_hien_thi'] or 'U')[0]|upper }}</div>
-                                {% endif %}
-                                <span class="dot-online-sm" style="background:{{ '#22c55e' if f['is_online'] else '#94a3b8' }};"></span>
+                            <!-- AVATAR BẠN BÈ (BẤM ĐỂ MỞ MENU) -->
+                            <div class="ava-menu-wrap">
+                                <div class="ava-wrap ava-menu-trigger"
+                                     onclick="toggleLobbyAvaMenu(event, 'lobby-ava-menu-{{ f['ma_nguoi_dung'] }}')"
+                                     title="Nhấn để xem tùy chọn">
+                                    {% if _f_src %}
+                                    <img src="{{ _f_src }}" class="ava-img" alt="{{ (f['ten_hien_thi'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                    <div class="ava-img" style="display:none;">{{ (f['ten_hien_thi'] or 'U')[0]|upper }}</div>
+                                    {% else %}
+                                    <div class="ava-img">{{ (f['ten_hien_thi'] or 'U')[0]|upper }}</div>
+                                    {% endif %}
+                                    <span class="dot-online-sm" style="background:{{ '#22c55e' if f['is_online'] else '#94a3b8' }};"></span>
+                                </div>
+
+                                <div class="ava-dropdown" id="lobby-ava-menu-{{ f['ma_nguoi_dung'] }}">
+                                    <a href="{{ url_for('profile.view', user_id=f['ma_nguoi_dung']) }}">👤 Xem hồ sơ cá nhân</a>
+                                    <form method="POST" action="{{ url_for('connect.friends') }}" style="margin:0;">
+                                        <input type="hidden" name="action" value="toggle_restrict">
+                                        <input type="hidden" name="friend_id" value="{{ f['ma_nguoi_dung'] }}">
+                                        <button type="submit">{% if f.get('han_che_online') %}👁️ Bỏ hạn chế bạn bè{% else %}🙈 Hạn chế bạn bè (ẩn online){% endif %}</button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('connect.friends') }}" style="margin:0;" onsubmit="return confirm('Xác nhận hủy kết bạn với {{ f['ten_hien_thi'] }}?');">
+                                        <input type="hidden" name="action" value="unfriend">
+                                        <input type="hidden" name="friend_id" value="{{ f['ma_nguoi_dung'] }}">
+                                        <button type="submit" style="color:var(--danger);">💔 Hủy kết bạn</button>
+                                    </form>
+                                </div>
                             </div>
+
                             <div>
                                 <div style="font-size:0.86rem; font-weight:700;">{{ f['ten_hien_thi'] }}</div>
                                 <span class="lvl-tag-xs">{{ f['ma_trinh_do'] or 'B1' }}</span>
@@ -631,6 +697,19 @@
         return lang.startsWith('en');
     })();
 
+    // Đóng/mở menu khi bấm vào avatar bạn bè trực tuyến
+    function toggleLobbyAvaMenu(e, menuId) {
+        e.stopPropagation();
+        document.querySelectorAll('.ava-dropdown').forEach(m => {
+            if (m.id !== menuId) m.classList.remove('open');
+        });
+        const target = document.getElementById(menuId);
+        if (target) target.classList.toggle('open');
+    }
+    document.addEventListener('click', () => {
+        document.querySelectorAll('.ava-dropdown').forEach(m => m.classList.remove('open'));
+    });
+
     // Đồng bộ ngôn ngữ tiếng Anh cho trang Lobby khi chế độ 'en' được bật
     (function applyLobbyI18n() {
         if (!isEnLobby) return;
@@ -659,6 +738,10 @@
             'Kiểm tra thiết bị': 'Test Devices',
             'Bạn bè trực tuyến': 'Online Friends',
             'Mời gọi': 'Invite',
+            '👤 Xem hồ sơ cá nhân': '👤 View Profile',
+            '🙈 Hạn chế bạn bè (ẩn online)': '🙈 Restrict (hide online)',
+            '👁️ Bỏ hạn chế bạn bè': '👁️ Unrestrict friend',
+            '💔 Hủy kết bạn': '💔 Unfriend',
             'Chưa có bạn bè trực tuyến.': 'No friends online right now.',
             'Kiểm tra Micro, Camera & Loa': 'Test Microphone, Camera & Speaker',
             '⚠️ Không thể truy cập Camera. Vui lòng cấp quyền trên trình duyệt.': '⚠️ Unable to access camera. Please grant browser permission.',

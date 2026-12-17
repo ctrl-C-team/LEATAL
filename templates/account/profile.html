@@ -1,5 +1,5 @@
 {% extends "layouts/base_app.html" %}
-{% block title %}Hồ sơ cá nhân - LEATAL{% endblock %}
+{% block title %}{% if is_readonly %}Hồ sơ của {{ user['ten_hien_thi'] or 'người học' }}{% else %}Hồ sơ cá nhân{% endif %} - LEATAL{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -88,9 +88,11 @@
         width: 96px;
         height: 96px;
         border-radius: 50%;
-        cursor: pointer;
         margin-top: -46px;
         flex-shrink: 0;
+    }
+    .avatar-upload-wrap.is-editable {
+        cursor: pointer;
     }
 
     .avatar-xl {
@@ -125,7 +127,7 @@
         font-size: 0.78rem;
         color: var(--text-main);
     }
-    .avatar-upload-wrap:hover .avatar-xl { filter: brightness(0.92); }
+    .avatar-upload-wrap.is-editable:hover .avatar-xl { filter: brightness(0.92); }
 
     .profile-name-block h1 { font-size: 1.35rem; font-weight: 800; line-height: 1.25; }
     .profile-username { font-size: 0.84rem; color: var(--text-muted); margin-bottom: 7px; }
@@ -239,10 +241,16 @@
 {% endblock %}
 
 {% block content %}
+{% set _cov = user['anh_bia'] %}
+{% set _cov_src = (_cov if (_cov.startswith('http') or _cov.startswith('data:')) else url_for('static', filename=_cov)) if _cov else '' %}
+{% set _ava = user['anh_dai_dien'] %}
+{% set _ava_src = (_ava if (_ava.startswith('http') or _ava.startswith('data:')) else url_for('static', filename=_ava)) if _ava else '' %}
+
 <div class="profile-container">
     <!-- Khối 1: Cover + Avatar + Chỉnh sửa hồ sơ -->
     <div class="surface-card hero-card">
-        <div class="cover-zone" {% if user['anh_bia'] %}style="background-image: url('{{ url_for('static', filename=user['anh_bia']) }}');"{% endif %}>
+        <div class="cover-zone" {% if _cov_src %}style="background-image: url('{{ _cov_src }}');"{% endif %}>
+            {% if not is_readonly %}
             <form method="POST" enctype="multipart/form-data" id="coverForm">
                 <input type="hidden" name="action" value="update_cover">
                 <input type="file" name="anh_bia" id="coverInput" accept=".jpg,.jpeg,.png,.webp" style="display:none;" onchange="document.getElementById('coverForm').submit();">
@@ -250,22 +258,35 @@
                     📷 Đổi ảnh bìa
                 </button>
             </form>
+            {% endif %}
         </div>
 
         <div class="hero-info-zone">
             <div class="profile-identity">
+                {% if not is_readonly %}
                 <form method="POST" enctype="multipart/form-data" id="avatarQuickForm">
                     <input type="hidden" name="action" value="update_avatar">
                     <input type="file" name="anh_dai_dien" id="avatarQuickInput" accept=".jpg,.jpeg,.png,.webp" style="display:none;" onchange="document.getElementById('avatarQuickForm').submit();">
-                    <div class="avatar-upload-wrap" title="Bấm để đổi ảnh đại diện" onclick="document.getElementById('avatarQuickInput').click();">
-                        {% if user['anh_dai_dien'] %}
-                        <img src="{{ url_for('static', filename=user['anh_dai_dien']) }}" class="avatar-xl" alt="Avatar">
+                    <div class="avatar-upload-wrap is-editable" title="Bấm để đổi ảnh đại diện" onclick="document.getElementById('avatarQuickInput').click();">
+                        {% if _ava_src %}
+                        <img src="{{ _ava_src }}" class="avatar-xl" alt="{{ (user['ten_hien_thi'] or user['email'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <div class="avatar-xl" style="display:none;">{{ (user['ten_hien_thi'] or user['email'] or 'U')[0]|upper }}</div>
                         {% else %}
-                        <div class="avatar-xl">{{ (user['ten_hien_thi'] or user['email'])[0]|upper }}</div>
+                        <div class="avatar-xl">{{ (user['ten_hien_thi'] or user['email'] or 'U')[0]|upper }}</div>
                         {% endif %}
                         <span class="avatar-cam-badge">📷</span>
                     </div>
                 </form>
+                {% else %}
+                <div class="avatar-upload-wrap">
+                    {% if _ava_src %}
+                    <img src="{{ _ava_src }}" class="avatar-xl" alt="{{ (user['ten_hien_thi'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <div class="avatar-xl" style="display:none;">{{ (user['ten_hien_thi'] or 'U')[0]|upper }}</div>
+                    {% else %}
+                    <div class="avatar-xl">{{ (user['ten_hien_thi'] or 'U')[0]|upper }}</div>
+                    {% endif %}
+                </div>
+                {% endif %}
 
                 <div class="profile-name-block">
                     <h1>{{ user['ten_hien_thi'] or 'Người dùng mới' }}</h1>
@@ -277,9 +298,15 @@
                 </div>
             </div>
 
+            {% if not is_readonly %}
             <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('editProfileModal').classList.add('open')">
                 ✏️ Chỉnh sửa hồ sơ
             </button>
+            {% else %}
+            <a href="{{ url_for('connect.friends') }}" class="btn btn-sm">
+                ← Quay lại bạn bè
+            </a>
+            {% endif %}
         </div>
     </div>
 
@@ -291,10 +318,14 @@
             <table class="info-table">
                 <tr><td>Họ tên:</td><td><strong>{{ user['ten_hien_thi'] or 'Chưa cập nhật' }}</strong></td></tr>
                 <tr><td>User name:</td><td>@{{ user['username'] or 'Chưa cập nhật' }}</td></tr>
+                {% if not is_readonly %}
                 <tr><td>Email:</td><td>{{ user['email'] }}</td></tr>
                 <tr><td>Điện thoại:</td><td>{{ user['so_dien_thoai'] or 'Chưa cập nhật' }}</td></tr>
+                {% endif %}
                 <tr><td>Giới tính:</td><td>{{ user['gioi_tinh'] or 'Chưa cập nhật' }}</td></tr>
+                {% if not is_readonly %}
                 <tr><td>Ngày sinh:</td><td>{{ dob_display or 'Chưa cập nhật' }}</td></tr>
+                {% endif %}
                 <tr><td>Mục tiêu:</td><td>{{ goal_name }}</td></tr>
                 <tr>
                     <td>Trình độ:</td>
@@ -330,14 +361,17 @@
                 </div>
             </div>
 
+            {% if not is_readonly %}
             <a href="{{ url_for('profile.history') }}" class="surface-card history-link-card">
                 <span>🕒 Lịch sử cuộc gọi gần đây</span>
                 <span style="color:var(--text-muted); font-size:1.2rem;">›</span>
             </a>
+            {% endif %}
         </div>
     </div>
 </div>
 
+{% if not is_readonly %}
 <!-- Modal Chỉnh sửa hồ sơ (TK-02-01..03) -->
 <div class="modal-backdrop" id="editProfileModal">
     <div class="modal-box">
@@ -425,6 +459,7 @@
         </form>
     </div>
 </div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}

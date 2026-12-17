@@ -1,5 +1,7 @@
 import os
 import re
+import io
+import base64
 import hashlib
 import random
 import secrets
@@ -8,6 +10,7 @@ from datetime import datetime, timedelta
 from functools import wraps
 import requests
 from dotenv import load_dotenv
+from PIL import Image
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
@@ -39,6 +42,18 @@ def calc_age(dob_str):
 
 def is_profile_complete(user):
     return all([user["ten_hien_thi"], user["gioi_tinh"], user["ngay_sinh"], user["ma_trinh_do"], user["ma_muc_tieu"]])
+
+
+def image_file_to_data_url(file_storage, max_size=(400, 400), quality=82):
+    """Đọc ảnh upload, resize + nén JPEG rồi trả về chuỗi Base64 Data URL."""
+    img = Image.open(file_storage.stream)
+    if img.mode in ("RGBA", "P"):
+        img = img.convert("RGB")
+    img.thumbnail(max_size)
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=quality, optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+    return f"data:image/jpeg;base64,{b64}"
 
 
 def login_required(f):
@@ -176,13 +191,11 @@ def forgot_password():
             flash("Không tìm thấy tài khoản hoạt động gắn với email này.", "danger")
             return render_template("account/forgot_password.html", email=email_raw)
 
-        # Tạo mã OTP 6 số ngẫu nhiên, hiệu lực 10 phút
         otp_code = f"{random.randint(100000, 999999)}"
         now_dt = datetime.now()
         now_str = now_dt.strftime("%Y-%m-%d %H:%M:%S")
         exp_str = (now_dt + timedelta(minutes=10)).strftime("%Y-%m-%d %H:%M:%S")
 
-        # Vô hiệu hóa các mã OTP cũ chưa dùng của user này
         conn.execute("""
             UPDATE ma_xac_thuc
             SET thoi_diem_dung = ?
@@ -274,7 +287,6 @@ def reset_password():
             flash(f"Mã OTP không chính xác (còn {5 - new_fails} lần thử).", "danger")
             return render_template("account/reset_password.html", email=email_norm)
 
-        # Cập nhật mật khẩu mới & đánh dấu đã dùng mã OTP
         conn.execute(
             "UPDATE nguoi_dung SET mat_khau_da_bam = ? WHERE ma_nguoi_dung = ?",
             (generate_password_hash(new_pw), user["ma_nguoi_dung"])
@@ -441,13 +453,35 @@ def profile_view():
             if file and file.filename:
                 ext = os.path.splitext(file.filename)[1].lower()
                 if ext in (".jpg", ".jpeg", ".png", ".webp"):
-                    upload_dir = os.path.join(current_app.static_folder, "uploads", "covers")
-                    os.makedirs(upload_dir, exist_ok=True)
-                    fname = secure_filename(f"cover_{uid}_{int(datetime.now().timestamp())}{ext}")
-                    file.save(os.path.join(upload_dir, fname))
-                    conn.execute("UPDATE nguoi_dung SET anh_bia = ? WHERE ma_nguoi_dung = ?", (f"uploads/covers/{fname}", uid))
-                    conn.commit()
-                    flash("Đã cập nhật ảnh bìa hồ sơ!", "success")
+                    try:
+                        cover_url = image_file_to_data_url(file, max_size=(1200, 400), quality=80)
+                        conn.execute("UPDATE nguoi_dung SET anh_bia = ? WHERE ma_nguoi_dung = ?", (cover_url, uid))
+                        conn.commit()
+                        flash("Đã cập nhật ảnh bìa hồ sơ!", "success")
+                    except Exception:
+                        flash("Không thể xử lý file ảnh bìa. Vui lòng chọn ảnh khác.", "danger")
+            conn.close()
+            return redirect(url_for("profile.profile_view"))
+
+        elif action == "update_avatar":
+            file = request.files.get("anh_dai_dien")
+            if file and file.filename:
+                ext = os.path.splitext(file.filename)[1].lower()
+                if ext not in (".jpg", ".jpeg", ".png", ".webp"):
+                    flash("Ảnh đại diện chỉ hỗ trợ JPG, PNG hoặc WebP.", "danger")
+                else:
+                    file.seek(0, os.SEEK_END)
+                    if file.tell() > 5 * 1024 * 1024:
+                        flash("Dung lượng ảnh đại diện tối đa 5MB.", "danger")
+                    else:
+                        file.seek(0)
+                        try:
+                            avatar_url = image_file_to_data_url(file, max_size=(400, 400), quality=82)
+                            conn.execute("UPDATE nguoi_dung SET anh_dai_dien = ? WHERE ma_nguoi_dung = ?", (avatar_url, uid))
+                            conn.commit()
+                            flash("Đã cập nhật ảnh đại diện!", "success")
+                        except Exception:
+                            flash("Không thể xử lý ảnh đại diện. Vui lòng chọn ảnh khác.", "danger")
             conn.close()
             return redirect(url_for("profile.profile_view"))
 
@@ -480,11 +514,12 @@ def profile_view():
                     conn.close()
                     return redirect(url_for("profile.profile_view"))
                 file.seek(0)
-                upload_dir = os.path.join(current_app.static_folder, "uploads", "avatars")
-                os.makedirs(upload_dir, exist_ok=True)
-                fname = secure_filename(f"avatar_{uid}_{int(datetime.now().timestamp())}{ext}")
-                file.save(os.path.join(upload_dir, fname))
-                avatar_path = f"uploads/avatars/{fname}"
+                try:
+                    avatar_path = image_file_to_data_url(file, max_size=(400, 400), quality=82)
+                except Exception:
+                    flash("Không thể xử lý ảnh đại diện. Vui lòng chọn ảnh khác.", "danger")
+                    conn.close()
+                    return redirect(url_for("profile.profile_view"))
 
             conn.execute("""
                 UPDATE nguoi_dung
@@ -544,7 +579,8 @@ def profile_view():
         dob_display=dob_display,
         total_calls=total_calls,
         total_friends=total_friends,
-        profile_ready=is_profile_complete(user)
+        profile_ready=is_profile_complete(user),
+        is_readonly=False
     )
 
 
@@ -841,6 +877,56 @@ def security():
         devices=devices,
         demo_otp=session.get("demo_otp", "482915"),
         profile_ready=is_profile_complete(user)
+    )
+
+
+# ================= 5. XEM HỒ SƠ BẠN BÈ / NGƯỜI HỌC KHÁC =================
+
+@profile_bp.route("/user/<int:user_id>")
+@login_required
+def view(user_id):
+    my_uid = session["user_id"]
+    if user_id == my_uid:
+        return redirect(url_for("profile.profile_view"))
+
+    conn = get_db()
+    target = conn.execute(
+        "SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ? AND trang_thai_tai_khoan = 'Hoạt động'",
+        (user_id,)
+    ).fetchone()
+    if not target:
+        conn.close()
+        flash("Không tìm thấy hồ sơ người dùng này.", "danger")
+        return redirect(url_for("connect.friends"))
+
+    user_topics = conn.execute("""
+        SELECT cd.* FROM quan_tam qt JOIN chu_de cd ON qt.ma_chu_de = cd.ma_chu_de
+        WHERE qt.ma_nguoi_dung = ? ORDER BY qt.muc_do_uu_tien
+    """, (user_id,)).fetchall()
+    level_row = conn.execute("SELECT * FROM trinh_do WHERE ma_trinh_do = ?", (target["ma_trinh_do"],)).fetchone()
+    goal_row = conn.execute("SELECT * FROM muc_tieu WHERE ma_muc_tieu = ?", (target["ma_muc_tieu"],)).fetchone()
+    total_calls = conn.execute("SELECT COUNT(*) FROM tham_gia WHERE ma_nguoi_dung = ?", (user_id,)).fetchone()[0]
+    total_friends = conn.execute(
+        "SELECT COUNT(*) FROM ban_be WHERE (ma_nguoi_dung_a = ? OR ma_nguoi_dung_b = ?) AND trang_thai = 'Đang hoạt động'",
+        (user_id, user_id)
+    ).fetchone()[0]
+    conn.close()
+
+    return render_template(
+        "account/profile.html",
+        user=target,
+        levels=[],
+        goals=[],
+        topics=[],
+        user_topics=user_topics,
+        user_topic_ids=[t["ma_chu_de"] for t in user_topics],
+        level_name=level_row["ten_trinh_do"] if level_row else "Chưa cập nhật",
+        goal_name=goal_row["ten_muc_tieu"] if goal_row else "Chưa cập nhật",
+        dob_display="",
+        total_calls=total_calls,
+        total_friends=total_friends,
+        profile_ready=is_profile_complete(target),
+        is_readonly=True
     )
 
 
