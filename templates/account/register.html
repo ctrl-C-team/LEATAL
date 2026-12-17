@@ -459,6 +459,16 @@
     </div>
 
     <script>
+        (function () {
+            const dobInput = document.getElementById('ngay_sinh');
+            if (!dobInput) return;
+            const today = new Date();
+            const maxDate = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+            const pad = (n) => String(n).padStart(2, '0');
+            dobInput.setAttribute('min', '1920-01-01');
+            dobInput.setAttribute('max', `${maxDate.getFullYear()}-${pad(maxDate.getMonth() + 1)}-${pad(maxDate.getDate())}`);
+        })();
+
         document.getElementById('togglePw').addEventListener('click', () => {
             const pw = document.getElementById('mat_khau');
             pw.type = pw.type === 'password' ? 'text' : 'password';

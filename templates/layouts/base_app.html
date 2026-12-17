@@ -485,7 +485,18 @@
             </div>
         </div>
         <div class="avatar-menu-wrap">
-            <button type="button" class="avatar-trigger" id="avatarMenuBtn">{% if current_user and current_user['anh_dai_dien'] %}<img src="{{ url_for('static', filename=current_user['anh_dai_dien']) }}" class="avatar-sm" alt="Avatar">{% else %}<div class="avatar-sm">{{ (current_user['ten_hien_thi'] or current_user['email'] or 'U')[0]|upper if current_user else 'U' }}</div>{% endif %}<span style="font-size: 0.75rem; color: var(--text-muted);">▾</span></button>
+            {% set _nav_ava = _u['anh_dai_dien'] if (_u and _u['anh_dai_dien']) else '' %}
+            {% set _nav_src = (_nav_ava if (_nav_ava.startswith('http') or _nav_ava.startswith('data:')) else url_for('static', filename=_nav_ava)) if _nav_ava else '' %}
+            {% set _nav_initial = (_u['ten_hien_thi'] or _u['username'] or _u['email'] or 'U')[0]|upper if _u else 'U' %}
+            <button type="button" class="avatar-trigger" id="avatarMenuBtn">
+                {% if _nav_src %}
+                    <img src="{{ _nav_src }}" class="avatar-sm" alt="{{ _nav_initial }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <div class="avatar-sm" style="display:none;">{{ _nav_initial }}</div>
+                {% else %}
+                    <div class="avatar-sm">{{ _nav_initial }}</div>
+                {% endif %}
+                <span style="font-size: 0.75rem; color: var(--text-muted);">▾</span>
+            </button>
             <div class="dropdown-menu" id="avatarDropdown">
                 <a href="{{ url_for('profile.profile_view') }}" class="dropdown-item">👤 {{ 'My Profile' if is_en else 'Hồ sơ cá nhân' }}</a>
                 <button type="button" class="dropdown-item theme-toggle-btn" id="quickThemeToggle" data-en="{{ '1' if is_en else '0' }}"><span id="themeToggleLabel">🌙 {{ 'Dark mode' if is_en else 'Giao diện tối' }}</span><span class="theme-switch"><span class="theme-knob"></span></span></button>
