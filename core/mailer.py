@@ -11,8 +11,8 @@ load_dotenv()
 def send_otp_email(to_email: str, otp_code: str, purpose: str = "xác thực tài khoản") -> tuple[bool, str]:
     """
     Gửi mã OTP 6 số.
-    - Trên Render (có RESEND_API_KEY): gửi qua Resend HTTP API để không bị chặn cổng SMTP.
-    - Dưới máy local (không có RESEND_API_KEY): dự phòng gửi qua Gmail SMTP.
+    - Trên Render (có GAS_MAIL_URL & GAS_MAIL_SECRET): gửi qua Google Apps Script HTTP API để không bị chặn cổng SMTP.
+    - Dưới máy local (không có GAS_MAIL_URL): dự phòng gửi qua Gmail SMTP.
     Trả về (True, "") nếu thành công, hoặc (False, lý_do) nếu lỗi.
     """
     from_name = os.getenv("SMTP_FROM_NAME", "LEATAL English Practice").strip()
@@ -37,29 +37,27 @@ def send_otp_email(to_email: str, otp_code: str, purpose: str = "xác thực tà
     </div>
     """
 
-    # 1. Ưu tiên gửi qua Resend HTTP API (chạy tốt trên Render)
-    resend_api_key = os.getenv("RESEND_API_KEY", "").strip()
-    if resend_api_key:
-        resend_from = os.getenv("RESEND_FROM", f"{from_name} <onboarding@resend.dev>").strip()
+    # 1. Ưu tiên gửi qua Google Apps Script HTTP API (chạy tốt trên Render)
+    gas_url = os.getenv("https://script.google.com/macros/s/AKfycby7LBA8Mntdf7SFQg74EgDZHoFppgYqidZEF0LGSJxNr2BotSwv8iZY46KwjtyDhklv/exec", "").strip()
+    gas_secret = os.getenv("leatal@@17122026", "").strip()
+    if gas_url and gas_secret:
         try:
             resp = requests.post(
-                "https://api.resend.com/emails",
-                headers={
-                    "Authorization": f"Bearer {resend_api_key}",
-                    "Content-Type": "application/json",
-                },
+                gas_url,
                 json={
-                    "from": resend_from,
-                    "to": [to_email],
+                    "secret": gas_secret,
+                    "to": to_email,
                     "subject": subject,
+                    "otp": str(otp_code),
+                    "body": text_body,
                     "html": html_body,
-                    "text": text_body,
                 },
-                timeout=10,
+                timeout=15,
             )
-            if resp.status_code in (200, 201):
+            data = resp.json()
+            if resp.status_code == 200 and data.get("ok") is True:
                 return True, ""
-            return False, f"Resend API lỗi ({resp.status_code}): {resp.text}"
+            return False, f"GAS API lỗi ({resp.status_code}): {data.get('error', resp.text)}"
         except Exception as exc:
             return False, str(exc)
 
@@ -70,7 +68,7 @@ def send_otp_email(to_email: str, otp_code: str, purpose: str = "xác thực tà
     smtp_pass = os.getenv("SMTP_PASS", "").replace(" ", "").strip()
 
     if not smtp_user or not smtp_pass or "your_gmail" in smtp_user:
-        return False, "Chưa cấu hình RESEND_API_KEY hoặc SMTP_USER / SMTP_PASS"
+        return False, "Chưa cấu hình GAS_MAIL_URL / GAS_MAIL_SECRET hoặc SMTP_USER / SMTP_PASS"
 
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
