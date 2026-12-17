@@ -72,6 +72,10 @@ def is_blocked_between(conn, user_a, user_b):
         ).fetchone()
         return bool(row)
     except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
         return False
 
 
@@ -85,17 +89,17 @@ def push_profile_viewed_notification(conn, viewer_id, target_user_id):
     now_str = now_dt.strftime("%Y-%m-%d %H:%M:%S")
     minute_prefix = now_dt.strftime("%Y-%m-%d %H:%M:00")
 
-    viewer = conn.execute(
-        "SELECT ten_hien_thi, username FROM nguoi_dung WHERE ma_nguoi_dung = ?",
-        (viewer_id,),
-    ).fetchone()
-    viewer_name = (
-        (viewer["ten_hien_thi"] or viewer["username"] or "Một người học")
-        if viewer
-        else "Một người học"
-    )
-
     try:
+        viewer = conn.execute(
+            "SELECT ten_hien_thi, username FROM nguoi_dung WHERE ma_nguoi_dung = ?",
+            (viewer_id,),
+        ).fetchone()
+        viewer_name = (
+            (viewer["ten_hien_thi"] or viewer["username"] or "Một người học")
+            if viewer
+            else "Một người học"
+        )
+
         recent = conn.execute(
             """
             SELECT 1 FROM thong_bao
@@ -129,7 +133,10 @@ def push_profile_viewed_notification(conn, viewer_id, target_user_id):
         )
         conn.commit()
     except Exception:
-        pass
+        try:
+            conn.rollback()
+        except Exception:
+            pass
 
 
 def login_required(f):
@@ -490,26 +497,30 @@ def google_callback():
 @profile_bp.route("/home")
 @login_required
 def home():
-    uid=session["user_id"]
-    conn=get_db()
-    q=conn.execute
-    u=q("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung=?",(uid,)).fetchone()
-    lv=q("SELECT ten_trinh_do FROM trinh_do WHERE ma_trinh_do=?",(u["ma_trinh_do"],)).fetchone()
-    gl=q("SELECT ten_muc_tieu FROM muc_tieu WHERE ma_muc_tieu=?",(u["ma_muc_tieu"],)).fetchone()
-    calls=q("SELECT COUNT(*) FROM tham_gia WHERE ma_nguoi_dung=?",(uid,)).fetchone()[0]
-    friends=q("SELECT COUNT(*) FROM ban_be WHERE (ma_nguoi_dung_a=? OR ma_nguoi_dung_b=?) AND trang_thai='Đang hoạt động'",(uid,uid)).fetchone()[0]
-    rows=q("SELECT p.thoi_diem_bat_dau FROM tham_gia t JOIN phien_luyen_tap p ON t.ma_phien=p.ma_phien WHERE t.ma_nguoi_dung=?",(uid,)).fetchall()
+    uid = session["user_id"]
+    conn = get_db()
+    q = conn.execute
+    u = q("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung=?", (uid,)).fetchone()
+    lv = q("SELECT ten_trinh_do FROM trinh_do WHERE ma_trinh_do=?", (u["ma_trinh_do"],)).fetchone()
+    gl = q("SELECT ten_muc_tieu FROM muc_tieu WHERE ma_muc_tieu=?", (u["ma_muc_tieu"],)).fetchone()
+    calls = q("SELECT COUNT(*) FROM tham_gia WHERE ma_nguoi_dung=?", (uid,)).fetchone()[0]
+    friends = q("SELECT COUNT(*) FROM ban_be WHERE (ma_nguoi_dung_a=? OR ma_nguoi_dung_b=?) AND trang_thai='Đang hoạt động'", (uid, uid)).fetchone()[0]
+    rows = q("SELECT p.thoi_diem_bat_dau FROM tham_gia t JOIN phien_luyen_tap p ON t.ma_phien=p.ma_phien WHERE t.ma_nguoi_dung=?", (uid,)).fetchall()
     conn.close()
-    days=set()
+    days = set()
     for r in rows:
-        try: days.add(datetime.fromisoformat(str(r[0] or "")[:10]).date())
-        except ValueError: pass
-    d=datetime.today().date()
-    d=d if d in days else d-timedelta(days=1)
-    st=0
-    while d in days: st+=1; d-=timedelta(days=1)
-    fb="Not set" if u["ngon_ngu_giao_dien"]=="en" else "Chưa cập nhật"
-    return render_template("account/home.html",user=u,level_name=lv[0] if lv else fb,goal_name=gl[0] if gl else fb,total_calls=calls,total_friends=friends,streak_days=st,profile_ready=is_profile_complete(u),daily=_get_safe_home_bundle(conn))
+        try:
+            days.add(datetime.fromisoformat(str(r[0] or "")[:10]).date())
+        except ValueError:
+            pass
+    d = datetime.today().date()
+    d = d if d in days else d - timedelta(days=1)
+    st = 0
+    while d in days:
+        st += 1
+        d -= timedelta(days=1)
+    fb = "Not set" if u["ngon_ngu_giao_dien"] == "en" else "Chưa cập nhật"
+    return render_template("account/home.html", user=u, level_name=lv[0] if lv else fb, goal_name=gl[0] if gl else fb, total_calls=calls, total_friends=friends, streak_days=st, profile_ready=is_profile_complete(u), daily=_get_safe_home_bundle(conn))
 
 
 # ================= 1. HỒ SƠ CÁ NHÂN (ẢNH 1: TK-02) =================
@@ -656,7 +667,9 @@ def profile_view():
         total_calls=total_calls,
         total_friends=total_friends,
         profile_ready=is_profile_complete(user),
-        is_readonly=False
+        is_readonly=False,
+        is_friend=False,
+        is_restricted=False,
     )
 
 
@@ -982,6 +995,42 @@ def view(user_id):
 
     push_profile_viewed_notification(conn, my_uid, user_id)
 
+    # Kiểm tra trạng thái bạn bè / hạn chế
+    a, b = (my_uid, user_id) if my_uid < user_id else (user_id, my_uid)
+    is_friend = False
+    is_restricted = False
+    try:
+        f_row = conn.execute(
+            """
+            SELECT 1 FROM ban_be
+            WHERE ma_nguoi_dung_a = ? AND ma_nguoi_dung_b = ? AND trang_thai = 'Đang hoạt động'
+            LIMIT 1
+            """,
+            (a, b)
+        ).fetchone()
+        is_friend = bool(f_row)
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+
+    try:
+        r_row = conn.execute(
+            """
+            SELECT 1 FROM han_che_ban_be
+            WHERE ma_nguoi_han_che = ? AND ma_nguoi_bi_han_che = ?
+            LIMIT 1
+            """,
+            (my_uid, user_id)
+        ).fetchone()
+        is_restricted = bool(r_row)
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+
     user_topics = conn.execute("""
         SELECT cd.* FROM quan_tam qt JOIN chu_de cd ON qt.ma_chu_de = cd.ma_chu_de
         WHERE qt.ma_nguoi_dung = ? ORDER BY qt.muc_do_uu_tien
@@ -1009,7 +1058,9 @@ def view(user_id):
         total_calls=total_calls,
         total_friends=total_friends,
         profile_ready=is_profile_complete(target),
-        is_readonly=True
+        is_readonly=True,
+        is_friend=is_friend,
+        is_restricted=is_restricted,
     )
 
 

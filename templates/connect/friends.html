@@ -203,7 +203,7 @@
         position: absolute;
         right: 0;
         top: 36px;
-        min-width: 185px;
+        min-width: 195px;
         background: var(--bg-surface);
         border: 1px solid var(--border-color);
         border-radius: 12px;
@@ -216,7 +216,7 @@
         left: 0;
         right: auto;
         top: 46px;
-        min-width: 215px;
+        min-width: 220px;
     }
     .more-dropdown button,
     .more-dropdown a {
@@ -434,7 +434,7 @@
                         {% set _f_src = (_f_ava if (_f_ava.startswith('http') or _f_ava.startswith('data:')) else url_for('static', filename=_f_ava)) if _f_ava else '' %}
                         <div class="person-row friend-filterable-row" data-user-id="{{ f['ma_nguoi_dung'] }}" data-search="{{ (f['ten_hien_thi'] ~ ' ' ~ (f['username'] or ''))|lower }}">
                             <div style="display:flex; align-items:center; gap:11px;">
-                                <!-- AVATAR BẠN BÈ (BẤM ĐỂ MỞ MENU) -->
+                                <!-- AVATAR BẠN BÈ (BẤM ĐỂ MỞ MENU ĐẦY ĐỦ) -->
                                 <div class="more-menu-wrap">
                                     <div class="ava-circle-wrap ava-menu-trigger"
                                          onclick="toggleMoreMenu(event, 'ava-menu-{{ f['ma_nguoi_dung'] }}')"
@@ -453,12 +453,19 @@
                                         <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;">
                                             <input type="hidden" name="action" value="toggle_restrict">
                                             <input type="hidden" name="friend_id" value="{{ f['ma_nguoi_dung'] }}">
-                                            <button type="submit">{% if f.get('han_che_online') %}👁️ Bỏ hạn chế bạn bè{% else %}🙈 Hạn chế bạn bè (ẩn online){% endif %}</button>
+                                            <button type="submit">
+                                                {% if f['han_che_online'] %}👁️ Bỏ hạn chế bạn bè{% else %}🙈 Hạn chế bạn bè (ẩn online){% endif %}
+                                            </button>
                                         </form>
-                                        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Xác nhận hủy kết bạn với {{ f['ten_hien_thi'] }}?');">
+                                        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Xác nhận hủy kết bạn với {{ f['ten_hien_thi']|e }}?');">
                                             <input type="hidden" name="action" value="unfriend">
                                             <input type="hidden" name="friend_id" value="{{ f['ma_nguoi_dung'] }}">
                                             <button type="submit" style="color:var(--danger);">💔 Hủy kết bạn</button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Chặn {{ f['ten_hien_thi']|e }} sẽ đồng thời hủy kết bạn và ẩn mọi tương tác. Tiếp tục?');">
+                                            <input type="hidden" name="action" value="block_user">
+                                            <input type="hidden" name="target_id" value="{{ f['ma_nguoi_dung'] }}">
+                                            <button type="submit" style="color:var(--danger);">🚫 Chặn người dùng</button>
                                         </form>
                                     </div>
                                 </div>
@@ -480,7 +487,7 @@
 
                             <div style="display:flex; align-items:center; gap:8px;">
                                 {% if f['is_online'] %}
-                                <button type="button" class="btn btn-sm btn-primary" onclick="openFriendCallModal('{{ f['ten_hien_thi'] }}')">
+                                <button type="button" class="btn btn-sm btn-primary" onclick="openFriendCallModal('{{ f['ten_hien_thi']|e }}')">
                                     📞 Gọi ngay
                                 </button>
                                 {% endif %}
@@ -491,12 +498,12 @@
                                 <div class="more-menu-wrap">
                                     <button type="button" class="btn btn-sm" style="padding:0 10px;" onclick="toggleMoreMenu(event, 'menu-{{ f['ma_nguoi_dung'] }}')">•••</button>
                                     <div class="more-dropdown" id="menu-{{ f['ma_nguoi_dung'] }}">
-                                        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Xác nhận hủy kết bạn với {{ f['ten_hien_thi'] }}?');">
+                                        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Xác nhận hủy kết bạn với {{ f['ten_hien_thi']|e }}?');">
                                             <input type="hidden" name="action" value="unfriend">
                                             <input type="hidden" name="friend_id" value="{{ f['ma_nguoi_dung'] }}">
                                             <button type="submit">💔 Hủy kết bạn</button>
                                         </form>
-                                        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Chặn {{ f['ten_hien_thi'] }} sẽ đồng thời hủy kết bạn và ẩn mọi tương tác. Tiếp tục?');">
+                                        <form method="POST" action="{{ url_for('connect.friends', tab=tab, q=q) }}" style="margin:0;" onsubmit="return confirm('Chặn {{ f['ten_hien_thi']|e }} sẽ đồng thời hủy kết bạn và ẩn mọi tương tác. Tiếp tục?');">
                                             <input type="hidden" name="action" value="block_user">
                                             <input type="hidden" name="target_id" value="{{ f['ma_nguoi_dung'] }}">
                                             <button type="submit" style="color:var(--danger);">🚫 Chặn người dùng</button>
@@ -531,16 +538,16 @@
                         <div class="suggest-item-card">
                             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
                                 <div style="display:flex; align-items:center; gap:10px;">
-                                    <div class="ava-circle-wrap" style="width:36px; height:36px;">
+                                    <a href="{{ url_for('profile.view', user_id=s['ma_nguoi_dung']) }}" class="ava-circle-wrap" style="width:36px; height:36px; text-decoration:none; display:block;" title="Xem hồ sơ cá nhân">
                                         {% if _s_src %}
                                         <img src="{{ _s_src }}" class="ava-circle" alt="{{ (s['ten_hien_thi'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                                         <div class="ava-circle" style="display:none;">{{ (s['ten_hien_thi'] or 'U')[0]|upper }}</div>
                                         {% else %}
                                         <div class="ava-circle">{{ (s['ten_hien_thi'] or 'U')[0]|upper }}</div>
                                         {% endif %}
-                                    </div>
+                                    </a>
                                     <div>
-                                        <div style="font-size:0.86rem; font-weight:700;">{{ s['ten_hien_thi'] }}</div>
+                                        <a href="{{ url_for('profile.view', user_id=s['ma_nguoi_dung']) }}" style="font-size:0.86rem; font-weight:700; color:var(--text-main); text-decoration:none;">{{ s['ten_hien_thi'] }}</a>
                                         <div style="font-size:0.73rem; color:var(--text-muted);">@{{ s['username'] or 'learner' }} • {{ s['ma_trinh_do'] or 'B1' }}</div>
                                     </div>
                                 </div>
