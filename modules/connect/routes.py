@@ -537,6 +537,54 @@ def api_chat_send():
     })
 
 
+@connect_bp.route("/api/chat/poll/<int:conv_id>", methods=["GET"])
+@login_required
+def api_chat_poll(conv_id):
+    uid = session["user_id"]
+    conn = get_db()
+    ensure_chat_schema(conn)
+    conv = conn.execute("""
+        SELECT b.ma_nguoi_dung_a, b.ma_nguoi_dung_b, b.trang_thai
+        FROM cuoc_tro_chuyen ct
+        JOIN ban_be b ON b.ma_quan_he = ct.ma_quan_he
+        WHERE ct.ma_cuoc_tro_chuyen = ?
+    """, (conv_id,)).fetchone()
+    if not conv or conv["trang_thai"] != "Đang hoạt động" or uid not in (conv["ma_nguoi_dung_a"], conv["ma_nguoi_dung_b"]):
+        conn.close()
+        return jsonify({"ok": False, "error": "Không có quyền truy cập"}), 403
+
+    conn.execute("""
+        UPDATE tin_nhan SET trang_thai = 'Đã đọc'
+        WHERE ma_cuoc_tro_chuyen = ? AND ma_nguoi_gui != ? AND COALESCE(trang_thai, 'Đã gửi') = 'Đã gửi'
+    """, (conv_id, uid))
+    conn.commit()
+
+    raw_msgs = conn.execute("""
+        SELECT t.ma_tin_nhan, t.ma_nguoi_gui, t.noi_dung,
+               COALESCE(t.trang_thai, 'Đã gửi') AS trang_thai,
+               COALESCE(t.ngay_gui, t.thoi_gian_gui, '') AS sent_at
+        FROM tin_nhan t
+        WHERE t.ma_cuoc_tro_chuyen = ?
+        ORDER BY t.ma_tin_nhan ASC
+    """, (conv_id,)).fetchall()
+
+    messages = []
+    for m in raw_msgs:
+        md = dict(m)
+        reacts = conn.execute("""
+            SELECT bieu_tuong, COUNT(*) AS cnt
+            FROM cam_xuc_tin_nhan
+            WHERE ma_tin_nhan = ?
+            GROUP BY bieu_tuong
+        """, (md["ma_tin_nhan"],)).fetchall()
+        md["reactions"] = [dict(r) for r in reacts]
+        md["time_hm"] = md["sent_at"][11:16] if len(md["sent_at"]) >= 16 else "Vừa xong"
+        messages.append(md)
+
+    conn.close()
+    return jsonify({"ok": True, "messages": messages})
+
+
 @connect_bp.route("/api/chat/recall", methods=["POST"])
 @login_required
 def api_chat_recall():

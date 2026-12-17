@@ -642,9 +642,80 @@
         }
     }
 
-    // Gửi tin nhắn qua API
+    // Gửi tin nhắn & đồng bộ realtime qua polling 2 giây
     const sendForm = document.getElementById('chatSendForm');
     const activeConvId = {{ active_conv['ma_cuoc_tro_chuyen'] if active_conv else 'null' }};
+    const currentUserId = {{ user['ma_nguoi_dung'] }};
+
+    function buildMessageRow(m) {
+        const isMine = (m.ma_nguoi_gui === currentUserId);
+        const isRecalled = (m.trang_thai === 'Đã thu hồi');
+        const row = document.createElement('div');
+        row.className = `msg-row ${isMine ? 'mine' : 'theirs'}`;
+        row.id = `msg-row-${m.ma_tin_nhan}`;
+
+        const actionsHtml = isRecalled ? '' : `
+            <div class="msg-hover-actions">
+                <button type="button" class="react-pick-btn" onclick="reactMessage(${m.ma_tin_nhan}, '👍')">👍</button>
+                <button type="button" class="react-pick-btn" onclick="reactMessage(${m.ma_tin_nhan}, '❤️')">❤️</button>
+                <button type="button" class="react-pick-btn" onclick="reactMessage(${m.ma_tin_nhan}, '😂')">😂</button>
+                <button type="button" class="react-pick-btn" onclick="reactMessage(${m.ma_tin_nhan}, '🔥')">🔥</button>
+                ${isMine ? `<button type="button" class="recall-btn" title="Thu hồi (trong 5 phút)" onclick="recallMessage(${m.ma_tin_nhan})">↩</button>` : ''}
+            </div>
+        `;
+        const reactsHtml = (m.reactions || []).map(r => `<span class="reaction-chip">${r.bieu_tuong} ${r.cnt}</span>`).join('');
+        const metaText = isMine && !isRecalled ? `${m.time_hm} • ${m.trang_thai}` : m.time_hm;
+
+        row.innerHTML = `
+            <div class="bubble-wrap">
+                <div class="msg-bubble ${isRecalled ? 'recalled' : ''}" id="msg-bubble-${m.ma_tin_nhan}"></div>
+                ${actionsHtml}
+            </div>
+            <div class="reactions-strip" id="msg-reacts-${m.ma_tin_nhan}">${reactsHtml}</div>
+            <div class="msg-sub-meta">${metaText}</div>
+        `;
+        row.querySelector('.msg-bubble').textContent = isRecalled ? 'Tin nhắn đã bị thu hồi' : m.noi_dung;
+        return row;
+    }
+
+    function syncMessagesFromPoll() {
+        if (!activeConvId) return;
+        fetch(`/connect/api/chat/poll/${activeConvId}`)
+            .then(r => r.json())
+            .then(res => {
+                if (!res.ok || !res.messages) return;
+                let added = false;
+                res.messages.forEach(m => {
+                    const existing = document.getElementById(`msg-row-${m.ma_tin_nhan}`);
+                    if (!existing) {
+                        viewport.appendChild(buildMessageRow(m));
+                        added = true;
+                        return;
+                    }
+                    const bubble = document.getElementById(`msg-bubble-${m.ma_tin_nhan}`);
+                    if (bubble && m.trang_thai === 'Đã thu hồi' && !bubble.classList.contains('recalled')) {
+                        bubble.textContent = 'Tin nhắn đã bị thu hồi';
+                        bubble.classList.add('recalled');
+                    }
+                    const strip = document.getElementById(`msg-reacts-${m.ma_tin_nhan}`);
+                    if (strip) {
+                        strip.innerHTML = (m.reactions || []).map(r => `<span class="reaction-chip">${r.bieu_tuong} ${r.cnt}</span>`).join('');
+                    }
+                    const meta = existing.querySelector('.msg-sub-meta');
+                    if (meta && m.ma_nguoi_gui === currentUserId && m.trang_thai !== 'Đã thu hồi') {
+                        meta.textContent = `${m.time_hm} • ${m.trang_thai}`;
+                    }
+                });
+                if (added) {
+                    viewport.scrollTop = viewport.scrollHeight;
+                }
+            })
+            .catch(() => {});
+    }
+
+    if (activeConvId) {
+        setInterval(syncMessagesFromPoll, 2000);
+    }
 
     if (sendForm && activeConvId) {
         sendForm.addEventListener('submit', (e) => {
@@ -665,26 +736,17 @@
                     alert(res.error || 'Không thể gửi tin nhắn.');
                     return;
                 }
-                const row = document.createElement('div');
-                row.className = 'msg-row mine';
-                row.id = `msg-row-${res.msg_id}`;
-                row.innerHTML = `
-                    <div class="bubble-wrap">
-                        <div class="msg-bubble" id="msg-bubble-${res.msg_id}"></div>
-                        <div class="msg-hover-actions">
-                            <button type="button" class="react-pick-btn" onclick="reactMessage(${res.msg_id}, '👍')">👍</button>
-                            <button type="button" class="react-pick-btn" onclick="reactMessage(${res.msg_id}, '❤️')">❤️</button>
-                            <button type="button" class="react-pick-btn" onclick="reactMessage(${res.msg_id}, '😂')">😂</button>
-                            <button type="button" class="react-pick-btn" onclick="reactMessage(${res.msg_id}, '🔥')">🔥</button>
-                            <button type="button" class="recall-btn" title="Thu hồi (trong 5 phút)" onclick="recallMessage(${res.msg_id})">↩</button>
-                        </div>
-                    </div>
-                    <div class="reactions-strip" id="msg-reacts-${res.msg_id}"></div>
-                    <div class="msg-sub-meta">${res.time_hm} • Đã gửi</div>
-                `;
-                row.querySelector('.msg-bubble').textContent = res.content;
-                viewport.appendChild(row);
-                viewport.scrollTop = viewport.scrollHeight;
+                if (!document.getElementById(`msg-row-${res.msg_id}`)) {
+                    viewport.appendChild(buildMessageRow({
+                        ma_tin_nhan: res.msg_id,
+                        ma_nguoi_gui: currentUserId,
+                        noi_dung: res.content,
+                        trang_thai: 'Đã gửi',
+                        time_hm: res.time_hm,
+                        reactions: []
+                    }));
+                    viewport.scrollTop = viewport.scrollHeight;
+                }
             });
         });
     }

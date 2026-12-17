@@ -26,12 +26,16 @@ def ensure_practice_schema(conn):
         ).fetchall()
         cols = [r[0] for r in rows]
     except Exception:
-        cols = []
+        try:
+            rows = conn.execute("PRAGMA table_info(phien_luyen_tap)").fetchall()
+            cols = [r["name"] if isinstance(r, dict) else r[1] for r in rows]
+        except Exception:
+            cols = []
 
     if "thoi_diem_ket_thuc" not in cols:
-        conn.execute("ALTER TABLE phien_luyen_tap ADD COLUMN IF NOT EXISTS thoi_diem_ket_thuc TEXT")
+        conn.execute("ALTER TABLE phien_luyen_tap ADD COLUMN thoi_diem_ket_thuc TEXT")
     if "thoi_luong_giay" not in cols:
-        conn.execute("ALTER TABLE phien_luyen_tap ADD COLUMN IF NOT EXISTS thoi_luong_giay INTEGER DEFAULT 0")
+        conn.execute("ALTER TABLE phien_luyen_tap ADD COLUMN thoi_luong_giay INTEGER DEFAULT 0")
 
     conn.execute("""
         CREATE TABLE IF NOT EXISTS danh_gia_phien (
