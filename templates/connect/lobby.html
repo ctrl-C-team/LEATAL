@@ -549,7 +549,8 @@
                         <div style="display:flex; align-items:center; gap:11px;">
                             <div class="ava-wrap">
                                 {% if f['anh_dai_dien'] %}
-                                <img src="{{ url_for('static', filename=f['anh_dai_dien']) }}" class="ava-img" alt="Ava">
+                                <img src="{{ url_for('static', filename=f['anh_dai_dien']) }}" class="ava-img" alt="{{ (f['ten_hien_thi'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="ava-img" style="display:none;">{{ (f['ten_hien_thi'] or 'U')[0]|upper }}</div>
                                 {% else %}
                                 <div class="ava-img">{{ (f['ten_hien_thi'] or 'U')[0]|upper }}</div>
                                 {% endif %}
@@ -624,11 +625,15 @@
 
 {% block scripts %}
 <script>
-    // Đồng bộ ngôn ngữ tiếng Anh cho trang Lobby khi chế độ 'en' được bật
-    (function applyLobbyI18n() {
+    const isEnLobby = (function() {
         const srvLang = "{{ (current_user['ngon_ngu_giao_dien'] if current_user is defined and current_user and current_user['ngon_ngu_giao_dien'] else (user['ngon_ngu_giao_dien'] if user is defined and user and user['ngon_ngu_giao_dien'] else '')) }}";
         const lang = (srvLang || localStorage.getItem('leatal_lang') || document.documentElement.lang || 'vi').toLowerCase();
-        if (!lang.startsWith('en')) return;
+        return lang.startsWith('en');
+    })();
+
+    // Đồng bộ ngôn ngữ tiếng Anh cho trang Lobby khi chế độ 'en' được bật
+    (function applyLobbyI18n() {
+        if (!isEnLobby) return;
 
         document.title = 'Find Study Partner & 1-1 Speaking - LEATAL';
 
@@ -744,13 +749,17 @@
 
             const micTrack = testMediaStream.getAudioTracks()[0];
             const camTrack = testMediaStream.getVideoTracks()[0];
-            document.getElementById('txtMicLobby').textContent = `Micro: ${micTrack ? micTrack.label.slice(0, 28) : 'Đã kết nối'}`;
-            document.getElementById('txtCamLobby').textContent = `Camera: ${camTrack ? camTrack.label.slice(0, 28) : 'Đã kết nối'}`;
+            document.getElementById('txtMicLobby').textContent = isEnLobby
+                ? `Microphone: ${micTrack ? micTrack.label.slice(0, 28) : 'Connected'}`
+                : `Micro: ${micTrack ? micTrack.label.slice(0, 28) : 'Đã kết nối'}`;
+            document.getElementById('txtCamLobby').textContent = isEnLobby
+                ? `Camera: ${camTrack ? camTrack.label.slice(0, 28) : 'Connected'}`
+                : `Camera: ${camTrack ? camTrack.label.slice(0, 28) : 'Đã kết nối'}`;
             document.getElementById('tickMic').style.background = '#22c55e';
             document.getElementById('tickMic').textContent = '✓';
             document.getElementById('tickCam').style.background = '#22c55e';
             document.getElementById('tickCam').textContent = '✓';
-            micTxt.textContent = 'Đang thu âm';
+            micTxt.textContent = isEnLobby ? 'Recording' : 'Đang thu âm';
 
             testAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
             const source = testAudioCtx.createMediaStreamSource(testMediaStream);
@@ -770,9 +779,9 @@
         } catch (err) {
             vidEl.style.display = 'none';
             fbEl.style.display = 'block';
-            micTxt.textContent = 'Chưa cấp quyền';
-            document.getElementById('txtMicLobby').textContent = 'Micro: Chưa được cấp quyền';
-            document.getElementById('txtCamLobby').textContent = 'Camera: Chưa được cấp quyền';
+            micTxt.textContent = isEnLobby ? 'Permission denied' : 'Chưa cấp quyền';
+            document.getElementById('txtMicLobby').textContent = isEnLobby ? 'Microphone: Permission denied' : 'Micro: Chưa được cấp quyền';
+            document.getElementById('txtCamLobby').textContent = isEnLobby ? 'Camera: Permission denied' : 'Camera: Chưa được cấp quyền';
             document.getElementById('tickMic').style.background = '#ef4444';
             document.getElementById('tickMic').textContent = '!';
             document.getElementById('tickCam').style.background = '#ef4444';
@@ -795,7 +804,7 @@
         const tickSpk = document.getElementById('tickSpk');
         const txtSpk = document.getElementById('txtSpkLobby');
         if (tickSpk) { tickSpk.style.background = '#22c55e'; tickSpk.textContent = '✓'; }
-        if (txtSpk) { txtSpk.textContent = 'Loa / Âm thanh: Đã kiểm tra'; }
+        if (txtSpk) { txtSpk.textContent = isEnLobby ? 'Speaker / Audio: Checked' : 'Loa / Âm thanh: Đã kiểm tra'; }
     }
 
     function closeDeviceTestModal() {
@@ -850,7 +859,7 @@
                         document.getElementById('foundState').style.display = 'block';
                     } else {
                         closeMatchModal();
-                        alert('Chưa tìm thấy đối tác trực tuyến phù hợp.');
+                        alert(isEnLobby ? 'No matching online partner found right now.' : 'Chưa tìm thấy đối tác trực tuyến phù hợp.');
                     }
                 });
             }, 1000);

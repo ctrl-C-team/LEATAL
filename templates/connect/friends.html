@@ -319,7 +319,8 @@
                                 <div style="display:flex; align-items:center; gap:11px;">
                                     <div class="ava-circle-wrap">
                                         {% if r['anh_dai_dien'] %}
-                                        <img src="{{ url_for('static', filename=r['anh_dai_dien']) }}" class="ava-circle" alt="Ava">
+                                        <img src="{{ url_for('static', filename=r['anh_dai_dien']) }}" class="ava-circle" alt="{{ (r['ten_hien_thi'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <div class="ava-circle" style="display:none;">{{ (r['ten_hien_thi'] or 'U')[0]|upper }}</div>
                                         {% else %}
                                         <div class="ava-circle">{{ (r['ten_hien_thi'] or 'U')[0]|upper }}</div>
                                         {% endif %}
@@ -368,7 +369,8 @@
                             <div style="display:flex; align-items:center; gap:11px;">
                                 <div class="ava-circle-wrap">
                                     {% if f['anh_dai_dien'] %}
-                                    <img src="{{ url_for('static', filename=f['anh_dai_dien']) }}" class="ava-circle" alt="Ava">
+                                    <img src="{{ url_for('static', filename=f['anh_dai_dien']) }}" class="ava-circle" alt="{{ (f['ten_hien_thi'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                    <div class="ava-circle" style="display:none;">{{ (f['ten_hien_thi'] or 'U')[0]|upper }}</div>
                                     {% else %}
                                     <div class="ava-circle">{{ (f['ten_hien_thi'] or 'U')[0]|upper }}</div>
                                     {% endif %}
@@ -442,7 +444,8 @@
                                 <div style="display:flex; align-items:center; gap:10px;">
                                     <div class="ava-circle-wrap" style="width:36px; height:36px;">
                                         {% if s['anh_dai_dien'] %}
-                                        <img src="{{ url_for('static', filename=s['anh_dai_dien']) }}" class="ava-circle" alt="Ava">
+                                        <img src="{{ url_for('static', filename=s['anh_dai_dien']) }}" class="ava-circle" alt="{{ (s['ten_hien_thi'] or 'U')[0]|upper }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <div class="ava-circle" style="display:none;">{{ (s['ten_hien_thi'] or 'U')[0]|upper }}</div>
                                         {% else %}
                                         <div class="ava-circle">{{ (s['ten_hien_thi'] or 'U')[0]|upper }}</div>
                                         {% endif %}
