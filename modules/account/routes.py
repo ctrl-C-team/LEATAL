@@ -56,8 +56,29 @@ def image_file_to_data_url(file_storage, max_size=(400, 400), quality=82):
     return f"data:image/jpeg;base64,{b64}"
 
 
+def is_blocked_between(conn, user_a, user_b):
+    if not user_a or not user_b or int(user_a) == int(user_b):
+        return False
+    try:
+        row = conn.execute(
+            """
+            SELECT 1 FROM chan
+            WHERE ((ma_nguoi_chan = ? AND ma_nguoi_bi_chan = ?)
+                OR (ma_nguoi_chan = ? AND ma_nguoi_bi_chan = ?))
+              AND ngay_bo_chan IS NULL
+            LIMIT 1
+            """,
+            (user_a, user_b, user_b, user_a),
+        ).fetchone()
+        return bool(row)
+    except Exception:
+        return False
+
+
 def push_profile_viewed_notification(conn, viewer_id, target_user_id):
     if not viewer_id or not target_user_id or int(viewer_id) == int(target_user_id):
+        return
+    if is_blocked_between(conn, viewer_id, target_user_id):
         return
 
     now_dt = datetime.now()
@@ -945,6 +966,11 @@ def view(user_id):
         return redirect(url_for("profile.profile_view"))
 
     conn = get_db()
+    if is_blocked_between(conn, my_uid, user_id):
+        conn.close()
+        flash("Không tìm thấy hồ sơ người dùng này.", "danger")
+        return redirect(url_for("connect.friends"))
+
     target = conn.execute(
         "SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ? AND trang_thai_tai_khoan = 'Hoạt động'",
         (user_id,)

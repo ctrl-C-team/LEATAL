@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import wraps
 from flask import Blueprint, render_template, request, redirect, url_for, session, jsonify
 from core.database import get_db
@@ -30,23 +30,19 @@ def insert_ignore(conn, table, cols, values):
         )
 
 
-def create_notification(conn, receiver_id, tieu_de, noi_dung, loai_thong_bao="info", lien_ket=None, ma_doi_tuong=None):
-    """Ghi thông báo mới đúng schema bảng thong_bao để chuông ở header hiển thị."""
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    link = lien_ket or url_for("connect.friends", tab="received")
+def ensure_connect_schema(conn):
     try:
         conn.execute("""
-            INSERT INTO thong_bao (
-                ma_nguoi_nhan, loai_thong_bao, tieu_de, noi_dung,
-                lien_ket, ma_doi_tuong, da_doc, ngay_tao
+            CREATE TABLE IF NOT EXISTS han_che_ban_be (
+                ma_nguoi_han_che INTEGER NOT NULL,
+                ma_nguoi_bi_han_che INTEGER NOT NULL,
+                ngay_tao TEXT NOT NULL,
+                PRIMARY KEY (ma_nguoi_han_che, ma_nguoi_bi_han_che)
             )
-            VALUES (?, ?, ?, ?, ?, ?, 0, ?)
-        """, (receiver_id, loai_thong_bao, tieu_de, noi_dung, link, ma_doi_tuong, now_str))
+        """)
     except Exception:
         pass
 
-
-def ensure_chat_schema(conn):
     try:
         rows = conn.execute("PRAGMA table_info(tin_nhan)").fetchall()
         cols = [r[1] for r in rows] if rows else []
@@ -82,11 +78,105 @@ def ensure_chat_schema(conn):
     conn.commit()
 
 
+def create_notification(
+    conn,
+    receiver_id,
+    tieu_de,
+    noi_dung,
+    loai_thong_bao="info",
+    lien_ket=None,
+    ma_doi_tuong=None,
+    dedupe_seconds=60,
+):
+    """Ghi thông báo mới đúng schema bảng thong_bao, có chống spam lặp lại."""
+    if not receiver_id:
+        return
+
+    now_dt = datetime.now()
+    now_str = now_dt.strftime("%Y-%m-%d %H:%M:%S")
+    link = lien_ket or url_for("connect.friends", tab="received")
+
+    try:
+        if loai_thong_bao == "friend_request" and ma_doi_tuong:
+            existing_unread = conn.execute(
+                """
+                SELECT ma_thong_bao FROM thong_bao
+                WHERE ma_nguoi_nhan = ?
+                  AND loai_thong_bao = 'friend_request'
+                  AND ma_doi_tuong = ?
+                  AND da_doc = 0
+                ORDER BY ma_thong_bao DESC
+                LIMIT 1
+                """,
+                (receiver_id, ma_doi_tuong),
+            ).fetchone()
+            if existing_unread:
+                conn.execute(
+                    """
+                    UPDATE thong_bao
+                    SET tieu_de = ?, noi_dung = ?, lien_ket = ?, ngay_tao = ?
+                    WHERE ma_thong_bao = ?
+                    """,
+                    (tieu_de, noi_dung, link, now_str, existing_unread["ma_thong_bao"]),
+                )
+                return
+
+        if dedupe_seconds and ma_doi_tuong:
+            cutoff_str = (now_dt - timedelta(seconds=int(dedupe_seconds))).strftime("%Y-%m-%d %H:%M:%S")
+            recent = conn.execute(
+                """
+                SELECT ma_thong_bao FROM thong_bao
+                WHERE ma_nguoi_nhan = ?
+                  AND loai_thong_bao = ?
+                  AND ma_doi_tuong = ?
+                  AND tieu_de = ?
+                  AND ngay_tao >= ?
+                ORDER BY ma_thong_bao DESC
+                LIMIT 1
+                """,
+                (receiver_id, loai_thong_bao, ma_doi_tuong, tieu_de, cutoff_str),
+            ).fetchone()
+            if recent:
+                return
+
+        conn.execute(
+            """
+            INSERT INTO thong_bao (
+                ma_nguoi_nhan, loai_thong_bao, tieu_de, noi_dung,
+                lien_ket, ma_doi_tuong, da_doc, ngay_tao
+            )
+            VALUES (?, ?, ?, ?, ?, ?, 0, ?)
+            """,
+            (receiver_id, loai_thong_bao, tieu_de, noi_dung, link, ma_doi_tuong, now_str),
+        )
+    except Exception:
+        pass
+
+
+def ensure_chat_schema(conn):
+    ensure_connect_schema(conn)
+
+
+def _online_expr_for_viewer(viewer_id, target_col="u.ma_nguoi_dung"):
+    """Ẩn trạng thái online nếu chủ tài khoản đang hạn chế người xem hiện tại."""
+    return f"""
+        CASE
+            WHEN EXISTS (
+                SELECT 1 FROM han_che_ban_be hc
+                WHERE hc.ma_nguoi_han_che = {target_col}
+                  AND hc.ma_nguoi_bi_han_che = ?
+            ) THEN 0
+            ELSE COALESCE(c.hien_trang_thai_truc_tuyen, 1)
+        END
+    """
+
+
 @connect_bp.route("/lobby", methods=["GET", "POST"])
 @login_required
 def lobby():
     uid = session["user_id"]
     conn = get_db()
+    ensure_connect_schema(conn)
     user = conn.execute("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
 
     # Lưu tiêu chí tìm đối tác (KN-01-01)
@@ -136,10 +226,10 @@ def lobby():
     all_topics = conn.execute("SELECT * FROM chu_de WHERE trang_thai = 'Hiện'").fetchall()
     all_ages = conn.execute("SELECT * FROM nhom_tuoi WHERE trang_thai = 'Hiện'").fetchall()
 
-    # Lấy danh sách bạn bè trực tuyến
-    friends = conn.execute("""
+    online_expr = _online_expr_for_viewer(uid, "u.ma_nguoi_dung")
+    friends = conn.execute(f"""
         SELECT u.ma_nguoi_dung, u.ten_hien_thi, u.ma_trinh_do, u.anh_dai_dien,
-               COALESCE(c.hien_trang_thai_truc_tuyen, 1) AS is_online
+               {online_expr} AS is_online
         FROM ban_be b
         JOIN nguoi_dung u ON u.ma_nguoi_dung = CASE
             WHEN b.ma_nguoi_dung_a = ? THEN b.ma_nguoi_dung_b
@@ -155,12 +245,18 @@ def lobby():
               SELECT ma_nguoi_chan FROM chan WHERE ma_nguoi_bi_chan = ? AND ngay_bo_chan IS NULL
           )
         ORDER BY u.ma_nguoi_dung ASC
-    """, (uid, uid, uid, uid, uid)).fetchall()
+    """, (uid, uid, uid, uid, uid, uid)).fetchall()
 
     ready_row = conn.execute("""
         SELECT COUNT(*) AS cnt FROM nguoi_dung
-        WHERE ma_nguoi_dung != ? AND trang_thai_tai_khoan = 'Hoạt động'
-    """, (uid,)).fetchone()
+        WHERE ma_nguoi_dung != ?
+          AND trang_thai_tai_khoan = 'Hoạt động'
+          AND ma_nguoi_dung NOT IN (
+              SELECT ma_nguoi_bi_chan FROM chan WHERE ma_nguoi_chan = ? AND ngay_bo_chan IS NULL
+              UNION
+              SELECT ma_nguoi_chan FROM chan WHERE ma_nguoi_bi_chan = ? AND ngay_bo_chan IS NULL
+          )
+    """, (uid, uid, uid)).fetchone()
     ready_count = ready_row["cnt"] if ready_row else 0
 
     conn.close()
@@ -184,6 +280,7 @@ def lobby():
 def api_match():
     uid = session["user_id"]
     conn = get_db()
+    ensure_connect_schema(conn)
     data = request.get_json(silent=True) or {}
     topics = data.get("topics") or ["TOP-01"]
     chosen_topic = topics[0]
@@ -236,12 +333,12 @@ def api_match():
 def friends():
     uid = session["user_id"]
     conn = get_db()
+    ensure_connect_schema(conn)
     user = conn.execute("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
     my_name = (user["ten_hien_thi"] or user["username"] or "Một người học") if user else "Một người học"
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     cur = conn.cursor()
 
-    # Xử lý các thao tác kết bạn (KN-03-01, KN-03-02, KN-03-03)
     if request.method == "POST":
         action = request.form.get("action")
         if action == "accept_request":
@@ -264,7 +361,6 @@ def friends():
                 if rel_id:
                     insert_ignore(conn, "cuoc_tro_chuyen", ["ma_quan_he", "ngay_tao"], [rel_id, now_str])
 
-                # Thông báo cho người gửi lời mời
                 create_notification(
                     conn,
                     req["ma_nguoi_gui"],
@@ -290,6 +386,16 @@ def friends():
             target_id = int(request.form.get("target_id") or 0)
             note = (request.form.get("note") or "")[:100]
             if target_id and target_id != uid:
+                blocked = conn.execute("""
+                    SELECT 1 FROM chan
+                    WHERE ((ma_nguoi_chan = ? AND ma_nguoi_bi_chan = ?) OR (ma_nguoi_chan = ? AND ma_nguoi_bi_chan = ?))
+                      AND ngay_bo_chan IS NULL
+                    LIMIT 1
+                """, (uid, target_id, target_id, uid)).fetchone()
+                if blocked:
+                    conn.close()
+                    return redirect(url_for("connect.friends", tab=request.args.get("tab", "all"), q=request.args.get("q", "")))
+
                 rev = conn.execute("""
                     SELECT * FROM yeu_cau_ket_ban
                     WHERE ma_nguoi_gui = ? AND ma_nguoi_nhan = ? AND trang_thai = 'Chờ phản hồi'
@@ -329,7 +435,6 @@ def friends():
                             INSERT INTO yeu_cau_ket_ban (ma_nguoi_gui, ma_nguoi_nhan, loi_nhan_ngan, trang_thai, ngay_gui)
                             VALUES (?, ?, ?, 'Chờ phản hồi', ?)
                         """, (uid, target_id, note, now_str))
-                        # Thông báo cho người nhận lời mời (loai_thong_bao='friend_request' để chuông hiện nút Chấp nhận/Từ chối)
                         create_notification(
                             conn,
                             target_id,
@@ -350,43 +455,94 @@ def friends():
 
         elif action == "block_user":
             target_id = int(request.form.get("target_id") or 0)
-            if target_id:
+            if target_id and target_id != uid:
                 ua, ub = min(uid, target_id), max(uid, target_id)
+                # 1. Tự động hủy kết bạn nếu đang là bạn
                 conn.execute("UPDATE ban_be SET trang_thai = 'Đã hủy' WHERE ma_nguoi_dung_a = ? AND ma_nguoi_dung_b = ?", (ua, ub))
-                conn.execute("INSERT INTO chan (ma_nguoi_chan, ma_nguoi_bi_chan, ngay_chan) VALUES (?, ?, ?)", (uid, target_id, now_str))
+                # 2. Thu hồi/đóng các lời mời kết bạn đang chờ giữa hai bên
+                conn.execute("""
+                    UPDATE yeu_cau_ket_ban
+                    SET trang_thai = 'Đã hủy', ngay_phan_hoi = ?
+                    WHERE trang_thai = 'Chờ phản hồi'
+                      AND ((ma_nguoi_gui = ? AND ma_nguoi_nhan = ?) OR (ma_nguoi_gui = ? AND ma_nguoi_nhan = ?))
+                """, (now_str, uid, target_id, target_id, uid))
+                # 3. Xóa hạn chế cũ nếu có và ghi vào bảng chan
+                conn.execute("DELETE FROM han_che_ban_be WHERE ma_nguoi_han_che = ? AND ma_nguoi_bi_han_che = ?", (uid, target_id))
+                active_block = conn.execute(
+                    "SELECT 1 FROM chan WHERE ma_nguoi_chan = ? AND ma_nguoi_bi_chan = ? AND ngay_bo_chan IS NULL LIMIT 1",
+                    (uid, target_id)
+                ).fetchone()
+                if not active_block:
+                    conn.execute(
+                        "INSERT INTO chan (ma_nguoi_chan, ma_nguoi_bi_chan, ngay_chan) VALUES (?, ?, ?)",
+                        (uid, target_id, now_str)
+                    )
                 conn.commit()
 
         elif action == "toggle_restrict":
-            # Giữ chỗ an toàn nếu bấm từ menu avatar
-            pass
+            target_id = int(request.form.get("friend_id") or request.form.get("target_id") or 0)
+            if target_id and target_id != uid:
+                exists_r = conn.execute(
+                    "SELECT 1 FROM han_che_ban_be WHERE ma_nguoi_han_che = ? AND ma_nguoi_bi_han_che = ?",
+                    (uid, target_id)
+                ).fetchone()
+                if exists_r:
+                    conn.execute(
+                        "DELETE FROM han_che_ban_be WHERE ma_nguoi_han_che = ? AND ma_nguoi_bi_han_che = ?",
+                        (uid, target_id)
+                    )
+                else:
+                    insert_ignore(
+                        conn,
+                        "han_che_ban_be",
+                        ["ma_nguoi_han_che", "ma_nguoi_bi_han_che", "ngay_tao"],
+                        [uid, target_id, now_str]
+                    )
+                conn.commit()
 
         return redirect(url_for("connect.friends", tab=request.args.get("tab", "all"), q=request.args.get("q", "")))
 
     tab = request.args.get("tab", "all")
     q = (request.args.get("q") or "").strip()
 
-    # 1. Lời mời nhận được & đã gửi
+    restricted_ids = {
+        r["ma_nguoi_bi_han_che"]
+        for r in conn.execute("SELECT ma_nguoi_bi_han_che FROM han_che_ban_be WHERE ma_nguoi_han_che = ?", (uid,)).fetchall()
+    }
+
     received_reqs = conn.execute("""
         SELECT y.*, u.ten_hien_thi, u.username, u.ma_trinh_do, u.anh_dai_dien
         FROM yeu_cau_ket_ban y
         JOIN nguoi_dung u ON u.ma_nguoi_dung = y.ma_nguoi_gui
-        WHERE y.ma_nguoi_nhan = ? AND y.trang_thai = 'Chờ phản hồi'
+        WHERE y.ma_nguoi_nhan = ?
+          AND y.trang_thai = 'Chờ phản hồi'
+          AND y.ma_nguoi_gui NOT IN (
+              SELECT ma_nguoi_bi_chan FROM chan WHERE ma_nguoi_chan = ? AND ngay_bo_chan IS NULL
+              UNION
+              SELECT ma_nguoi_chan FROM chan WHERE ma_nguoi_bi_chan = ? AND ngay_bo_chan IS NULL
+          )
         ORDER BY y.ma_loi_moi DESC
-    """, (uid,)).fetchall()
+    """, (uid, uid, uid)).fetchall()
 
     sent_reqs = conn.execute("""
         SELECT y.*, u.ten_hien_thi, u.username, u.ma_trinh_do, u.anh_dai_dien
         FROM yeu_cau_ket_ban y
         JOIN nguoi_dung u ON u.ma_nguoi_dung = y.ma_nguoi_nhan
-        WHERE y.ma_nguoi_gui = ? AND y.trang_thai = 'Chờ phản hồi'
+        WHERE y.ma_nguoi_gui = ?
+          AND y.trang_thai = 'Chờ phản hồi'
+          AND y.ma_nguoi_nhan NOT IN (
+              SELECT ma_nguoi_bi_chan FROM chan WHERE ma_nguoi_chan = ? AND ngay_bo_chan IS NULL
+              UNION
+              SELECT ma_nguoi_chan FROM chan WHERE ma_nguoi_bi_chan = ? AND ngay_bo_chan IS NULL
+          )
         ORDER BY y.ma_loi_moi DESC
-    """, (uid,)).fetchall()
+    """, (uid, uid, uid)).fetchall()
 
-    # 2. Danh sách bạn bè (KN-03-03)
-    friends_list = conn.execute("""
+    online_expr = _online_expr_for_viewer(uid, "u.ma_nguoi_dung")
+    friends_rows = conn.execute(f"""
         SELECT u.ma_nguoi_dung, u.ten_hien_thi, u.username, u.ma_trinh_do, u.ma_quoc_gia, u.anh_dai_dien,
                m.ten_muc_tieu,
-               COALESCE(c.hien_trang_thai_truc_tuyen, 1) AS is_online
+               {online_expr} AS is_online
         FROM ban_be b
         JOIN nguoi_dung u ON u.ma_nguoi_dung = CASE
             WHEN b.ma_nguoi_dung_a = ? THEN b.ma_nguoi_dung_b
@@ -397,18 +553,28 @@ def friends():
         WHERE (b.ma_nguoi_dung_a = ? OR b.ma_nguoi_dung_b = ?)
           AND b.trang_thai = 'Đang hoạt động'
           AND u.trang_thai_tai_khoan = 'Hoạt động'
+          AND u.ma_nguoi_dung NOT IN (
+              SELECT ma_nguoi_bi_chan FROM chan WHERE ma_nguoi_chan = ? AND ngay_bo_chan IS NULL
+              UNION
+              SELECT ma_nguoi_chan FROM chan WHERE ma_nguoi_bi_chan = ? AND ngay_bo_chan IS NULL
+          )
         ORDER BY is_online DESC, u.ten_hien_thi ASC
-    """, (uid, uid, uid)).fetchall()
+    """, (uid, uid, uid, uid, uid, uid)).fetchall()
 
-    # 3. Gợi ý & Tìm kiếm người học mới (KN-05-01)
+    friends_list = []
+    for f in friends_rows:
+        fd = dict(f)
+        fd["han_che_online"] = fd["ma_nguoi_dung"] in restricted_ids
+        friends_list.append(fd)
+
     friend_ids = {f["ma_nguoi_dung"] for f in friends_list}
     sent_ids = {r["ma_nguoi_nhan"] for r in sent_reqs}
     recv_ids = {r["ma_nguoi_gui"] for r in received_reqs}
     exclude_ids = friend_ids | sent_ids | recv_ids | {uid}
 
-    query_sql = """
+    query_sql = f"""
         SELECT u.ma_nguoi_dung, u.ten_hien_thi, u.username, u.ma_trinh_do, u.ma_quoc_gia, u.anh_dai_dien,
-               COALESCE(c.hien_trang_thai_truc_tuyen, 1) AS is_online
+               {online_expr} AS is_online
         FROM nguoi_dung u
         LEFT JOIN cai_dat_rieng_tu c ON c.ma_nguoi_dung = u.ma_nguoi_dung
         WHERE u.trang_thai_tai_khoan = 'Hoạt động'
@@ -418,7 +584,7 @@ def friends():
               SELECT ma_nguoi_chan FROM chan WHERE ma_nguoi_bi_chan = ? AND ngay_bo_chan IS NULL
           )
     """
-    params = [uid, uid]
+    params = [uid, uid, uid]
     if q:
         clean_q = q.lstrip("@")
         query_sql += " AND (u.ten_hien_thi LIKE ? OR u.username LIKE ? OR CAST(u.ma_nguoi_dung AS TEXT) = ?)"
@@ -435,10 +601,10 @@ def friends():
             WHERE q.ma_nguoi_dung = ? LIMIT 3
         """, (row["ma_nguoi_dung"],)).fetchall()
         item = dict(row)
+        item["han_che_online"] = item["ma_nguoi_dung"] in restricted_ids
         item["topics"] = [t["ten_tieng_anh"] for t in t_rows]
         suggestions.append(item)
 
-    # Thống kê nhanh ở thẻ góc dưới phải
     call_stats = conn.execute("""
         SELECT COUNT(*) AS cnt, COALESCE(SUM(p.thoi_luong_giay), 0) AS total_sec
         FROM phien_luyen_tap p
@@ -476,11 +642,12 @@ def chat(friend_id=None):
     user = conn.execute("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    friends_rows = conn.execute("""
+    online_expr = _online_expr_for_viewer(uid, "u.ma_nguoi_dung")
+    friends_rows = conn.execute(f"""
         SELECT b.ma_quan_he,
                u.ma_nguoi_dung, u.ten_hien_thi, u.username, u.ma_trinh_do, u.anh_dai_dien, u.gioi_thieu,
                m.ten_muc_tieu,
-               COALESCE(c.hien_trang_thai_truc_tuyen, 1) AS is_online,
+               {online_expr} AS is_online,
                ct.ma_cuoc_tro_chuyen
         FROM ban_be b
         JOIN nguoi_dung u ON u.ma_nguoi_dung = CASE
@@ -499,7 +666,7 @@ def chat(friend_id=None):
               SELECT ma_nguoi_chan FROM chan WHERE ma_nguoi_bi_chan = ? AND ngay_bo_chan IS NULL
           )
         ORDER BY is_online DESC, u.ten_hien_thi ASC
-    """, (uid, uid, uid, uid, uid)).fetchall()
+    """, (uid, uid, uid, uid, uid, uid)).fetchall()
 
     conversations = []
     cur = conn.cursor()
@@ -619,6 +786,17 @@ def api_chat_send():
         conn.close()
         return jsonify({"ok": False, "error": "Không có quyền gửi tin nhắn"}), 403
 
+    receiver_id = conv["ma_nguoi_dung_b"] if conv["ma_nguoi_dung_a"] == uid else conv["ma_nguoi_dung_a"]
+    blocked = conn.execute("""
+        SELECT 1 FROM chan
+        WHERE ((ma_nguoi_chan = ? AND ma_nguoi_bi_chan = ?) OR (ma_nguoi_chan = ? AND ma_nguoi_bi_chan = ?))
+          AND ngay_bo_chan IS NULL
+        LIMIT 1
+    """, (uid, receiver_id, receiver_id, uid)).fetchone()
+    if blocked:
+        conn.close()
+        return jsonify({"ok": False, "error": "Không thể gửi tin nhắn do đã chặn hoặc bị chặn."}), 403
+
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     cur = conn.cursor()
     cur.execute("""
@@ -629,8 +807,6 @@ def api_chat_send():
     ins_m = cur.fetchone()
     msg_id = ins_m[0] if ins_m else cur.lastrowid
 
-    # Thông báo tin nhắn mới cho người nhận
-    receiver_id = conv["ma_nguoi_dung_b"] if conv["ma_nguoi_dung_a"] == uid else conv["ma_nguoi_dung_a"]
     sender = conn.execute("SELECT ten_hien_thi, username FROM nguoi_dung WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
     sender_name = (sender["ten_hien_thi"] or sender["username"] or "Bạn học") if sender else "Bạn học"
     create_notification(
