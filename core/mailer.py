@@ -38,8 +38,8 @@ def send_otp_email(to_email: str, otp_code: str, purpose: str = "xác thực tà
     """
 
     # 1. Ưu tiên gửi qua Google Apps Script HTTP API (chạy tốt trên Render)
-    gas_url = os.getenv("https://script.google.com/macros/s/AKfycby7LBA8Mntdf7SFQg74EgDZHoFppgYqidZEF0LGSJxNr2BotSwv8iZY46KwjtyDhklv/exec", "").strip()
-    gas_secret = os.getenv("leatal@@17122026", "").strip()
+    gas_url = os.getenv("GAS_MAIL_URL", "").strip()
+    gas_secret = os.getenv("GAS_MAIL_SECRET", "").strip()
 
     if not gas_url or not gas_secret:
         return False, f"DEBUG: Thieu bien (GAS_MAIL_URL={bool(gas_url)}, GAS_MAIL_SECRET={bool(gas_secret)})"
