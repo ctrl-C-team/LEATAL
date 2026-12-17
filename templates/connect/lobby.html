@@ -13,30 +13,10 @@
         background-color: #0b1120;
     }
 
-    /* Viên pill "Tìm bạn học" căn giữa cân đối, không đè vạch active của topbar */
-    .sub-nav-pill-wrap {
-        display: flex;
-        justify-content: center;
-        margin-top: 12px;
-        margin-bottom: 18px;
-        position: relative;
-        z-index: 40;
-    }
-    .lobby-nav-pill {
-        background: var(--bg-surface);
-        border: 1px solid var(--border-color);
-        padding: 5px 18px;
-        border-radius: 999px;
-        font-size: 0.78rem;
-        font-weight: 700;
-        color: var(--text-main);
-        box-shadow: 0 4px 12px rgba(45, 36, 22, 0.08);
-    }
-
     /* Khung lưới chính 2 cột */
     .lobby-shell {
         max-width: 1220px;
-        margin: 0 auto 40px;
+        margin: 24px auto 40px;
         padding: 0 28px;
         display: grid;
         grid-template-columns: 1.54fr 1fr;
@@ -295,6 +275,19 @@
         align-items: center;
         gap: 9px;
     }
+    .neutral-dot {
+        width: 17px;
+        height: 17px;
+        border-radius: 50%;
+        background: #94a3b8;
+        color: #ffffff;
+        font-size: 0.68rem;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
     .green-tick {
         width: 17px;
         height: 17px;
@@ -389,10 +382,6 @@
 {% endblock %}
 
 {% block content %}
-<div class="sub-nav-pill-wrap">
-    <div class="lobby-nav-pill">Tìm bạn học</div>
-</div>
-
 <div class="lobby-shell">
     <!-- KHỐI TRÁI -->
     <div class="card-panel left-lobby-card">
@@ -453,13 +442,12 @@
                 <span class="filter-label-xs">Trình độ đối tác</span>
                 <div class="pill-row">
                     <label class="pill-check">
-                        <input type="checkbox" id="allLevelsCheck" {% if selected_levels|length >= all_levels|length %}checked{% endif %}>
+                        <input type="checkbox" id="allLevelsCheck">
                         <span>Mọi trình độ</span>
                     </label>
                     {% for lv in all_levels %}
                     <label class="pill-check">
-                        <input type="checkbox" name="levels" class="level-item-check" value="{{ lv['ma_trinh_do'] }}"
-                               {% if lv['ma_trinh_do'] in selected_levels %}checked{% endif %}>
+                        <input type="checkbox" name="levels" class="level-item-check" value="{{ lv['ma_trinh_do'] }}">
                         <span>{{ lv['ma_trinh_do'] }}</span>
                     </label>
                     {% endfor %}
@@ -469,8 +457,7 @@
                 <div class="pill-row">
                     {% for tp in all_topics %}
                     <label class="pill-check">
-                        <input type="checkbox" name="topics" value="{{ tp['ma_chu_de'] }}"
-                               {% if tp['ma_chu_de'] in selected_topics %}checked{% endif %}>
+                        <input type="checkbox" name="topics" value="{{ tp['ma_chu_de'] }}">
                         <span>#{{ tp['ten_tieng_anh'] }}</span>
                     </label>
                     {% endfor %}
@@ -507,7 +494,7 @@
             </button>
             <div class="match-status-note">
                 <span style="width:8px; height:8px; border-radius:50%; background:var(--primary); display:inline-block; box-shadow:0 0 0 3px rgba(91,70,255,0.2);"></span>
-                <span><strong id="ready-count">{{ ready_count | default(0) }}</strong> người đang sẵn sàng &nbsp;•&nbsp; Thời gian chờ trung bình <strong id="avg-wait">{{ avg_wait_sec | default('~15s') }}</strong></span>
+                <span id="lobbyStatusText"><strong id="ready-count">{{ ready_count | default(0) }}</strong> người đang sẵn sàng &nbsp;•&nbsp; Thời gian chờ trung bình <strong id="avg-wait">{{ avg_wait_sec | default('~15s') }}</strong></span>
             </div>
         </div>
     </div>
@@ -530,16 +517,16 @@
 
             <ul class="device-list">
                 <li>
-                    <span class="green-tick" id="tickMic">✓</span>
-                    <span id="txtMicLobby">Micro: Đã kết nối (Sẵn sàng)</span>
+                    <span class="neutral-dot" id="tickMic">•</span>
+                    <span id="txtMicLobby">Micro: Chưa kiểm tra</span>
                 </li>
                 <li>
-                    <span class="green-tick" id="tickCam">✓</span>
-                    <span id="txtCamLobby">Camera: Sẵn sàng</span>
+                    <span class="neutral-dot" id="tickCam">•</span>
+                    <span id="txtCamLobby">Camera: Chưa kiểm tra</span>
                 </li>
                 <li>
-                    <span class="green-tick" id="tickSpk">✓</span>
-                    <span id="txtSpkLobby">Âm thanh: Ổn định</span>
+                    <span class="neutral-dot" id="tickSpk">•</span>
+                    <span id="txtSpkLobby">Loa / Âm thanh: Chưa kiểm tra</span>
                 </li>
             </ul>
 
@@ -637,6 +624,70 @@
 
 {% block scripts %}
 <script>
+    // Đồng bộ ngôn ngữ tiếng Anh cho trang Lobby khi chế độ 'en' được bật
+    (function applyLobbyI18n() {
+        const srvLang = "{{ (current_user['ngon_ngu_giao_dien'] if current_user is defined and current_user and current_user['ngon_ngu_giao_dien'] else (user['ngon_ngu_giao_dien'] if user is defined and user and user['ngon_ngu_giao_dien'] else '')) }}";
+        const lang = (srvLang || localStorage.getItem('leatal_lang') || document.documentElement.lang || 'vi').toLowerCase();
+        if (!lang.startsWith('en')) return;
+
+        document.title = 'Find Study Partner & 1-1 Speaking - LEATAL';
+
+        const textMap = {
+            'Luyện nói tiếng Anh 1-1': '1-1 English Speaking Practice',
+            'Kết nối và phản xạ nói tự nhiên cùng bạn học phù hợp': 'Connect and speak naturally with a matching study partner',
+            'Thiết lập tiêu chí tìm đối tác': 'Partner Matching Criteria',
+            'Trình độ đối tác': 'Partner Level',
+            'Mọi trình độ': 'All levels',
+            'Chủ đề luyện tập': 'Practice Topics',
+            'Nhóm tuổi mong muốn': 'Preferred Age Group',
+            'Tất cả (18+)': 'All (18+)',
+            '18 - 24 tuổi': '18 - 24 years',
+            'Quốc gia / Khu vực': 'Country / Region',
+            'Toàn cầu / Châu Á': 'Global / Asia',
+            'Việt Nam': 'Vietnam',
+            'Châu Á': 'Asia',
+            '🎙️ Bắt đầu ghép đôi 1-1': '🎙️ Start 1-1 Matching',
+            'Kiểm tra nhanh thiết bị': 'Quick Device Check',
+            'Micro: Chưa kiểm tra': 'Microphone: Not checked',
+            'Camera: Chưa kiểm tra': 'Camera: Not checked',
+            'Loa / Âm thanh: Chưa kiểm tra': 'Speaker / Audio: Not checked',
+            'Kiểm tra thiết bị': 'Test Devices',
+            'Bạn bè trực tuyến': 'Online Friends',
+            'Mời gọi': 'Invite',
+            'Chưa có bạn bè trực tuyến.': 'No friends online right now.',
+            'Kiểm tra Micro, Camera & Loa': 'Test Microphone, Camera & Speaker',
+            '⚠️ Không thể truy cập Camera. Vui lòng cấp quyền trên trình duyệt.': '⚠️ Unable to access camera. Please grant browser permission.',
+            '🎙️ Mức âm lượng Micro (Hãy thử nói "Hello")': '🎙️ Microphone Volume (Try saying "Hello")',
+            'Đang kết nối...': 'Connecting...',
+            '🔊 Phát âm thanh thử loa': '🔊 Play Test Sound',
+            'Hoàn tất': 'Done',
+            'Đang tìm bạn học phù hợp...': 'Finding a matching study partner...',
+            'Hủy tìm kiếm': 'Cancel Search',
+            'Đã ghép đôi thành công!': 'Match Found!',
+            'Vào phòng luyện nói 1-1': 'Enter 1-1 Speaking Room'
+        };
+
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            const trimmed = node.nodeValue.trim();
+            if (textMap[trimmed]) {
+                node.nodeValue = node.nodeValue.replace(trimmed, textMap[trimmed]);
+            } else if (/^(.+?)\s+tuổi$/.test(trimmed)) {
+                node.nodeValue = node.nodeValue.replace(trimmed, trimmed.replace(/tuổi$/, 'years'));
+            }
+        }
+
+        const statusWrap = document.getElementById('lobbyStatusText');
+        if (statusWrap) {
+            const cEl = document.getElementById('ready-count');
+            const wEl = document.getElementById('avg-wait');
+            const cVal = cEl ? cEl.textContent : '0';
+            const wVal = wEl ? wEl.textContent : '~15s';
+            statusWrap.innerHTML = `<strong id="ready-count">${cVal}</strong> ready to chat &nbsp;•&nbsp; Avg. wait time <strong id="avg-wait">${wVal}</strong>`;
+        }
+    })();
+
     // Đồng bộ số người online / đang sẵn sàng theo thời gian thực qua SocketIO
     if (typeof socket !== "undefined") {
         socket.on("online_count", (data) => {
@@ -665,7 +716,7 @@
         });
         levelChecks.forEach(cb => {
             cb.addEventListener('change', () => {
-                allLevelsCheck.checked = levelChecks.every(i => i.checked);
+                allLevelsCheck.checked = levelChecks.length > 0 && levelChecks.every(i => i.checked);
             });
         });
     }
@@ -693,10 +744,12 @@
 
             const micTrack = testMediaStream.getAudioTracks()[0];
             const camTrack = testMediaStream.getVideoTracks()[0];
-            document.getElementById('txtMicLobby').textContent = `Micro: ${micTrack ? micTrack.label.slice(0, 28) : 'Hoạt động tốt'}`;
-            document.getElementById('txtCamLobby').textContent = `Camera: ${camTrack ? camTrack.label.slice(0, 28) : 'Hoạt động tốt'}`;
+            document.getElementById('txtMicLobby').textContent = `Micro: ${micTrack ? micTrack.label.slice(0, 28) : 'Đã kết nối'}`;
+            document.getElementById('txtCamLobby').textContent = `Camera: ${camTrack ? camTrack.label.slice(0, 28) : 'Đã kết nối'}`;
             document.getElementById('tickMic').style.background = '#22c55e';
+            document.getElementById('tickMic').textContent = '✓';
             document.getElementById('tickCam').style.background = '#22c55e';
+            document.getElementById('tickCam').textContent = '✓';
             micTxt.textContent = 'Đang thu âm';
 
             testAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -721,7 +774,9 @@
             document.getElementById('txtMicLobby').textContent = 'Micro: Chưa được cấp quyền';
             document.getElementById('txtCamLobby').textContent = 'Camera: Chưa được cấp quyền';
             document.getElementById('tickMic').style.background = '#ef4444';
+            document.getElementById('tickMic').textContent = '!';
             document.getElementById('tickCam').style.background = '#ef4444';
+            document.getElementById('tickCam').textContent = '!';
         }
     }
 
@@ -737,6 +792,10 @@
         gain.connect(ctx.destination);
         osc.start();
         osc.stop(ctx.currentTime + 0.45);
+        const tickSpk = document.getElementById('tickSpk');
+        const txtSpk = document.getElementById('txtSpkLobby');
+        if (tickSpk) { tickSpk.style.background = '#22c55e'; tickSpk.textContent = '✓'; }
+        if (txtSpk) { txtSpk.textContent = 'Loa / Âm thanh: Đã kiểm tra'; }
     }
 
     function closeDeviceTestModal() {

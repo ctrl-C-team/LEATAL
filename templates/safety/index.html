@@ -927,16 +927,167 @@
 
 {% block scripts %}
 <script>
+    const isEnSafety = (function() {
+        const srvLang = "{{ (current_user['ngon_ngu_giao_dien'] if current_user is defined and current_user and current_user['ngon_ngu_giao_dien'] else (user['ngon_ngu_giao_dien'] if user is defined and user and user['ngon_ngu_giao_dien'] else '')) }}";
+        const lang = (srvLang || localStorage.getItem('leatal_lang') || document.documentElement.lang || 'vi').toLowerCase();
+        return lang.startsWith('en');
+    })();
+
+    (function applySafetyI18n() {
+        if (!isEnSafety) return;
+
+        document.title = 'Safety & Support - LEATAL';
+
+        const placeholderMap = {
+            'Tìm kiếm theo mã báo cáo...': 'Search by report ID...',
+            'Tìm kiếm người dùng đã chặn...': 'Search blocked users...',
+            'Tìm kiếm câu hỏi, hướng dẫn (ví dụ: micro, báo cáo, mở khóa)...': 'Search questions, guides (e.g., mic, report, unlock)...',
+            'Nhập tên hiển thị đối tác...': 'Enter partner display name...',
+            'Mô tả ngắn gọn thời điểm và hành vi vi phạm...': 'Briefly describe when and what happened...',
+            'Ví dụ: Không bật được micro trong phòng 1-1': 'E.g., Cannot turn on microphone in 1-1 room'
+        };
+        document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
+            const ph = el.getAttribute('placeholder');
+            if (placeholderMap[ph]) el.setAttribute('placeholder', placeholderMap[ph]);
+        });
+
+        const textMap = {
+            'Bảo vệ & Hỗ trợ': 'Safety & Support',
+            'Tổng quan': 'Overview',
+            'Báo cáo vi phạm': 'Violation Reports',
+            'Hỗ trợ & Khiếu nại': 'Support & Appeals',
+            'Danh sách chặn': 'Blocked Users',
+            'Hướng dẫn & FAQ': 'Guides & FAQ',
+            'Cài đặt tài khoản': 'Account Settings',
+            'Tổng quan an toàn & hỗ trợ': 'Safety & Support Overview',
+            'Theo dõi trạng thái bảo vệ tài khoản và truy cập nhanh các công cụ hỗ trợ': 'Track your account protection status and quickly access support tools',
+            'Tài khoản của bạn đang ở trạng thái An toàn': 'Your account is in Safe status',
+            'Không có cảnh báo vi phạm • Đã kích hoạt bảo mật tài khoản': 'No policy warnings • Account security active',
+            'Hoạt động tốt': 'Healthy',
+            'Báo cáo đang xử lý': 'Pending Reports',
+            'Đang chờ kiểm duyệt': 'Awaiting review',
+            'Phiếu hỗ trợ mở': 'Open Tickets',
+            'Người dùng đã chặn': 'Blocked Users',
+            'Không thể ghép cặp & nhắn tin': 'Cannot match or message',
+            'Xem chi tiết →': 'View details →',
+            'Quản lý →': 'Manage →',
+            'Thao tác nhanh': 'Quick Actions',
+            'Gửi báo cáo vi phạm': 'Submit a Violation Report',
+            'Phản ánh hành vi không phù hợp từ cuộc gọi 1-1 hoặc tin nhắn': 'Report inappropriate behavior from 1-1 calls or messages',
+            'Tạo phiếu hỗ trợ & khiếu nại': 'Create Support Ticket / Appeal',
+            'Gửi yêu cầu kỹ thuật hoặc khiếu nại đến đội ngũ LEATAL': 'Send technical requests or appeals to the LEATAL team',
+            'Theo dõi tiến độ xử lý các báo cáo vi phạm từ cuộc gọi 1-1 và tin nhắn': 'Track the review progress of violation reports from 1-1 calls and messages',
+            'Gửi báo cáo mới': 'New Report',
+            'MÃ BÁO CÁO': 'REPORT ID',
+            'NỘI DUNG & NGUỒN': 'CONTENT & SOURCE',
+            'NGÀY GỬI': 'DATE SUBMITTED',
+            'TRẠNG THÁI': 'STATUS',
+            'THAO TÁC': 'ACTIONS',
+            'Đang xem xét': 'Under Review',
+            'Đã xử lý': 'Resolved',
+            'Chi tiết': 'Details',
+            'Không tìm thấy báo cáo vi phạm nào phù hợp.': 'No matching violation reports found.',
+            'Mọi báo cáo đều được bảo mật danh tính và xử lý trong vòng 24 giờ.': 'All reports are confidential and typically reviewed within 24 hours.',
+            'Gửi yêu cầu hỗ trợ lỗi âm thanh, camera hoặc khiếu nại tài khoản': 'Submit requests for audio/camera issues or account appeals',
+            '+ Tạo yêu cầu hỗ trợ': '+ New Support Ticket',
+            'Đã phản hồi': 'Replied',
+            'Phản hồi từ LEATAL:': 'LEATAL Reply:',
+            'Người bị chặn sẽ không thể ghép cặp gọi 1-1, gửi lời mời kết bạn hoặc nhắn tin cho bạn': 'Blocked users cannot match with you in 1-1 calls, send friend requests, or message you',
+            'Bỏ chặn': 'Unblock',
+            'Danh sách chặn của bạn hiện đang trống.': 'Your blocked list is currently empty.',
+            'Khi bạn bỏ chặn, người dùng đó có thể xuất hiện trở lại trong hệ thống ghép cặp ngẫu nhiên.': 'Once unblocked, this user may appear again in random matching.',
+            'Hướng dẫn & Câu hỏi thường gặp': 'Guides & Frequently Asked Questions',
+            'Tra cứu nhanh hướng dẫn sử dụng, khắc phục sự cố và quy tắc an toàn cộng đồng': 'Quickly look up usage guides, troubleshooting tips, and community safety rules',
+            'Tất cả': 'All',
+            'Luyện nói 1-1': '1-1 Speaking',
+            'An toàn & Báo cáo': 'Safety & Reports',
+            'Tài khoản & Bảo mật': 'Account & Security',
+            'Lỗi kỹ thuật': 'Technical Issues',
+            'Vẫn chưa tìm thấy câu trả lời bạn cần?': "Still haven't found the answer you need?",
+            '+ Gửi phiếu hỗ trợ': '+ Submit Support Ticket',
+            'Gửi báo cáo vi phạm mới': 'Submit New Violation Report',
+            'Thông tin của bạn luôn được bảo mật tuyệt đối.': 'Your information is kept confidential.',
+            'Tên đối tác vi phạm': 'Partner Display Name',
+            'Nguồn vi phạm': 'Source',
+            'Từ phiên gọi 1-1': 'From 1-1 call',
+            'Từ khung tin nhắn': 'From chat message',
+            'Trình độ đối tác': 'Partner Level',
+            'Loại hành vi vi phạm': 'Violation Type',
+            'Hành vi không phù hợp trong phòng nói': 'Inappropriate behavior in speaking room',
+            'Nội dung quảng cáo, tin nhắn rác': 'Spam or promotional content',
+            'Sử dụng ngôn từ không đúng chuẩn mực': 'Abusive or offensive language',
+            'Quấy rối hoặc làm phiền người học khác': 'Harassment of other learners',
+            'Mô tả chi tiết sự việc': 'Detailed Description',
+            'Hủy': 'Cancel',
+            'Gửi báo cáo': 'Submit Report',
+            'Nội dung bạn đã gửi': 'Your Submitted Details',
+            'Kết quả xử lý từ LEATAL': 'Resolution from LEATAL',
+            'Đóng': 'Close',
+            'Gửi yêu cầu hỗ trợ kỹ thuật': 'Submit Technical Support Request',
+            'Danh mục hỗ trợ': 'Category',
+            'Lỗi âm thanh / Micro': 'Audio / Microphone Issue',
+            'Lỗi Camera / Kết nối phòng gọi': 'Camera / Call Connection Issue',
+            'Góp ý tính năng': 'Feature Feedback',
+            'Tiêu đề yêu cầu': 'Subject',
+            'Mô tả chi tiết': 'Description',
+            'Gửi yêu cầu': 'Submit Request',
+            // Dịch 5 câu hỏi & câu trả lời FAQ
+            'Làm sao để báo cáo vi phạm mà không làm ngắt cuộc gọi 1-1?': 'How do I report a violation without ending the 1-1 call?',
+            'Trong phòng gọi 1-1, bạn nhấn vào biểu tượng lá chắn trên thanh công cụ để gửi báo cáo. Hệ thống sẽ ghi nhận tự động mà không ngắt kết nối; nếu bạn chọn chặn người dùng, hệ thống sẽ lập tức chuyển sang đối tác mới.': 'In a 1-1 call room, click the shield icon on the toolbar to submit a report. The system logs it automatically without disconnecting; if you choose to block the user, it will immediately switch you to a new partner.',
+            'Quy trình khiếu nại và xem xét mở khóa tài khoản mất bao lâu?': 'How long does the appeal and account unlock review process take?',
+            'Cách khắc phục lỗi không nhận Micro hoặc Camera trên trình duyệt': 'How to fix Microphone or Camera not detected issues in the browser',
+            'Cách hoạt động của tính năng ghép cặp trình độ A1 - C2 trên LEATAL': 'How A1 - C2 level matching works on LEATAL',
+            'Làm thế nào để đổi mật khẩu hoặc đăng xuất khỏi thiết bị lạ?': 'How do I change my password or log out from unrecognized devices?'
+        };
+
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            const raw = node.nodeValue;
+            const t = raw.trim();
+            if (!t) continue;
+
+            if (textMap[t]) {
+                node.nodeValue = raw.replace(t, textMap[t]);
+            } else if (/^\d+\s+phiếu đã có phản hồi$/.test(t)) {
+                node.nodeValue = raw.replace(t, t.replace('phiếu đã có phản hồi', 'replies received'));
+            } else if (t.startsWith('Tất cả (')) {
+                node.nodeValue = raw.replace('Tất cả', 'All');
+            } else if (t.startsWith('Đang xem xét (')) {
+                node.nodeValue = raw.replace('Đang xem xét', 'Under Review');
+            } else if (t.startsWith('Đã xử lý (')) {
+                node.nodeValue = raw.replace('Đã xử lý', 'Resolved');
+            } else if (t.startsWith('Đang chặn:')) {
+                node.nodeValue = raw.replace('Đang chặn:', 'Blocked:').replace('tài khoản', 'accounts');
+            } else if (t.startsWith('Đã chặn ngày ')) {
+                node.nodeValue = raw.replace('Đã chặn ngày', 'Blocked on');
+            } else if (t.startsWith('Danh mục:')) {
+                node.nodeValue = raw.replace('Danh mục:', 'Category:').replace('Ngày gửi:', 'Date:');
+            } else if (t.startsWith('Chi tiết báo cáo')) {
+                node.nodeValue = raw.replace('Chi tiết báo cáo', 'Report Details');
+            } else if (t.includes('Đối tác:')) {
+                node.nodeValue = raw.replace('Đối tác:', 'Partner:').replace('Từ phiên gọi 1-1', 'From 1-1 call').replace('Từ khung tin nhắn', 'From chat message');
+            }
+        }
+
+        // Cập nhật lại data-text để tìm kiếm FAQ bằng tiếng Anh hoạt động đúng
+        document.querySelectorAll('.faq-accordion-card').forEach(card => {
+            card.dataset.text = card.textContent.toLowerCase();
+        });
+    })();
+
     function openReportDetail(btn) {
         document.getElementById('detCode').textContent = btn.dataset.code;
         document.getElementById('detTitle').textContent = btn.dataset.title;
-        document.getElementById('detMeta').textContent = `${btn.dataset.source} • Ngày gửi: ${btn.dataset.date}`;
+        const dateLabel = isEnSafety ? 'Date submitted' : 'Ngày gửi';
+        document.getElementById('detMeta').textContent = `${btn.dataset.source} • ${dateLabel}: ${btn.dataset.date}`;
         document.getElementById('detDesc').textContent = btn.dataset.desc;
         document.getElementById('detReply').textContent = btn.dataset.reply;
 
         const badge = document.getElementById('detStatusBadge');
-        badge.textContent = btn.dataset.status;
-        badge.className = 'badge-status ' + (btn.dataset.status === 'Đang xem xét' ? 'badge-review' : 'badge-done');
+        const isReview = btn.dataset.status === 'Đang xem xét';
+        badge.textContent = isEnSafety ? (isReview ? 'Under Review' : 'Resolved') : btn.dataset.status;
+        badge.className = 'badge-status ' + (isReview ? 'badge-review' : 'badge-done');
 
         document.getElementById('detailReportModal').classList.add('open');
     }

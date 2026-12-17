@@ -528,6 +528,97 @@
 
 {% block scripts %}
 <script>
+    const isEnFriends = (function() {
+        const srvLang = "{{ (current_user['ngon_ngu_giao_dien'] if current_user is defined and current_user and current_user['ngon_ngu_giao_dien'] else (user['ngon_ngu_giao_dien'] if user is defined and user and user['ngon_ngu_giao_dien'] else '')) }}";
+        const lang = (srvLang || localStorage.getItem('leatal_lang') || document.documentElement.lang || 'vi').toLowerCase();
+        return lang.startsWith('en');
+    })();
+
+    // Đồng bộ ngôn ngữ tiếng Anh cho trang Friends khi chế độ 'en' được bật
+    (function applyFriendsI18n() {
+        if (!isEnFriends) return;
+
+        document.title = 'Manage Friends & Find Learners - LEATAL';
+
+        const searchEl = document.getElementById('liveSearchInput');
+        if (searchEl) searchEl.placeholder = 'Search learners by name, ID (@username)...';
+
+        const noteEl = document.querySelector('#sendReqModal input[name="note"]');
+        if (noteEl) noteEl.placeholder = "Hi! Let's practice speaking English together!";
+
+        const textMap = {
+            'Quản lý bạn bè & Tìm kiếm người học': 'Manage Friends & Find Learners',
+            'Kết nối, trò chuyện và luyện nói cùng bạn học từ khắp nơi': 'Connect, chat, and practice speaking with learners worldwide',
+            '🎙️ Về sảnh ghép đôi': '🎙️ Back to Matching Lobby',
+            '✕ Xóa': '✕ Clear',
+            'Lời mời kết bạn đã gửi': 'Sent Friend Requests',
+            'Lời mời kết bạn đang chờ': 'Pending Friend Requests',
+            'Thu hồi': 'Cancel',
+            'Bạn chưa gửi lời mời kết bạn nào đang chờ.': 'You have no pending sent friend requests.',
+            'Chấp nhận': 'Accept',
+            'Từ chối': 'Decline',
+            'Không có lời mời kết bạn nào đang chờ xử lý.': 'No pending friend requests right now.',
+            'Danh sách bạn bè': 'Friends List',
+            '📞 Gọi ngay': '📞 Call Now',
+            '💬 Nhắn tin': '💬 Message',
+            '💔 Hủy kết bạn': '💔 Unfriend',
+            '🚫 Chặn người dùng': '🚫 Block User',
+            'Chưa có bạn bè nào trong danh mục này.': 'No friends found in this category.',
+            'Tìm kiếm & Gợi ý bạn học': 'Search & Friend Suggestions',
+            'Khám phá bạn học phù hợp': 'Discover matching study partners',
+            '👤+ Kết bạn': '👤+ Add Friend',
+            'Trực tuyến': 'Online',
+            'Việt Nam': 'Vietnam',
+            'Không tìm thấy người học mới phù hợp với từ khóa.': 'No new learners match your search.',
+            'Lời nhắn làm quen (tối đa 100 ký tự)': 'Intro message (max 100 chars)',
+            'Hủy': 'Cancel',
+            'Gửi lời mời': 'Send Request',
+            'Hủy cuộc gọi': 'End Call',
+            'Bạn bè': 'Friends',
+            'cuộc gọi bạn bè': 'friend calls',
+            'giờ đàm thoại': 'talk hours',
+            'giây)': 'seconds)'
+        };
+
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            const raw = node.nodeValue;
+            const t = raw.trim();
+            if (!t) continue;
+
+            if (textMap[t]) {
+                node.nodeValue = raw.replace(t, textMap[t]);
+            } else if (t.startsWith('Tất cả bạn bè (')) {
+                node.nodeValue = raw.replace('Tất cả bạn bè', 'All Friends');
+            } else if (t.startsWith('Đang trực tuyến (')) {
+                node.nodeValue = raw.replace('Đang trực tuyến', 'Online Now');
+            } else if (t.startsWith('Lời mời đã nhận (')) {
+                node.nodeValue = raw.replace('Lời mời đã nhận', 'Received');
+            } else if (t.startsWith('Lời mời đã gửi (')) {
+                node.nodeValue = raw.replace('Lời mời đã gửi', 'Sent');
+            } else if (t === 'Tìm người học mới') {
+                node.nodeValue = raw.replace(t, 'Discover');
+            } else if (/^\d+\s+lời mời đang chờ$/.test(t)) {
+                node.nodeValue = raw.replace(t, t.replace('lời mời đang chờ', 'pending requests'));
+            } else if (/^\d+\s+yêu cầu mới$/.test(t)) {
+                node.nodeValue = raw.replace(t, t.replace('yêu cầu mới', 'new requests'));
+            } else if (/^\d+\s+người bạn$/.test(t)) {
+                node.nodeValue = raw.replace(t, t.replace('người bạn', 'friends'));
+            } else if (t.includes('Mục tiêu:')) {
+                node.nodeValue = raw.replace('Mục tiêu:', 'Goal:').replace('Giao tiếp tự nhiên', 'Natural conversation');
+            } else if (t.startsWith('Kết quả tìm kiếm cho ')) {
+                node.nodeValue = raw.replace('Kết quả tìm kiếm cho', 'Search results for');
+            } else if (t.startsWith('Gửi lời mời kết bạn tới ')) {
+                node.nodeValue = raw.replace('Gửi lời mời kết bạn tới', 'Send friend request to');
+            } else if (t.startsWith('Đang gọi ')) {
+                node.nodeValue = raw.replace('Đang gọi', 'Calling');
+            } else if (t.startsWith('Đang đổ chuông (tự động ngắt sau')) {
+                node.nodeValue = raw.replace('Đang đổ chuông (tự động ngắt sau', 'Ringing (auto-ends after');
+            }
+        }
+    })();
+
     const searchInput = document.getElementById('liveSearchInput');
     const friendRows = Array.from(document.querySelectorAll('.friend-filterable-row'));
     searchInput.addEventListener('input', () => {
@@ -569,7 +660,7 @@
             cdEl.textContent = left;
             if (left <= 0) {
                 closeFriendCallModal();
-                alert('Hết 30 giây đổ chuông, bạn bè chưa bắt máy.');
+                alert(isEnFriends ? 'No answer after 30 seconds of ringing.' : 'Hết 30 giây đổ chuông, bạn bè chưa bắt máy.');
             }
         }, 250);
     }
@@ -594,7 +685,7 @@
             const sDot = document.querySelector(`[data-suggest-dot="${uid}"]`);
             const sTxt = document.querySelector(`[data-suggest-text="${uid}"]`);
             if (sDot) sDot.style.background = isOnline ? "#22c55e" : "#94a3b8";
-            if (sTxt) sTxt.textContent = isOnline ? "Trực tuyến" : "Offline";
+            if (sTxt) sTxt.textContent = isOnline ? (isEnFriends ? "Online" : "Trực tuyến") : "Offline";
 
             const onlineDots = document.querySelectorAll(".friend-filterable-row .dot-online").length;
             const countOnlineEl = document.getElementById("count-online-friends");

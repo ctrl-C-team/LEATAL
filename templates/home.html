@@ -1,0 +1,538 @@
+{% extends "layouts/base_app.html" %}
+{% block title %}LEATAL — Trang chủ{% endblock %}
+
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+  tailwind.config = {
+    darkMode: ['selector', '[data-theme="dark"]'],
+    corePlugins: { preflight: false },
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'sans-serif'],
+          display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+        },
+        colors: {
+          brand: {
+            50: '#F3F2FF',
+            100: '#E6E3FF',
+            200: '#CFC9FF',
+            400: '#7D71F5',
+            500: '#5B4DF0',
+            600: '#493BD9',
+            700: '#392CB8',
+          },
+          surface: {
+            light: '#FFFFFF',
+            dark: '#131c31',
+          }
+        },
+        borderRadius: {
+          '2xl': '1.25rem',
+          '3xl': '1.75rem',
+        },
+        animation: {
+          'float-slow': 'floatSlow 6s ease-in-out infinite',
+          'float-delayed': 'floatSlow 7s ease-in-out 1.5s infinite',
+          'pulse-ring': 'pulseRing 4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite',
+          'wave-bar': 'waveBar 1.4s ease-in-out infinite',
+        },
+        keyframes: {
+          floatSlow: {
+            '0%, 100%': { transform: 'translateY(0px)' },
+            '50%': { transform: 'translateY(-10px)' },
+          },
+          pulseRing: {
+            '0%': { transform: 'scale(0.88)', opacity: '0.55' },
+            '70%': { transform: 'scale(1.18)', opacity: '0' },
+            '100%': { transform: 'scale(1.18)', opacity: '0' },
+          },
+          waveBar: {
+            '0%, 100%': { transform: 'scaleY(0.45)' },
+            '50%': { transform: 'scaleY(1)' },
+          }
+        }
+      }
+    }
+  };
+</script>
+<style>
+  .home-wrap { font-family: 'Inter', sans-serif; }
+  .wave-bar-1 { animation-delay: 0.0s; }
+  .wave-bar-2 { animation-delay: 0.2s; }
+  .wave-bar-3 { animation-delay: 0.4s; }
+  .wave-bar-4 { animation-delay: 0.15s; }
+  .wave-bar-5 { animation-delay: 0.35s; }
+  .modal-enter { animation: modalFadeIn 0.22s ease-out forwards; }
+  @keyframes modalFadeIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set display_name = (current_user['ten_hien_thi'] if current_user and current_user['ten_hien_thi'] else 'bạn') %}
+
+<main id="top" class="home-wrap w-full max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-16 sm:space-y-24">
+
+  <!-- SECTION 1: HERO WELCOME BANNER -->
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+    <div class="lg:col-span-7 space-y-6">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-50 dark:bg-brand-500/15 border border-brand-100 dark:border-brand-500/25 text-brand-600 dark:text-brand-200 text-xs font-semibold">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        Không gian luyện nói tiếng Anh 1-1
+      </div>
+
+      <h1 class="font-display text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.2]">
+        Chào {{ display_name }}, hôm nay bạn muốn luyện nói theo phong cách nào?
+      </h1>
+
+      <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
+        Không gian luyện nói tiếng Anh 1-1 thân thiện, không áp lực. Bước vào cuộc trò chuyện tự nhiên chỉ với một chạm.
+      </p>
+
+      <div class="pt-2 flex flex-wrap items-center gap-4">
+        <a href="{{ url_for('connect.lobby') }}" class="no-underline px-7 py-3.5 rounded-full bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm sm:text-base shadow-lg shadow-brand-500/25 hover:shadow-brand-500/35 active:scale-[0.98] transition-all inline-flex items-center gap-2.5">
+          <span>Vào phòng luyện nói 1-1</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </a>
+
+        <button type="button" onclick="openGuideModal('beginner')" class="cursor-pointer border-0 bg-transparent px-4 py-3 rounded-full text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-300 hover:bg-slate-200/50 dark:hover:bg-slate-800/60 font-medium text-sm transition inline-flex items-center gap-2">
+          <i data-lucide="compass" class="w-4 h-4"></i>
+          Xem hướng dẫn cho người mới
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: Animated Soundwave & Conversation Bubbles -->
+    <div class="lg:col-span-5 flex items-center justify-center">
+      <div class="relative w-full max-w-[380px] aspect-square flex items-center justify-center">
+        <div class="absolute inset-8 rounded-full bg-gradient-to-tr from-brand-500/20 via-purple-400/15 to-amber-300/20 blur-3xl"></div>
+        <div class="absolute w-52 h-52 rounded-full border border-brand-400/30 animate-pulse-ring"></div>
+        <div class="relative z-10 w-32 h-32 rounded-[2rem] bg-white dark:bg-surface-dark border border-slate-200/80 dark:border-slate-700/80 shadow-xl flex items-center justify-center gap-2">
+          <span class="w-2 h-8 rounded-full bg-brand-400 animate-wave-bar wave-bar-1"></span>
+          <span class="w-2 h-14 rounded-full bg-brand-500 animate-wave-bar wave-bar-2"></span>
+          <span class="w-2 h-11 rounded-full bg-purple-500 animate-wave-bar wave-bar-3"></span>
+          <span class="w-2 h-16 rounded-full bg-brand-500 animate-wave-bar wave-bar-4"></span>
+          <span class="w-2 h-9 rounded-full bg-amber-400 animate-wave-bar wave-bar-5"></span>
+        </div>
+
+        <div class="animate-float-slow absolute top-6 left-2 sm:left-0 z-20 px-4 py-2.5 rounded-2xl rounded-bl-sm bg-white/95 dark:bg-surface-dark/95 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/80 shadow-lg">
+          <p class="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200">"How was your week?"</p>
+        </div>
+
+        <div class="animate-float-delayed absolute bottom-10 right-0 sm:-right-2 z-20 px-4 py-2.5 rounded-2xl rounded-br-sm bg-brand-500 text-white shadow-lg shadow-brand-500/25">
+          <p class="text-xs sm:text-sm font-medium">"Let's practice together!"</p>
+        </div>
+
+        <div class="animate-float-slow absolute top-14 right-4 z-10 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200/70 dark:border-amber-500/25 text-amber-700 dark:text-amber-300 text-xs font-semibold flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          Tự nhiên hơn mỗi ngày
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: ĐIỂM NHẤN HÔM NAY -->
+  <section class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-brand-500 dark:text-brand-400">Điểm nhấn hôm nay</p>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">
+          Khởi động nhẹ nhàng trước khi trò chuyện
+        </h2>
+      </div>
+      <p class="text-sm text-slate-500 dark:text-slate-400">Cập nhật mới mỗi ngày dành riêng cho bạn</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Card A: Daily Ice-Breaker -->
+      <article class="rounded-3xl bg-white dark:bg-surface-dark border border-slate-200/75 dark:border-slate-800 p-7 sm:p-8 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
+        <div class="space-y-5">
+          <div class="flex items-center justify-between gap-3">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-300 text-xs font-semibold">
+              <i data-lucide="message-square-quote" class="w-3.5 h-3.5"></i>
+              Câu hỏi mở hôm nay
+            </span>
+            <button type="button" onclick="toggleTranslation()" class="cursor-pointer border-0 bg-transparent text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-brand-500 dark:hover:text-brand-300 inline-flex items-center gap-1.5 transition">
+              <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+              <span id="toggleTransLabel">Xem bản dịch</span>
+            </button>
+          </div>
+
+          <div class="space-y-2.5 min-h-[84px]">
+            <h3 id="icebreakerEn" class="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-snug transition-opacity duration-200">
+              "If you could live in any city for a year, where would you go and why?"
+            </h3>
+            <p id="icebreakerVi" class="hidden text-sm text-slate-500 dark:text-slate-400 italic leading-relaxed">
+              "Nếu bạn có thể sống ở bất kỳ thành phố nào trong một năm, bạn sẽ chọn nơi nào và vì sao?"
+            </p>
+          </div>
+
+          <div class="space-y-2.5 pt-1">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Gợi ý mở lời nhanh</p>
+            <div id="starterChips" class="flex flex-wrap gap-2">
+              <span class="px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium">"I've always dreamed of..."</span>
+              <span class="px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium">"What I love most about it is..."</span>
+              <span class="px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium">"Honestly, it's because..."</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-6 mt-6 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+          <span id="questionCounter" class="text-xs text-slate-400 dark:text-slate-500 font-medium">Câu hỏi 1 / 4</span>
+          <button type="button" onclick="nextIcebreaker()" class="cursor-pointer border-0 px-4 py-2 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-brand-500/20 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-300 text-xs font-semibold inline-flex items-center gap-2 transition active:scale-95">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            Đổi câu hỏi khác
+          </button>
+        </div>
+      </article>
+
+      <!-- Card B: Expression of the Day -->
+      <article class="rounded-3xl bg-white dark:bg-surface-dark border border-slate-200/75 dark:border-slate-800 p-7 sm:p-8 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
+        <div class="space-y-5">
+          <div class="flex items-center justify-between gap-3">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-semibold">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              Cụm từ tự nhiên trong ngày
+            </span>
+            <span class="text-xs font-medium text-slate-400 dark:text-slate-500">Idiom • Giao tiếp</span>
+          </div>
+
+          <div>
+            <div class="flex flex-wrap items-baseline gap-3">
+              <h3 class="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Break the ice</h3>
+              <span class="text-sm font-mono text-slate-500 dark:text-slate-400">/breɪk ði aɪs/</span>
+            </div>
+            <p class="text-sm sm:text-base text-slate-700 dark:text-slate-200 font-medium mt-2">
+              Phá tan sự ngại ngùng, bắt chuyện để bầu không khí trở nên thoải mái hơn.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/50 space-y-1">
+            <p class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Ví dụ thực tế</p>
+            <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+              "Asking about someone's favorite food is a great way to <strong class="text-brand-600 dark:text-brand-300 font-semibold">break the ice</strong> in a 1-1 call."
+            </p>
+          </div>
+        </div>
+
+        <div class="pt-6 mt-6 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+          <span class="text-xs text-slate-400 dark:text-slate-500">Giọng đọc chuẩn Anh - Mỹ</span>
+          <button type="button" onclick="speakExpression()" class="cursor-pointer border-0 px-4 py-2 rounded-full bg-brand-50 dark:bg-brand-500/15 hover:bg-brand-500 text-brand-600 dark:text-brand-300 hover:text-white text-xs font-semibold inline-flex items-center gap-2 transition active:scale-95">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+            <span>Nghe phát âm</span>
+          </button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- SECTION 3: THỬ THÁCH TUẦN & MẸO GIAO TIẾP -->
+  <section class="space-y-10">
+    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#1E2240] via-[#2D2B63] to-brand-600 text-white p-7 sm:p-9 shadow-md">
+      <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div class="space-y-2.5 max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold text-amber-200">
+            <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+            Thử thách tuần này
+          </div>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold">15 phút tự tin mở lời</h2>
+          <p class="text-sm sm:text-base text-indigo-100/90 leading-relaxed">
+            Dành ít nhất 15 phút trong tuần này để chủ động đặt 3 câu hỏi mở cho bạn đối thoại. Không cần hoàn hảo ngữ pháp, chỉ cần giữ nhịp trò chuyện tự nhiên!
+          </p>
+        </div>
+
+        <div class="shrink-0">
+          <button type="button" id="challengeBtn" onclick="toggleChallenge()" class="cursor-pointer border-0 px-6 py-3.5 rounded-full bg-white text-brand-600 hover:bg-indigo-50 font-semibold text-sm shadow-md active:scale-95 transition-all inline-flex items-center gap-2">
+            <i data-lucide="check-circle-2" id="challengeIcon" class="w-4 h-4 hidden"></i>
+            <span id="challengeLabel">Tham gia thử thách</span>
+          </button>
+        </div>
+      </div>
+      <div class="pointer-events-none absolute -right-10 -top-10 w-56 h-56 rounded-full bg-amber-400/20 blur-3xl"></div>
+    </div>
+
+    <div class="space-y-6">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-brand-500 dark:text-brand-400">Góc chia sẻ</p>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Mẹo giao tiếp thực chiến</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <button type="button" onclick="openGuideModal('tip1')" class="cursor-pointer text-left group rounded-3xl bg-white dark:bg-surface-dark border border-slate-200/75 dark:border-slate-800 p-6 sm:p-7 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all flex flex-col justify-between">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="w-11 h-11 rounded-2xl bg-rose-50 dark:bg-rose-500/15 text-rose-500 dark:text-rose-400 flex items-center justify-center">
+                <i data-lucide="smile" class="w-5 h-5"></i>
+              </div>
+              <span class="text-xs font-medium text-slate-400 flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5"></i>2 phút đọc</span>
+            </div>
+            <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white group-hover:text-brand-500 transition leading-snug">
+              Cách mở đầu cuộc gọi 1-1 không bị ngượng trong 30 giây đầu
+            </h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+              Thay vì chỉ hỏi "How are you?", hãy dùng 3 mẫu câu nhẹ nhàng giúp cả hai bắt nhịp ngay lập tức.
+            </p>
+          </div>
+          <div class="pt-5 mt-5 border-t border-slate-100 dark:border-slate-800/80 flex items-center text-xs font-semibold text-brand-500 gap-1.5">
+            Đọc nhanh <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+          </div>
+        </button>
+
+        <button type="button" onclick="openGuideModal('tip2')" class="cursor-pointer text-left group rounded-3xl bg-white dark:bg-surface-dark border border-slate-200/75 dark:border-slate-800 p-6 sm:p-7 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all flex flex-col justify-between">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                <i data-lucide="ear" class="w-5 h-5"></i>
+              </div>
+              <span class="text-xs font-medium text-slate-400 flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5"></i>2 phút đọc</span>
+            </div>
+            <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white group-hover:text-brand-500 transition leading-snug">
+              Hỏi lại thế nào cho lịch sự khi nghe không kịp?
+            </h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+              Đừng ngại nói mình chưa nghe rõ. Đây là những cách hỏi lại tự nhiên như người bản xứ.
+            </p>
+          </div>
+          <div class="pt-5 mt-5 border-t border-slate-100 dark:border-slate-800/80 flex items-center text-xs font-semibold text-brand-500 gap-1.5">
+            Đọc nhanh <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+          </div>
+        </button>
+
+        <button type="button" onclick="openGuideModal('tip3')" class="cursor-pointer text-left group rounded-3xl bg-white dark:bg-surface-dark border border-slate-200/75 dark:border-slate-800 p-6 sm:p-7 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all flex flex-col justify-between">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-brand-500/15 text-brand-500 dark:text-brand-400 flex items-center justify-center">
+                <i data-lucide="sparkles" class="w-5 h-5"></i>
+              </div>
+              <span class="text-xs font-medium text-slate-400 flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5"></i>3 phút đọc</span>
+            </div>
+            <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white group-hover:text-brand-500 transition leading-snug">
+              5 cụm từ thay thế "I think" giúp bạn nói tự nhiên hơn
+            </h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+              Làm mới cách nêu quan điểm cá nhân để câu nói mượt mà, linh hoạt và giàu sắc thái hơn.
+            </p>
+          </div>
+          <div class="pt-5 mt-5 border-t border-slate-100 dark:border-slate-800/80 flex items-center text-xs font-semibold text-brand-500 gap-1.5">
+            Đọc nhanh <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+          </div>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: CỘNG ĐỒNG VĂN MINH -->
+  <section>
+    <div class="rounded-3xl bg-white/80 dark:bg-surface-dark/80 border border-slate-200/75 dark:border-slate-800 px-6 py-5 sm:px-8 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-start sm:items-center gap-4">
+        <div class="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+            Cộng đồng luyện nói văn minh & tôn trọng lẫn nhau
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Mọi người đều đang học hỏi. Hãy lắng nghe cởi mở, khích lệ nhau và giữ không gian LEATAL luôn an toàn.
+          </p>
+        </div>
+      </div>
+      <a href="{{ url_for('safety.center') }}" class="no-underline shrink-0 text-xs sm:text-sm font-semibold text-brand-500 dark:text-brand-400 hover:underline inline-flex items-center gap-1">
+        Trung tâm Bảo vệ & Hỗ trợ
+        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      </a>
+    </div>
+  </section>
+
+</main>
+
+<!-- GUIDE MODAL -->
+<div id="guideModal" class="hidden fixed inset-0 z-[250] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" role="dialog" aria-modal="true">
+  <div class="modal-enter relative w-full max-w-lg rounded-3xl bg-white dark:bg-surface-dark border border-slate-200 dark:border-slate-700/80 shadow-2xl p-6 sm:p-8 space-y-5">
+    <div class="flex items-start justify-between gap-4">
+      <div class="space-y-1">
+        <span id="modalBadge" class="inline-block px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-300 text-xs font-semibold">Mẹo giao tiếp</span>
+        <h3 id="modalTitle" class="font-display text-xl font-bold text-slate-900 dark:text-white leading-snug pt-1"></h3>
+      </div>
+      <button type="button" onclick="closeGuideModal()" class="cursor-pointer border-0 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition shrink-0">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div id="modalBody" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed space-y-3"></div>
+    <div class="pt-3 flex justify-end">
+      <button type="button" onclick="closeGuideModal()" class="cursor-pointer border-0 px-5 py-2.5 rounded-full bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold transition">Đã hiểu</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastContainer" class="fixed bottom-5 right-5 z-[300] flex flex-col gap-2 pointer-events-none"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  lucide.createIcons();
+
+  const icebreakers = [
+    {
+      en: '"If you could live in any city for a year, where would you go and why?"',
+      vi: '"Nếu bạn có thể sống ở bất kỳ thành phố nào trong một năm, bạn sẽ chọn nơi nào và vì sao?"',
+      chips: ['"I\'ve always dreamed of..."', '"What I love most about it is..."', '"Honestly, it\'s because..."']
+    },
+    {
+      en: '"What is a small habit that has made your daily life much better?"',
+      vi: '"Thói quen nhỏ nào đã giúp cuộc sống hằng ngày của bạn tốt hơn rất nhiều?"',
+      chips: ['"Recently, I started..."', '"It really helps me stay..."', '"At first it was hard, but..."']
+    },
+    {
+      en: '"If you had a free weekend with no work or study, how would you spend it?"',
+      vi: '"Nếu có một cuối tuần hoàn toàn rảnh rỗi không công việc hay học tập, bạn sẽ làm gì?"',
+      chips: ['"I would probably..."', '"Nothing beats..."', '"I\'d love to catch up on..."']
+    },
+    {
+      en: '"What movie, book, or song could you recommend to anyone without hesitation?"',
+      vi: '"Bộ phim, cuốn sách hoặc bài hát nào bạn có thể giới thiệu ngay cho bất kỳ ai?"',
+      chips: ['"You should definitely check out..."', '"The reason it stuck with me is..."', '"It gave me a fresh perspective on..."']
+    }
+  ];
+
+  let currentIceIndex = 0;
+  let isTransVisible = false;
+
+  function toggleTranslation() {
+    isTransVisible = !isTransVisible;
+    document.getElementById('icebreakerVi').classList.toggle('hidden', !isTransVisible);
+    document.getElementById('toggleTransLabel').textContent = isTransVisible ? 'Ẩn bản dịch' : 'Xem bản dịch';
+  }
+
+  function nextIcebreaker() {
+    currentIceIndex = (currentIceIndex + 1) % icebreakers.length;
+    const item = icebreakers[currentIceIndex];
+    const enEl = document.getElementById('icebreakerEn');
+    enEl.style.opacity = '0';
+    setTimeout(() => {
+      enEl.textContent = item.en;
+      document.getElementById('icebreakerVi').textContent = item.vi;
+      document.getElementById('questionCounter').textContent = `Câu hỏi ${currentIceIndex + 1} / ${icebreakers.length}`;
+      document.getElementById('starterChips').innerHTML = item.chips
+        .map(chip => `<span class="px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium">${chip}</span>`)
+        .join('');
+      enEl.style.opacity = '1';
+    }, 160);
+  }
+
+  function speakExpression() {
+    if (!('speechSynthesis' in window)) {
+      showToast('Trình duyệt của bạn chưa hỗ trợ đọc phát âm tự động.', 'neutral');
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance('Break the ice');
+    utterance.lang = 'en-US';
+    utterance.rate = 0.92;
+    window.speechSynthesis.speak(utterance);
+    showToast('Đang phát âm: "Break the ice"', 'brand');
+  }
+
+  let joinedChallenge = localStorage.getItem('leatal_weekly_challenge') === '1';
+  function applyChallengeUI() {
+    const btn = document.getElementById('challengeBtn');
+    const label = document.getElementById('challengeLabel');
+    const icon = document.getElementById('challengeIcon');
+    if (joinedChallenge) {
+      label.textContent = 'Đã tham gia thử thách';
+      icon.classList.remove('hidden');
+      btn.classList.remove('bg-white', 'text-brand-600');
+      btn.classList.add('bg-emerald-400', 'text-slate-900');
+    } else {
+      label.textContent = 'Tham gia thử thách';
+      icon.classList.add('hidden');
+      btn.classList.add('bg-white', 'text-brand-600');
+      btn.classList.remove('bg-emerald-400', 'text-slate-900');
+    }
+  }
+  applyChallengeUI();
+
+  function toggleChallenge() {
+    joinedChallenge = !joinedChallenge;
+    localStorage.setItem('leatal_weekly_challenge', joinedChallenge ? '1' : '0');
+    applyChallengeUI();
+    showToast(joinedChallenge ? 'Tuyệt vời! Bạn đã tham gia thử thách tuần này.' : 'Đã hủy tham gia thử thách.', joinedChallenge ? 'brand' : 'neutral');
+  }
+
+  const guideContent = {
+    beginner: {
+      badge: 'Hướng dẫn nhanh',
+      title: 'Bắt đầu luyện nói 1-1 trên LEATAL như thế nào?',
+      body: `<p><strong>Bước 1:</strong> Chọn mục <em>Tìm bạn học</em> trên thanh điều hướng để chọn chủ đề bạn thấy thoải mái nhất.</p>
+             <p><strong>Bước 2:</strong> Bấm ghép cặp 1-1. Hệ thống sẽ kết nối bạn với một người học phù hợp chỉ trong vài giây.</p>
+             <p><strong>Bước 3:</strong> Thoải mái trò chuyện! Nếu bí ý tưởng, bạn luôn có sẵn danh sách câu hỏi gợi mở ngay trong phòng gọi.</p>`
+    },
+    tip1: {
+      badge: 'Mẹo giao tiếp • 2 phút đọc',
+      title: 'Cách mở đầu cuộc gọi 1-1 không bị ngượng trong 30 giây đầu',
+      body: `<p>Thay vì dừng lại ở <em>"How are you? — I'm fine"</em>, hãy thử mở bằng một câu hỏi nhẹ nhàng:</p>
+             <ul class="list-disc pl-5 space-y-1.5">
+               <li><strong>"Hey! How has your day been going so far?"</strong></li>
+               <li><strong>"Nice to meet you! Where are you calling from today?"</strong></li>
+               <li><strong>"Is this your first call today?"</strong></li>
+             </ul>`
+    },
+    tip2: {
+      badge: 'Mẹo giao tiếp • 2 phút đọc',
+      title: 'Hỏi lại thế nào cho lịch sự khi nghe không kịp?',
+      body: `<p>Nghe không kịp là chuyện bình thường khi luyện nói. Hãy dùng các câu tự nhiên sau:</p>
+             <ul class="list-disc pl-5 space-y-1.5">
+               <li><strong>"Sorry, could you say that again a bit slower?"</strong></li>
+               <li><strong>"I didn't quite catch the last part. Could you repeat it?"</strong></li>
+               <li><strong>"Do you mean...?"</strong></li>
+             </ul>`
+    },
+    tip3: {
+      badge: 'Mẹo giao tiếp • 3 phút đọc',
+      title: '5 cụm từ thay thế "I think" giúp bạn nói tự nhiên hơn',
+      body: `<ul class="list-disc pl-5 space-y-1.5">
+               <li><strong>"In my view, ..."</strong> (Theo góc nhìn của mình...)</li>
+               <li><strong>"From my perspective, ..."</strong> (Từ góc độ của mình...)</li>
+               <li><strong>"I'd say that..."</strong> (Mình cho rằng...)</li>
+               <li><strong>"Honestly, I feel like..."</strong> (Thật lòng thì mình cảm thấy...)</li>
+               <li><strong>"It seems to me that..."</strong> (Với mình thì có vẻ như...)</li>
+             </ul>`
+    }
+  };
+
+  const modalEl = document.getElementById('guideModal');
+  function openGuideModal(key) {
+    const data = guideContent[key];
+    if (!data) return;
+    document.getElementById('modalBadge').textContent = data.badge;
+    document.getElementById('modalTitle').textContent = data.title;
+    document.getElementById('modalBody').innerHTML = data.body;
+    modalEl.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeGuideModal() {
+    modalEl.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+  modalEl.addEventListener('click', (e) => { if (e.target === modalEl) closeGuideModal(); });
+
+  function showToast(message, type = 'neutral') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    const accent = type === 'brand' ? 'bg-brand-500 text-white' : 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900';
+    toast.className = `pointer-events-auto px-4 py-3 rounded-2xl text-xs sm:text-sm font-medium shadow-lg transition-all duration-300 opacity-0 translate-y-2 ${accent}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.remove('opacity-0', 'translate-y-2'));
+    setTimeout(() => { toast.classList.add('opacity-0', 'translate-y-2'); setTimeout(() => toast.remove(), 300); }, 2800);
+  }
+</script>
+{% endblock %}
