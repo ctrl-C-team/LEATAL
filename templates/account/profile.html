@@ -324,9 +324,9 @@
 
                 <div style="font-size:0.8rem; font-weight:700; color:var(--text-muted);">Thành tích</div>
                 <div class="achievement-grid">
-                    <div class="ach-item">🏅 Chuỗi 5 ngày luyện nói</div>
-                    <div class="ach-item">🎖️ Hoàn thành {{ total_calls }} cuộc gọi 1-1</div>
-                    <div class="ach-item" style="grid-column: 1 / -1;">👥 Đồng hành cùng {{ total_friends }} bạn học</div>
+                    <div class="ach-item">🏅 Chuỗi <span id="stat-streak">{{ streak_days | default(0) }}</span> ngày luyện nói</div>
+                    <div class="ach-item">🎖️ Hoàn thành <span id="stat-calls">{{ total_calls | default(0) }}</span> cuộc gọi 1-1</div>
+                    <div class="ach-item" style="grid-column: 1 / -1;">👥 Đồng hành cùng <span id="stat-friends">{{ total_friends | default(0) }}</span> bạn học</div>
                 </div>
             </div>
 
@@ -425,4 +425,25 @@
         </form>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    if (typeof socket !== "undefined") {
+        socket.on("profile_stats_update", (data) => {
+            if (typeof data.streak_days === "number") {
+                const el = document.getElementById("stat-streak");
+                if (el) el.textContent = data.streak_days;
+            }
+            if (typeof data.total_calls === "number") {
+                const el = document.getElementById("stat-calls");
+                if (el) el.textContent = data.total_calls;
+            }
+            if (typeof data.total_friends === "number") {
+                const el = document.getElementById("stat-friends");
+                if (el) el.textContent = data.total_friends;
+            }
+        });
+    }
+</script>
 {% endblock %}
