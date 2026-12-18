@@ -1102,6 +1102,7 @@
         const pc = call.peerConnection;
         if (pc) {
             pc.onconnectionstatechange = () => {
+                console.log('[WebRTC State]', pc.connectionState);
                 if (['disconnected', 'failed', 'closed'].includes(pc.connectionState)) {
                     handlePartnerDisconnected();
                 }
@@ -1135,10 +1136,12 @@
         if (typeof Peer === 'undefined') return;
 
         peerInstance = new Peer({
+            debug: 2,
             config: {
                 iceServers: [
                     { urls: 'stun:stun.l.google.com:19302' },
                     { urls: 'stun:stun1.l.google.com:19302' },
+                    { urls: 'stun:stun2.l.google.com:19302' },
                     {
                         urls: 'turn:openrelay.metered.ca:80',
                         username: 'openrelayproject',
@@ -1148,31 +1151,45 @@
                         urls: 'turn:openrelay.metered.ca:443',
                         username: 'openrelayproject',
                         credential: 'openrelayproject'
+                    },
+                    {
+                        urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+                        username: 'openrelayproject',
+                        credential: 'openrelayproject'
                     }
-                ]
+                ],
+                iceCandidatePoolSize: 10
+            }
+        });
+
+        peerInstance.on('error', (err) => {
+            console.error('[PeerJS Error]', err.type, err);
+            if (err.type === 'peer-unavailable' || err.type === 'network') {
+                activeMediaConn = null;
             }
         });
 
         peerInstance.on('open', (myPeerId) => {
+            console.log('[PeerJS] My peer ID:', myPeerId);
             fetch("{{ url_for('practice.api_peer_register') }}", {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ session_id: sessionId, peer_id: myPeerId })
-            }).catch(() => {});
+            }).catch((e) => console.error('[Register Peer Error]', e));
 
             peerPollTimer = setInterval(() => {
-                if (activeMediaConn) return;
+                if (isRemoteLive || activeMediaConn) return;
                 fetch(`/practice/api/peer/partner/${sessionId}`)
                     .then(r => r.json())
                     .then(res => {
+                        console.log('[Poll Partner]', res);
                         if (res.ok && res.ready && res.partner_peer_id) {
-                            if (!isRemoteLive) {
-                                const ct = document.getElementById('connectingTitle');
-                                if (ct) ct.textContent = i18nRoom.connectingPartner(res.partner_name);
-                            }
+                            const ct = document.getElementById('connectingTitle');
+                            if (ct) ct.textContent = i18nRoom.connectingPartner(res.partner_name);
 
                             // Chỉ bên có user_id lớn hơn chủ động gọi để tránh gọi trùng 2 chiều
                             if (myUserId > partnerId) {
+                                console.log('[PeerJS] Calling partner:', res.partner_peer_id);
                                 const call = peerInstance.call(res.partner_peer_id, localStream || new MediaStream());
                                 if (call) bindCallEvents(call);
 
@@ -1181,11 +1198,12 @@
                             }
                         }
                     })
-                    .catch(() => {});
+                    .catch((e) => console.error('[Poll Error]', e));
             }, 2500);
         });
 
         peerInstance.on('call', (incomingCall) => {
+            console.log('[PeerJS] Incoming call from:', incomingCall.peer);
             bindCallEvents(incomingCall);
             incomingCall.answer(localStream || new MediaStream());
         });
