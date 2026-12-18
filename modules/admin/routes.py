@@ -499,18 +499,29 @@ def _sync_real_safety_queues(conn):
     conn.commit()
 
 
-def _notify_user(conn, user_id, notif_type, title, body, link="/safety/"):
-    """Gửi thông báo thật vào bảng thong_bao cho người dùng sau khi kiểm duyệt/hỗ trợ."""
+def _notify_user(conn, user_id, notif_type, title, body, link="/safety/", ma_doi_tuong=None):
+    """Gửi thông báo thật vào bảng thong_bao (đúng schema) cho người dùng sau khi kiểm duyệt/hỗ trợ."""
     if not user_id:
         return
     try:
         now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         conn.execute(
             """
-            INSERT INTO thong_bao (ma_nguoi_dung, loai_thong_bao, tieu_de, noi_dung, duong_dan, da_doc, ngay_tao)
-            VALUES (?, ?, ?, ?, ?, 0, ?)
+            INSERT INTO thong_bao (
+                ma_nguoi_nhan, loai_thong_bao, tieu_de, noi_dung,
+                lien_ket, ma_doi_tuong, da_doc, ngay_tao
+            )
+            VALUES (?, ?, ?, ?, ?, ?, 0, ?)
             """,
-            (user_id, notif_type, title, body, link, now_str),
+            (
+                int(user_id),
+                notif_type,
+                title,
+                body,
+                link,
+                int(ma_doi_tuong) if ma_doi_tuong is not None and str(ma_doi_tuong).isdigit() else None,
+                now_str,
+            ),
         )
         conn.commit()
     except Exception as exc:
