@@ -1149,29 +1149,33 @@
             debug: 2,
             config: {
                 iceServers: [
-                    { urls: 'stun:stun.l.google.com:19302' },
-                    { urls: 'stun:stun1.l.google.com:19302' },
-                    { urls: 'stun:stun2.l.google.com:19302' },
+                    { urls: "stun:stun.l.google.com:19302" },
+                    { urls: "stun:stun.relay.metered.ca:80" },
                     {
-                        urls: 'turn:openrelay.metered.ca:80',
-                        username: 'openrelayproject',
-                        credential: 'openrelayproject'
+                        urls: "turn:global.relay.metered.ca:80",
+                        username: "758b03d988504769a7f3a224",
+                        credential: "ra+bbNDDnNoFUxDq"
                     },
                     {
-                        urls: 'turn:openrelay.metered.ca:443',
-                        username: 'openrelayproject',
-                        credential: 'openrelayproject'
+                        urls: "turn:global.relay.metered.ca:80?transport=tcp",
+                        username: "758b03d988504769a7f3a224",
+                        credential: "ra+bbNDDnNoFUxDq"
                     },
                     {
-                        urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-                        username: 'openrelayproject',
-                        credential: 'openrelayproject'
+                        urls: "turn:global.relay.metered.ca:443",
+                        username: "758b03d988504769a7f3a224",
+                        credential: "ra+bbNDDnNoFUxDq"
+                    },
+                    {
+                        urls: "turns:global.relay.metered.ca:443?transport=tcp",
+                        username: "758b03d988504769a7f3a224",
+                        credential: "ra+bbNDDnNoFUxDq"
                     }
                 ],
                 iceCandidatePoolSize: 10
             }
         });
-
+        
         peerInstance.on('error', (err) => {
             console.error('[PeerJS Error]', err.type, err);
             if (err.type === 'peer-unavailable' || err.type === 'network') {
