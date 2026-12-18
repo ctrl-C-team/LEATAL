@@ -543,7 +543,7 @@
             <input type="hidden" name="action" value="create_admin">
             <div>
                 <label class="fld-label" for="newAdmEmail">Email quản trị</label>
-                <input id="newAdmEmail" class="adm-input" type="email" name="email" placeholder="Nhập email quản trị viên..." autocomplete="off" required>
+                <input id="newAdmEmail" class="adm-input" type="email" name="email" placeholder="mod2@leatal.vn" required>
             </div>
             <div>
                 <label class="fld-label" for="newAdmName">Tên hiển thị</label>
@@ -1188,6 +1188,7 @@
         <a href="{{ url_for('admin.dashboard', tab='queue', filter='urgent') }}" class="flt-pill {% if flt == 'urgent' %}active{% endif %}">Khẩn cấp SLA ({{ urgent_count }})</a>
         <a href="{{ url_for('admin.dashboard', tab='queue', filter='consensus') }}" class="flt-pill {% if flt == 'consensus' %}active{% endif %}">Chờ đồng thuận ({{ consensus_count }})</a>
         <a href="{{ url_for('admin.dashboard', tab='queue', filter='call') }}" class="flt-pill {% if flt == 'call' %}active{% endif %}">Cuộc gọi 1-1 ({{ call_count }})</a>
+        <a href="{{ url_for('admin.dashboard', tab='queue', filter='resolved') }}" class="flt-pill {% if flt == 'resolved' %}active{% endif %}">Đã xử lý ({{ resolved_reports_count }})</a>
     </div>
 </div>
 
@@ -1199,7 +1200,7 @@
                     <th>MÃ &amp; NGUỒN</th>
                     <th>ĐỐI TƯỢNG BỊ BÁO CÁO</th>
                     <th>LÝ DO VI PHẠM</th>
-                    <th>HẠN SLA</th>
+                    <th>{{ 'NGÀY XỬ LÝ' if flt == 'resolved' else 'HẠN SLA' }}</th>
                     <th>TRẠNG THÁI</th>
                     <th style="text-align:right;">THAO TÁC</th>
                 </tr>
@@ -1222,7 +1223,9 @@
                         {% endif %}
                     </td>
                     <td>
-                        {% if r['han_sla_phut'] <= 60 %}
+                        {% if r['trang_thai'] == 'Đã xử lý' %}
+                        <span class="sla-pill normal">{{ r['ngay_xu_ly'] or 'Đã đóng' }}</span>
+                        {% elif r['han_sla_phut'] <= 60 %}
                         <span class="sla-pill urgent">Còn {{ r['han_sla_phut'] }} phút</span>
                         {% else %}
                         <span class="sla-pill normal">Còn {{ (r['han_sla_phut'] // 60) }} giờ</span>
@@ -1231,12 +1234,26 @@
                     <td>
                         {% if r['trang_thai'] == 'Chờ Mod thứ 2' %}
                         <span class="status-pill consensus">Chờ Mod thứ 2</span>
+                        {% elif r['trang_thai'] == 'Đã xử lý' %}
+                        <span class="status-pill ok">Đã xử lý</span>
+                        {% if r['ghi_chu_xu_ly'] %}
+                        <div class="cell-sub" style="margin-top:4px; max-width:220px;">{{ r['ghi_chu_xu_ly'] }}</div>
+                        {% endif %}
                         {% else %}
                         <span class="status-pill pending">{{ r['trang_thai'] }}</span>
                         {% endif %}
                     </td>
                     <td style="text-align:right;">
-                        {% if can_edit_queue %}
+                        {% if r['trang_thai'] == 'Đã xử lý' %}
+                        <button type="button" class="btn-soft"
+                            data-code="{{ r['ma_ho_so'] }}"
+                            data-target="{{ r['ten_doi_tuong'] }}"
+                            data-reason="{{ r['ly_do'] }}"
+                            data-sha="{{ r['sha256_bang_chung'] }}"
+                            onclick="openInspectModal(this, true)">
+                            Xem lại
+                        </button>
+                        {% elif can_edit_queue %}
                         <button type="button" class="btn-inspect"
                             data-code="{{ r['ma_ho_so'] }}"
                             data-target="{{ r['ten_doi_tuong'] }}"
@@ -1260,8 +1277,12 @@
                 {% else %}
                 <tr>
                     <td colspan="6" class="empty-box">
+                        {% if flt == 'resolved' %}
+                        Chưa có hồ sơ báo cáo nào đã được xử lý.
+                        {% else %}
                         Hiện chưa có báo cáo vi phạm thực tế nào đang chờ xử lý.<br>
                         Khi người học gửi báo cáo tại Trung tâm An toàn hoặc trong phòng gọi 1-1, hồ sơ sẽ tự động đồng bộ vào đây.
+                        {% endif %}
                     </td>
                 </tr>
                 {% endfor %}
