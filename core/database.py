@@ -525,11 +525,12 @@ def init_db():
 
     CREATE TABLE IF NOT EXISTS thong_bao (
         ma_thong_bao INTEGER PRIMARY KEY AUTOINCREMENT,
-        ma_nguoi_dung INTEGER NOT NULL,
+        ma_nguoi_nhan INTEGER NOT NULL,
         loai_thong_bao TEXT NOT NULL DEFAULT 'system',
         tieu_de TEXT NOT NULL,
         noi_dung TEXT,
-        duong_dan TEXT DEFAULT '/',
+        lien_ket TEXT DEFAULT '/',
+        ma_doi_tuong INTEGER,
         da_doc INTEGER NOT NULL DEFAULT 0,
         ngay_tao TEXT NOT NULL
     );
@@ -595,6 +596,12 @@ def init_db():
     ):
         if col_name not in kn_cols:
             cur.execute(f"ALTER TABLE khieu_nai_quan_tri ADD COLUMN {col_name} {col_def}")
+
+    tb_cols = _get_table_columns(cur, "thong_bao")
+    if "ma_doi_tuong" not in tb_cols:
+        cur.execute("ALTER TABLE thong_bao ADD COLUMN ma_doi_tuong INTEGER")
+    if "lien_ket" not in tb_cols:
+        cur.execute("ALTER TABLE thong_bao ADD COLUMN lien_ket TEXT DEFAULT '/'")
 
     # Seed dữ liệu danh mục nền tảng
     levels = [
