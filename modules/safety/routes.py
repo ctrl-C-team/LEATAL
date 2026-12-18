@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime
 from functools import wraps
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash
@@ -21,6 +22,7 @@ def ensure_safety_schema(conn, uid=None):
             ma_bao_cao INTEGER PRIMARY KEY AUTOINCREMENT,
             ma_hien_thi TEXT NOT NULL,
             ma_nguoi_bao_cao INTEGER NOT NULL,
+            ma_nguoi_bi_bao_cao INTEGER,
             ten_doi_tac TEXT NOT NULL,
             trinh_do_doi_tac TEXT DEFAULT 'B1',
             nguon_vi_pham TEXT NOT NULL,
@@ -53,11 +55,20 @@ def ensure_safety_schema(conn, uid=None):
                 "SELECT column_name FROM information_schema.columns WHERE table_name = 'chan'"
             ).fetchall()
         }
+        bc_cols = {
+            r[0]
+            for r in conn.execute(
+                "SELECT column_name FROM information_schema.columns WHERE table_name = 'bao_cao_vi_pham'"
+            ).fetchall()
+        }
     else:
         chan_cols = {r[1] for r in conn.execute("PRAGMA table_info(chan)").fetchall()}
+        bc_cols = {r[1] for r in conn.execute("PRAGMA table_info(bao_cao_vi_pham)").fetchall()}
 
     if "nguon_chan" not in chan_cols:
         conn.execute("ALTER TABLE chan ADD COLUMN nguon_chan TEXT DEFAULT 'Từ phiên gọi 1-1'")
+    if "ma_nguoi_bi_bao_cao" not in bc_cols:
+        conn.execute("ALTER TABLE bao_cao_vi_pham ADD COLUMN ma_nguoi_bi_bao_cao INTEGER")
     conn.commit()
 
 
@@ -88,39 +99,90 @@ def center():
             else:
                 cur = conn.cursor()
                 today_str = datetime.now().strftime("%d/%m/%Y")
+                now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 default_reply = "Báo cáo đã được tiếp nhận và bảo mật danh tính. Hệ thống sẽ phản hồi trong vòng 24 giờ."
+
+                # Dò ID người bị báo cáo theo tên hiển thị hoặc username
+                target_uid = None
+                raw_target_uid = (request.form.get("ma_nguoi_bi_bao_cao") or "").strip()
+                if raw_target_uid.isdigit():
+                    target_uid = int(raw_target_uid)
+                elif partner_name and partner_name != "Người học LEATAL":
+                    found = cur.execute(
+                        """
+                        SELECT ma_nguoi_dung FROM nguoi_dung
+                        WHERE LOWER(COALESCE(ten_hien_thi, '')) = LOWER(?)
+                           OR LOWER(COALESCE(username, '')) = LOWER(?)
+                        LIMIT 1
+                        """,
+                        (partner_name, partner_name),
+                    ).fetchone()
+                    target_uid = found["ma_nguoi_dung"] if found else None
 
                 if USE_POSTGRES:
                     row = cur.execute("""
                         INSERT INTO bao_cao_vi_pham (
-                            ma_hien_thi, ma_nguoi_bao_cao, ten_doi_tac, trinh_do_doi_tac,
+                            ma_hien_thi, ma_nguoi_bao_cao, ma_nguoi_bi_bao_cao, ten_doi_tac, trinh_do_doi_tac,
                             nguon_vi_pham, tieu_de_vi_pham, mo_ta_chi_tiet,
                             trang_thai, phan_hoi_xu_ly, ngay_gui
-                        ) VALUES ('#RP-NEW', ?, ?, ?, ?, ?, ?, 'Đang xem xét', ?, ?)
+                        ) VALUES ('#RP-NEW', ?, ?, ?, ?, ?, ?, ?, 'Đang xem xét', ?, ?)
                         RETURNING ma_bao_cao
                     """, (
-                        uid, partner_name, partner_lvl, source, reason, desc,
+                        uid, target_uid, partner_name, partner_lvl, source, reason, desc,
                         default_reply, today_str
                     )).fetchone()
                     new_id = row[0] if row else None
                 else:
                     cur.execute("""
                         INSERT INTO bao_cao_vi_pham (
-                            ma_hien_thi, ma_nguoi_bao_cao, ten_doi_tac, trinh_do_doi_tac,
+                            ma_hien_thi, ma_nguoi_bao_cao, ma_nguoi_bi_bao_cao, ten_doi_tac, trinh_do_doi_tac,
                             nguon_vi_pham, tieu_de_vi_pham, mo_ta_chi_tiet,
                             trang_thai, phan_hoi_xu_ly, ngay_gui
-                        ) VALUES ('#RP-NEW', ?, ?, ?, ?, ?, ?, 'Đang xem xét', ?, ?)
+                        ) VALUES ('#RP-NEW', ?, ?, ?, ?, ?, ?, ?, 'Đang xem xét', ?, ?)
                     """, (
-                        uid, partner_name, partner_lvl, source, reason, desc,
+                        uid, target_uid, partner_name, partner_lvl, source, reason, desc,
                         default_reply, today_str
                     ))
                     new_id = cur.lastrowid
 
                 if new_id:
+                    code_id = f"#RP-{1042 + int(new_id)}"
                     cur.execute(
                         "UPDATE bao_cao_vi_pham SET ma_hien_thi = ? WHERE ma_bao_cao = ?",
-                        (f"#RP-{1042 + int(new_id)}", new_id)
+                        (code_id, new_id)
                     )
+
+                    # Tự động đẩy thẳng vào hàng chờ kiểm duyệt của Moderator
+                    ev_hash = hashlib.sha256(f"{code_id}-{desc}".encode()).hexdigest()
+                    sla_mins = 45 if "1-1" in source else 120
+                    try:
+                        if USE_POSTGRES:
+                            cur.execute("""
+                                INSERT INTO hang_cho_vi_pham (
+                                    ma_ho_so, nguon_phat_sinh, ma_nguoi_bi_bao_cao, ten_doi_tuong, trinh_do,
+                                    tien_su, ly_do, so_bao_cao_gop, han_sla_phut, trang_thai, so_mod_dong_thuan,
+                                    sha256_bang_chung, ghi_chu_xu_ly, ngay_tao
+                                )
+                                VALUES (?, ?, ?, ?, ?, 'Chưa có', ?, 1, ?, 'Chờ xử lý', 0, ?, '', ?)
+                                ON CONFLICT (ma_ho_so) DO NOTHING
+                            """, (
+                                code_id, source, target_uid, partner_name, partner_lvl,
+                                reason, sla_mins, ev_hash, now_str
+                            ))
+                        else:
+                            cur.execute("""
+                                INSERT OR IGNORE INTO hang_cho_vi_pham (
+                                    ma_ho_so, nguon_phat_sinh, ma_nguoi_bi_bao_cao, ten_doi_tuong, trinh_do,
+                                    tien_su, ly_do, so_bao_cao_gop, han_sla_phut, trang_thai, so_mod_dong_thuan,
+                                    sha256_bang_chung, ghi_chu_xu_ly, ngay_tao
+                                )
+                                VALUES (?, ?, ?, ?, ?, 'Chưa có', ?, 1, ?, 'Chờ xử lý', 0, ?, '', ?)
+                            """, (
+                                code_id, source, target_uid, partner_name, partner_lvl,
+                                reason, sla_mins, ev_hash, now_str
+                            ))
+                    except Exception as exc:
+                        print(f"[AUTO_QUEUE ERROR] {code_id}: {exc}", flush=True)
 
                 conn.commit()
                 flash("Đã gửi báo cáo vi phạm thành công! Chúng tôi sẽ xử lý trong vòng 24 giờ.", "success")
