@@ -1,6 +1,6 @@
 import os
-from flask import Flask, Response, redirect, url_for
-from core.database import init_db
+from flask import Flask, Response, flash, redirect, request, session, url_for
+from core.database import get_db, init_db
 from modules.account.routes import account_bp, profile_bp
 from modules.connect.routes import connect_bp
 from modules.practice.routes import practice_bp
@@ -19,6 +19,47 @@ app.register_blueprint(practice_bp)
 app.register_blueprint(notifications_bp)
 app.register_blueprint(safety_bp)
 app.register_blueprint(admin_bp)
+
+
+@app.before_request
+def enforce_user_account_status():
+    path = request.path or ""
+    if (
+        path == "/favicon.ico"
+        or path.startswith("/static/")
+        or path.startswith("/admin")
+        or path.startswith("/account/login")
+        or path.startswith("/account/logout")
+        or path.startswith("/account/register")
+    ):
+        return None
+
+    uid = session.get("user_id")
+    if not uid:
+        return None
+
+    conn = get_db()
+    try:
+        row = conn.execute(
+            "SELECT trang_thai_tai_khoan FROM nguoi_dung WHERE ma_nguoi_dung = ?",
+            (uid,),
+        ).fetchone()
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        return None
+    finally:
+        conn.close()
+
+    if row and row["trang_thai_tai_khoan"] in ("Tạm khóa", "Bị khóa"):
+        status = row["trang_thai_tai_khoan"]
+        session.clear()
+        flash(f"Tài khoản của bạn đang ở trạng thái '{status}' và đã bị đăng xuất.", "danger")
+        return redirect(url_for("account.login"))
+
+    return None
 
 
 @app.route("/favicon.ico")
