@@ -938,6 +938,7 @@
         roomLive: isEnRoom ? '1-1 Speaking Room • Live' : 'Phòng luyện nói 1-1 • Trực tiếp',
         roomDisconnected: isEnRoom ? 'Partner disconnected' : 'Đối phương đã ngắt kết nối',
         partnerLeftMsg: isEnRoom ? 'Your partner left the room or lost connection.' : 'Đối phương đã rời phòng hoặc bị mất kết nối.',
+        partnerCamOff: isEnRoom ? 'Partner connected (camera is off).' : 'Đối phương đã kết nối (chưa bật camera).',
         speakerTitle: isEnRoom ? 'Mute/Unmute partner' : 'Bật/Tắt tiếng đối tác',
         moreOptionsTitle: isEnRoom ? 'Room options' : 'Tùy chọn phòng',
         signalTitle: isEnRoom ? 'Stable connection' : 'Kết nối ổn định',
@@ -1077,12 +1078,6 @@
         const overlay = document.getElementById('connectingOverlay');
         if (overlay) overlay.classList.add('hidden');
 
-        const remoteVid = document.getElementById('remotePartnerVideo');
-        remoteVid.srcObject = remoteStream;
-        remoteVid.style.display = 'block';
-        remoteVid.play().catch(() => {});
-
-        document.getElementById('partnerStageVisual').style.display = 'none';
         const frame = document.getElementById('mainVideoFrame');
         if (frame) frame.classList.remove('partner-disconnected');
 
@@ -1090,6 +1085,21 @@
         dot.classList.remove('disconnected');
         dot.classList.add('p2p-live');
         document.getElementById('roomStatusText').textContent = i18nRoom.roomLive;
+
+        const remoteVid = document.getElementById('remotePartnerVideo');
+        remoteVid.srcObject = remoteStream;
+        remoteVid.play().catch((err) => console.warn('[Remote Video Play Error]', err));
+
+        // Chỉ ẩn avatar khi đối tác thực sự gửi video track
+        const hasVideo = remoteStream && remoteStream.getVideoTracks().length > 0;
+        if (hasVideo) {
+            remoteVid.style.display = 'block';
+            document.getElementById('partnerStageVisual').style.display = 'none';
+        } else {
+            remoteVid.style.display = 'none';
+            document.getElementById('partnerStageVisual').style.display = 'flex';
+            document.getElementById('partnerSubtitle').textContent = i18nRoom.partnerCamOff;
+        }
     }
 
     // Gắn các sự kiện theo dõi cuộc gọi (close, error, connectionState)
