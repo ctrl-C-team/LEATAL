@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 from functools import wraps
 from flask import Blueprint, render_template, request, redirect, url_for, session, jsonify
 from core.database import get_db
+from core.time_utils import format_chat_time_fields, parse_utc_dt, utc_now, utc_now_iso
 
 connect_bp = Blueprint("connect", __name__, url_prefix="/connect")
 
@@ -92,8 +93,8 @@ def create_notification(
     if not receiver_id:
         return
 
-    now_dt = datetime.now()
-    now_str = now_dt.strftime("%Y-%m-%d %H:%M:%S")
+    now_dt = utc_now()
+    now_str = now_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
     link = lien_ket or url_for("connect.friends", tab="received")
 
     try:
@@ -122,7 +123,7 @@ def create_notification(
                 return
 
         if dedupe_seconds and ma_doi_tuong:
-            cutoff_str = (now_dt - timedelta(seconds=int(dedupe_seconds))).strftime("%Y-%m-%d %H:%M:%S")
+            cutoff_str = (now_dt - timedelta(seconds=int(dedupe_seconds))).strftime("%Y-%m-%dT%H:%M:%SZ")
             recent = conn.execute(
                 """
                 SELECT ma_thong_bao FROM thong_bao
@@ -640,7 +641,9 @@ def chat(friend_id=None):
     ensure_chat_schema(conn)
 
     user = conn.execute("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    user_lang = (user["ngon_ngu_giao_dien"] if user and user["ngon_ngu_giao_dien"] else "vi")
+    now_utc = utc_now()
+    now_str = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
 
     online_expr = _online_expr_for_viewer(uid, "u.ma_nguoi_dung")
     friends_rows = conn.execute(f"""
@@ -690,10 +693,13 @@ def chat(friend_id=None):
         """, (conv_id,)).fetchone()
         if last_msg:
             item["last_msg"] = "Tin nhắn đã bị thu hồi" if last_msg["trang_thai"] == "Đã thu hồi" else last_msg["noi_dung"]
-            item["last_time"] = last_msg["sent_at"][11:16] if len(last_msg["sent_at"]) >= 16 else ""
+            tf = format_chat_time_fields(last_msg["sent_at"], now_utc=now_utc, lang=user_lang)
+            item["last_time"] = tf["conv_time_label"]
+            item["last_sent_at_iso"] = tf["sent_at_iso"]
         else:
             item["last_msg"] = "Bắt đầu cuộc trò chuyện luyện nói..."
             item["last_time"] = ""
+            item["last_sent_at_iso"] = ""
         conversations.append(item)
     conn.commit()
 
@@ -743,7 +749,12 @@ def chat(friend_id=None):
                 GROUP BY bieu_tuong
             """, (md["ma_tin_nhan"],)).fetchall()
             md["reactions"] = [dict(r) for r in reacts]
-            md["time_hm"] = md["sent_at"][11:16] if len(md["sent_at"]) >= 16 else "Vừa xong"
+            tf = format_chat_time_fields(md["sent_at"], now_utc=now_utc, lang=user_lang)
+            md["sent_at_iso"] = tf["sent_at_iso"]
+            md["time_hm"] = tf["time_hm"]
+            md["date_key"] = tf["date_key"]
+            md["date_label"] = tf["date_label"]
+            md["full_label"] = tf["full_label"]
             messages.append(md)
 
         t_rows = conn.execute("""
@@ -797,7 +808,8 @@ def api_chat_send():
         conn.close()
         return jsonify({"ok": False, "error": "Không thể gửi tin nhắn do đã chặn hoặc bị chặn."}), 403
 
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    now_utc = utc_now()
+    now_str = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
     cur = conn.cursor()
     cur.execute("""
         INSERT INTO tin_nhan (ma_cuoc_tro_chuyen, ma_nguoi_gui, noi_dung, trang_thai, ngay_gui, thoi_gian_gui)
@@ -807,8 +819,9 @@ def api_chat_send():
     ins_m = cur.fetchone()
     msg_id = ins_m[0] if ins_m else cur.lastrowid
 
-    sender = conn.execute("SELECT ten_hien_thi, username FROM nguoi_dung WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
+    sender = conn.execute("SELECT ten_hien_thi, username, ngon_ngu_giao_dien FROM nguoi_dung WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
     sender_name = (sender["ten_hien_thi"] or sender["username"] or "Bạn học") if sender else "Bạn học"
+    user_lang = (sender["ngon_ngu_giao_dien"] if sender and sender["ngon_ngu_giao_dien"] else "vi")
     create_notification(
         conn,
         receiver_id,
@@ -821,11 +834,17 @@ def api_chat_send():
 
     conn.commit()
     conn.close()
+    tf = format_chat_time_fields(now_str, now_utc=now_utc, lang=user_lang)
     return jsonify({
         "ok": True,
         "msg_id": msg_id,
         "content": content,
-        "time_hm": now_str[11:16]
+        "sent_at_iso": tf["sent_at_iso"],
+        "time_hm": tf["time_hm"],
+        "date_key": tf["date_key"],
+        "date_label": tf["date_label"],
+        "full_label": tf["full_label"],
+        "conv_time_label": tf["conv_time_label"],
     })
 
 
@@ -860,6 +879,10 @@ def api_chat_poll(conv_id):
         ORDER BY t.ma_tin_nhan ASC
     """, (conv_id,)).fetchall()
 
+    user_row = conn.execute("SELECT ngon_ngu_giao_dien FROM nguoi_dung WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
+    user_lang = (user_row["ngon_ngu_giao_dien"] if user_row and user_row["ngon_ngu_giao_dien"] else "vi")
+    now_utc = utc_now()
+
     messages = []
     for m in raw_msgs:
         md = dict(m)
@@ -870,7 +893,13 @@ def api_chat_poll(conv_id):
             GROUP BY bieu_tuong
         """, (md["ma_tin_nhan"],)).fetchall()
         md["reactions"] = [dict(r) for r in reacts]
-        md["time_hm"] = md["sent_at"][11:16] if len(md["sent_at"]) >= 16 else "Vừa xong"
+        tf = format_chat_time_fields(md["sent_at"], now_utc=now_utc, lang=user_lang)
+        md["sent_at_iso"] = tf["sent_at_iso"]
+        md["time_hm"] = tf["time_hm"]
+        md["date_key"] = tf["date_key"]
+        md["date_label"] = tf["date_label"]
+        md["full_label"] = tf["full_label"]
+        md["conv_time_label"] = tf["conv_time_label"]
         messages.append(md)
 
     conn.close()
@@ -893,13 +922,10 @@ def api_chat_recall():
         conn.close()
         return jsonify({"ok": False}), 403
 
-    try:
-        sent_dt = datetime.strptime(msg["sent_at"], "%Y-%m-%d %H:%M:%S")
-        if (datetime.now() - sent_dt).total_seconds() > 300:
-            conn.close()
-            return jsonify({"ok": False, "error": "Chỉ được thu hồi tin nhắn trong vòng 5 phút sau khi gửi."}), 400
-    except Exception:
-        pass
+    sent_dt = parse_utc_dt(msg["sent_at"])
+    if sent_dt and (utc_now() - sent_dt).total_seconds() > 300:
+        conn.close()
+        return jsonify({"ok": False, "error": "Chỉ được thu hồi tin nhắn trong vòng 5 phút sau khi gửi."}), 400
 
     conn.execute("UPDATE tin_nhan SET trang_thai = 'Đã thu hồi' WHERE ma_tin_nhan = ?", (msg_id,))
     conn.commit()
