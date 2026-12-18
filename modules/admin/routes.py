@@ -1,7 +1,6 @@
 import csv
 import hashlib
 import io
-import os
 from datetime import datetime, timedelta
 from functools import wraps
 from flask import Blueprint, Response, flash, jsonify, redirect, render_template, request, session, url_for
@@ -12,17 +11,6 @@ from core.home_content_service import _is_pg, count_by_status, ensure_home_conte
 from core.image_utils import image_file_to_data_url
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
-
-
-@admin_bp.after_request
-def _add_admin_security_headers(response):
-    """Ngăn crawler lập chỉ mục, chặn nhúng iframe và không lưu cache cho toàn bộ cổng quản trị nội bộ."""
-    response.headers["X-Robots-Tag"] = "noindex, nofollow"
-    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-    response.headers["Pragma"] = "no-cache"
-    response.headers["X-Frame-Options"] = "DENY"
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    return response
 
 ADMIN_ROLES = ("Super Admin", "Moderator", "Data Analyst", "Supporter")
 
@@ -266,6 +254,7 @@ def ensure_admin_schema(conn):
             ma_bao_cao INTEGER PRIMARY KEY AUTOINCREMENT,
             ma_hien_thi TEXT NOT NULL,
             ma_nguoi_bao_cao INTEGER NOT NULL,
+            ma_nguoi_bi_bao_cao INTEGER,
             ten_doi_tac TEXT NOT NULL,
             trinh_do_doi_tac TEXT DEFAULT 'B1',
             nguon_vi_pham TEXT NOT NULL,
@@ -276,6 +265,10 @@ def ensure_admin_schema(conn):
             ngay_gui TEXT NOT NULL
         )
     """)
+
+    bc_cols = _table_columns(conn, "bao_cao_vi_pham")
+    if "ma_nguoi_bi_bao_cao" not in bc_cols:
+        conn.execute("ALTER TABLE bao_cao_vi_pham ADD COLUMN ma_nguoi_bi_bao_cao INTEGER")
 
     conn.execute("""
         CREATE TABLE IF NOT EXISTS phieu_ho_tro (
@@ -315,18 +308,24 @@ def ensure_admin_schema(conn):
     """)
 
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    # Chỉ khởi tạo tài khoản Super Admin đầu tiên từ biến môi trường (.env, không đẩy lên Git) khi bảng còn trống
-    if not conn.execute("SELECT 1 FROM quan_tri_vien LIMIT 1").fetchone():
-        boot_email = (os.getenv("ADMIN_BOOTSTRAP_EMAIL") or "").strip().lower()
-        boot_pw = (os.getenv("ADMIN_BOOTSTRAP_PASSWORD") or "").strip()
-        boot_name = (os.getenv("ADMIN_BOOTSTRAP_NAME") or "Super Admin").strip()
-        if boot_email and len(boot_pw) >= 6:
+    default_admins = [
+        ("admin@leatal.vn", "Minh Anh (Admin)", "Admin@123", "Super Admin"),
+        ("mod@leatal.vn", "Thu Hà (Moderator)", "Mod@123", "Moderator"),
+        ("analyst@leatal.vn", "Hoàng Nam (Analyst)", "Analyst@123", "Data Analyst"),
+        ("supporter@leatal.vn", "Lan Phương (Supporter)", "Supporter@123", "Supporter"),
+    ]
+    for email, name, raw_pw, role in default_admins:
+        exists = conn.execute(
+            "SELECT 1 FROM quan_tri_vien WHERE LOWER(email) = ?",
+            (email,),
+        ).fetchone()
+        if not exists:
             conn.execute(
                 """
                 INSERT INTO quan_tri_vien (email, ten_hien_thi, mat_khau_da_bam, vai_tro, ngay_tao)
-                VALUES (?, ?, ?, 'Super Admin', ?)
+                VALUES (?, ?, ?, ?, ?)
                 """,
-                (boot_email, boot_name, generate_password_hash(boot_pw), now_str),
+                (email, name, generate_password_hash(raw_pw), role, now_str),
             )
 
     # Quy tắc nghiệp vụ thực tế R1-R4 cho hệ thống kiểm duyệt tự động
@@ -359,62 +358,95 @@ def _sync_real_safety_queues(conn):
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     # 1. Đồng bộ báo cáo vi phạm thực từ người dùng (bao_cao_vi_pham)
-    user_reports = _safe_fetchall(
-        conn,
-        """
-        SELECT bc.ma_bao_cao, bc.ma_hien_thi, bc.ten_doi_tac, bc.trinh_do_doi_tac,
-               bc.nguon_vi_pham, bc.tieu_de_vi_pham, bc.mo_ta_chi_tiet, bc.trang_thai, bc.ngay_gui
-        FROM bao_cao_vi_pham bc
-        ORDER BY bc.ma_bao_cao DESC LIMIT 50
-        """,
-    )
+    bc_cols = _table_columns(conn, "bao_cao_vi_pham")
+    has_target_uid_col = "ma_nguoi_bi_bao_cao" in bc_cols
+    select_target_col = "bc.ma_nguoi_bi_bao_cao" if has_target_uid_col else "NULL AS ma_nguoi_bi_bao_cao"
+
+    try:
+        user_reports = conn.execute(
+            f"""
+            SELECT bc.ma_bao_cao, bc.ma_hien_thi, {select_target_col},
+                   bc.ten_doi_tac, bc.trinh_do_doi_tac, bc.nguon_vi_pham,
+                   bc.tieu_de_vi_pham, bc.mo_ta_chi_tiet, bc.trang_thai, bc.ngay_gui
+            FROM bao_cao_vi_pham bc
+            ORDER BY bc.ma_bao_cao DESC LIMIT 50
+            """
+        ).fetchall()
+    except Exception as exc:
+        print("[SYNC REPORTS ERROR - SELECT]", exc, flush=True)
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        user_reports = []
+
     for r in user_reports:
         code_id = (r["ma_hien_thi"] or "").strip()
         if not code_id or code_id == "#RP-NEW":
             code_id = f"#RP-{1042 + int(r['ma_bao_cao'])}"
-        if not conn.execute("SELECT 1 FROM hang_cho_vi_pham WHERE ma_ho_so = ?", (code_id,)).fetchone():
-            target_name = r["ten_doi_tac"] or "Người dùng LEATAL"
-            target_user = _safe_fetchall(
-                conn,
-                "SELECT ma_nguoi_dung FROM nguoi_dung WHERE LOWER(COALESCE(ten_hien_thi, '')) = LOWER(?) LIMIT 1",
-                (target_name,),
-            )
-            target_uid = target_user[0]["ma_nguoi_dung"] if target_user else None
 
-            # Quy tắc R2: đếm số báo cáo thực tế cùng nhắm vào đối tượng này
-            dup_count = _safe_scalar(
-                conn,
-                "SELECT COUNT(*) FROM bao_cao_vi_pham WHERE LOWER(ten_doi_tac) = LOWER(?)",
-                (target_name,),
-                default=1,
-            )
-            sla_mins = 20 if dup_count > 1 else (45 if "1-1" in (r["nguon_vi_pham"] or "") else 120)
-            st = "Đã xử lý" if r["trang_thai"] == "Đã xử lý" else "Chờ xử lý"
-            ev_hash = hashlib.sha256(f"{code_id}-{r['mo_ta_chi_tiet'] or ''}".encode()).hexdigest()
+        try:
+            if not conn.execute("SELECT 1 FROM hang_cho_vi_pham WHERE ma_ho_so = ?", (code_id,)).fetchone():
+                target_name = r["ten_doi_tac"] or "Người dùng LEATAL"
+                target_uid = r["ma_nguoi_bi_bao_cao"]
 
-            conn.execute(
-                """
-                INSERT INTO hang_cho_vi_pham (
-                    ma_ho_so, nguon_phat_sinh, ma_nguoi_bi_bao_cao, ten_doi_tuong, trinh_do,
-                    tien_su, ly_do, so_bao_cao_gop, han_sla_phut, trang_thai, so_mod_dong_thuan,
-                    sha256_bang_chung, ghi_chu_xu_ly, ngay_tao
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, '', ?)
-                """,
-                (
-                    code_id,
-                    r["nguon_vi_pham"] or "Từ phiên gọi 1-1",
-                    target_uid,
-                    target_name,
-                    r["trinh_do_doi_tac"] or "B1",
-                    f"Đã từng bị báo cáo {dup_count - 1} lần" if dup_count > 1 else "Chưa có",
-                    r["tieu_de_vi_pham"] or "Vi phạm quy tắc cộng đồng",
-                    max(1, int(dup_count)),
-                    sla_mins,
-                    st,
-                    ev_hash,
-                    r["ngay_gui"] or now_str,
-                ),
-            )
+                if not target_uid:
+                    target_user = _safe_fetchall(
+                        conn,
+                        "SELECT ma_nguoi_dung FROM nguoi_dung WHERE LOWER(COALESCE(ten_hien_thi, '')) = LOWER(?) LIMIT 1",
+                        (target_name,),
+                    )
+                    target_uid = target_user[0]["ma_nguoi_dung"] if target_user else None
+
+                # Quy tắc R2: ưu tiên gom nhóm theo ID thật (ma_nguoi_bi_bao_cao)
+                if target_uid and has_target_uid_col:
+                    dup_count = _safe_scalar(
+                        conn,
+                        "SELECT COUNT(*) FROM bao_cao_vi_pham WHERE ma_nguoi_bi_bao_cao = ?",
+                        (target_uid,),
+                        default=1,
+                    )
+                else:
+                    dup_count = _safe_scalar(
+                        conn,
+                        "SELECT COUNT(*) FROM bao_cao_vi_pham WHERE LOWER(ten_doi_tac) = LOWER(?)",
+                        (target_name,),
+                        default=1,
+                    )
+
+                sla_mins = 20 if dup_count > 1 else (45 if "1-1" in (r["nguon_vi_pham"] or "") else 120)
+                st = "Đã xử lý" if r["trang_thai"] == "Đã xử lý" else "Chờ xử lý"
+                ev_hash = hashlib.sha256(f"{code_id}-{r['mo_ta_chi_tiet'] or ''}".encode()).hexdigest()
+
+                conn.execute(
+                    """
+                    INSERT INTO hang_cho_vi_pham (
+                        ma_ho_so, nguon_phat_sinh, ma_nguoi_bi_bao_cao, ten_doi_tuong, trinh_do,
+                        tien_su, ly_do, so_bao_cao_gop, han_sla_phut, trang_thai, so_mod_dong_thuan,
+                        sha256_bang_chung, ghi_chu_xu_ly, ngay_tao
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, '', ?)
+                    """,
+                    (
+                        code_id,
+                        r["nguon_vi_pham"] or "Từ phiên gọi 1-1",
+                        target_uid,
+                        target_name,
+                        r["trinh_do_doi_tac"] or "B1",
+                        f"Đã từng bị báo cáo {dup_count - 1} lần" if dup_count > 1 else "Chưa có",
+                        r["tieu_de_vi_pham"] or "Vi phạm quy tắc cộng đồng",
+                        max(1, int(dup_count)),
+                        sla_mins,
+                        st,
+                        ev_hash,
+                        r["ngay_gui"] or now_str,
+                    ),
+                )
+        except Exception as exc:
+            print(f"[SYNC REPORTS ERROR - INSERT {code_id}]", exc, flush=True)
+            try:
+                conn.rollback()
+            except Exception:
+                pass
 
     # 2. Đồng bộ phiếu khiếu nại / an toàn thực từ phieu_ho_tro sang khieu_nai_quan_tri
     appeal_tickets = _safe_fetchall(
@@ -434,28 +466,35 @@ def _sync_real_safety_queues(conn):
     )
     for t in appeal_tickets:
         code_id = (t["ma_hien_thi"] or "").strip() or f"#KN-{t['ma_phieu']}"
-        if not conn.execute("SELECT 1 FROM khieu_nai_quan_tri WHERE ma_hien_thi = ?", (code_id,)).fetchone():
-            mapped_status = "Đã giải quyết" if t["trang_thai"] in ("Đã xử lý", "Đã phản hồi", "Đã đóng") else "Chờ xử lý"
-            conn.execute(
-                """
-                INSERT INTO khieu_nai_quan_tri (
-                    ma_hien_thi, ma_phieu_goc, ma_nguoi_gui, ten_nguoi_gui, email_nguoi_gui,
-                    loai_khieu_nai, noi_dung, trang_thai, phan_hoi, nguoi_xu_ly, ngay_tao
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?)
-                """,
-                (
-                    code_id,
-                    t["ma_phieu"],
-                    t["ma_nguoi_gui"],
-                    t["ten_hien_thi"] or f"Người học #{t['ma_nguoi_gui']}",
-                    t["email"] or "",
-                    t["tieu_de"] or t["danh_muc"],
-                    t["noi_dung"] or "",
-                    mapped_status,
-                    t["phan_hoi_ky_thuat"] or "",
-                    t["ngay_gui"] or now_str,
-                ),
-            )
+        try:
+            if not conn.execute("SELECT 1 FROM khieu_nai_quan_tri WHERE ma_hien_thi = ?", (code_id,)).fetchone():
+                mapped_status = "Đã giải quyết" if t["trang_thai"] in ("Đã xử lý", "Đã phản hồi", "Đã đóng") else "Chờ xử lý"
+                conn.execute(
+                    """
+                    INSERT INTO khieu_nai_quan_tri (
+                        ma_hien_thi, ma_phieu_goc, ma_nguoi_gui, ten_nguoi_gui, email_nguoi_gui,
+                        loai_khieu_nai, noi_dung, trang_thai, phan_hoi, nguoi_xu_ly, ngay_tao
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?)
+                    """,
+                    (
+                        code_id,
+                        t["ma_phieu"],
+                        t["ma_nguoi_gui"],
+                        t["ten_hien_thi"] or f"Người học #{t['ma_nguoi_gui']}",
+                        t["email"] or "",
+                        t["tieu_de"] or t["danh_muc"],
+                        t["noi_dung"] or "",
+                        mapped_status,
+                        t["phan_hoi_ky_thuat"] or "",
+                        t["ngay_gui"] or now_str,
+                    ),
+                )
+        except Exception as exc:
+            print(f"[SYNC APPEALS ERROR - INSERT {code_id}]", exc, flush=True)
+            try:
+                conn.rollback()
+            except Exception:
+                pass
 
     conn.commit()
 
@@ -1168,6 +1207,37 @@ def toggle_auto_rule():
     return redirect(url_for("admin.dashboard", tab="auto"))
 
 
+
+def _resolve_target_user_id(conn, row):
+    """Lấy ma_nguoi_bi_bao_cao từ hàng chờ; nếu NULL thì dò lại theo tên hiển thị hoặc username."""
+    target_uid = row["ma_nguoi_bi_bao_cao"]
+    if target_uid:
+        return target_uid
+
+    target_name = (row["ten_doi_tuong"] or "").strip()
+    if not target_name:
+        return None
+
+    found = conn.execute(
+        """
+        SELECT ma_nguoi_dung
+        FROM nguoi_dung
+        WHERE LOWER(COALESCE(ten_hien_thi, '')) = LOWER(?)
+           OR LOWER(COALESCE(username, '')) = LOWER(?)
+        LIMIT 1
+        """,
+        (target_name, target_name),
+    ).fetchone()
+    if found:
+        uid = found["ma_nguoi_dung"]
+        conn.execute(
+            "UPDATE hang_cho_vi_pham SET ma_nguoi_bi_bao_cao = ? WHERE ma_ho_so = ?",
+            (uid, row["ma_ho_so"]),
+        )
+        return uid
+    return None
+
+
 @admin_bp.route("/report/action", methods=["POST"])
 @admin_required
 def report_action():
@@ -1201,10 +1271,19 @@ def report_action():
                     """,
                     (final_note, now_str, ma_ho_so),
                 )
-                if row["ma_nguoi_bi_bao_cao"]:
+                target_uid = _resolve_target_user_id(conn, row)
+                if target_uid:
                     conn.execute(
                         "UPDATE nguoi_dung SET trang_thai_tai_khoan = 'Bị khóa' WHERE ma_nguoi_dung = ?",
-                        (row["ma_nguoi_bi_bao_cao"],),
+                        (target_uid,),
+                    )
+                    _notify_user(
+                        conn,
+                        target_uid,
+                        "safety",
+                        "Tài khoản đã bị khóa vĩnh viễn",
+                        final_note,
+                        "/safety/",
                     )
                 conn.execute(
                     "UPDATE bao_cao_vi_pham SET trang_thai = 'Đã xử lý', phan_hoi_xu_ly = ? WHERE ma_hien_thi = ?",
@@ -1254,11 +1333,21 @@ def report_action():
                 """,
                 (final_note, now_str, ma_ho_so),
             )
-            if decision == "temp_ban" and row["ma_nguoi_bi_bao_cao"]:
-                conn.execute(
-                    "UPDATE nguoi_dung SET trang_thai_tai_khoan = 'Tạm khóa' WHERE ma_nguoi_dung = ?",
-                    (row["ma_nguoi_bi_bao_cao"],),
-                )
+            if decision == "temp_ban":
+                target_uid = _resolve_target_user_id(conn, row)
+                if target_uid:
+                    conn.execute(
+                        "UPDATE nguoi_dung SET trang_thai_tai_khoan = 'Tạm khóa' WHERE ma_nguoi_dung = ?",
+                        (target_uid,),
+                    )
+                    _notify_user(
+                        conn,
+                        target_uid,
+                        "safety",
+                        "Tài khoản đã bị tạm khóa 7 ngày",
+                        final_note,
+                        "/safety/",
+                    )
             conn.execute(
                 "UPDATE bao_cao_vi_pham SET trang_thai = 'Đã xử lý', phan_hoi_xu_ly = ? WHERE ma_hien_thi = ?",
                 (final_note, ma_ho_so),
