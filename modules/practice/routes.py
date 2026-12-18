@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import wraps
 from flask import Blueprint, render_template, request, redirect, url_for, session, jsonify
 from core.database import get_db
@@ -57,6 +57,15 @@ def ensure_practice_schema(conn):
             PRIMARY KEY (ma_phien, ma_nguoi_dung)
         )
     """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS matching_queue (
+            ma_nguoi_dung INTEGER PRIMARY KEY,
+            ma_chu_de TEXT DEFAULT 'TOP-01',
+            trang_thai TEXT NOT NULL DEFAULT 'waiting',
+            ma_phien INTEGER,
+            updated_at TEXT NOT NULL
+        )
+    """)
     conn.commit()
 
 
@@ -111,6 +120,128 @@ def insert_tham_gia(conn, session_id, user_id, role, now_str):
     )
 
 
+def _find_waiting_partner(conn, uid, exclude_partner_id=0):
+    """Chỉ tìm người ĐANG CHỦ ĐỘNG bấm ghép đôi (waiting) và còn heartbeat trong 15 giây gần nhất."""
+    cutoff_str = (datetime.now() - timedelta(seconds=15)).strftime("%Y-%m-%d %H:%M:%S")
+    return conn.execute("""
+        SELECT mq.ma_nguoi_dung, mq.ma_chu_de, u.ten_hien_thi, u.ma_trinh_do
+        FROM matching_queue mq
+        JOIN nguoi_dung u ON u.ma_nguoi_dung = mq.ma_nguoi_dung
+        WHERE mq.trang_thai = 'waiting'
+          AND mq.ma_nguoi_dung NOT IN (?, ?)
+          AND mq.updated_at >= ?
+          AND u.trang_thai_tai_khoan = 'Hoạt động'
+          AND mq.ma_nguoi_dung NOT IN (
+              SELECT ma_nguoi_bi_chan FROM chan WHERE ma_nguoi_chan = ? AND ngay_bo_chan IS NULL
+              UNION
+              SELECT ma_nguoi_chan FROM chan WHERE ma_nguoi_bi_chan = ? AND ngay_bo_chan IS NULL
+          )
+        ORDER BY mq.updated_at ASC
+        LIMIT 1
+    """, (uid, exclude_partner_id, cutoff_str, uid, uid)).fetchone()
+
+
+@practice_bp.route("/api/match/join", methods=["POST"])
+@login_required
+def api_match_join():
+    uid = session["user_id"]
+    data = request.get_json(silent=True) or {}
+    topic_id = (data.get("topic_id") or "TOP-01").strip()
+
+    conn = get_db()
+    ensure_practice_schema(conn)
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    # Đưa bản thân vào hàng đợi chờ ghép
+    conn.execute("""
+        INSERT INTO matching_queue (ma_nguoi_dung, ma_chu_de, trang_thai, ma_phien, updated_at)
+        VALUES (?, ?, 'waiting', NULL, ?)
+        ON CONFLICT(ma_nguoi_dung)
+        DO UPDATE SET ma_chu_de = EXCLUDED.ma_chu_de,
+                      trang_thai = 'waiting',
+                      ma_phien = NULL,
+                      updated_at = EXCLUDED.updated_at
+    """, (uid, topic_id, now_str))
+
+    candidate = _find_waiting_partner(conn, uid)
+    if candidate:
+        partner_id = candidate["ma_nguoi_dung"]
+        row_new = conn.execute("""
+            INSERT INTO phien_luyen_tap (loai_phien, ma_chu_de, thoi_diem_bat_dau, thoi_diem_ket_noi, trang_thai)
+            VALUES ('Ghép cặp', ?, ?, ?, 'Đang gọi')
+            RETURNING ma_phien
+        """, (topic_id, now_str, now_str)).fetchone()
+        new_sid = row_new[0]
+
+        insert_tham_gia(conn, new_sid, uid, "Được ghép", now_str)
+        insert_tham_gia(conn, new_sid, partner_id, "Được ghép", now_str)
+
+        conn.execute("""
+            UPDATE matching_queue
+            SET trang_thai = 'matched', ma_phien = ?, updated_at = ?
+            WHERE ma_nguoi_dung IN (?, ?)
+        """, (new_sid, now_str, uid, partner_id))
+        conn.commit()
+        conn.close()
+        return jsonify({
+            "ok": True,
+            "matched": True,
+            "session_id": new_sid,
+            "partner_name": candidate["ten_hien_thi"] or "Bạn học LEATAL",
+            "partner_level": candidate["ma_trinh_do"] or "B1",
+        })
+
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "matched": False})
+
+
+@practice_bp.route("/api/match/status", methods=["GET"])
+@login_required
+def api_match_status():
+    uid = session["user_id"]
+    conn = get_db()
+    ensure_practice_schema(conn)
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    row = conn.execute(
+        "SELECT trang_thai, ma_phien FROM matching_queue WHERE ma_nguoi_dung = ?",
+        (uid,),
+    ).fetchone()
+
+    if not row:
+        conn.close()
+        return jsonify({"ok": True, "in_queue": False, "matched": False})
+
+    if row["trang_thai"] == "matched" and row["ma_phien"]:
+        sid = row["ma_phien"]
+        conn.execute("DELETE FROM matching_queue WHERE ma_nguoi_dung = ?", (uid,))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "in_queue": False, "matched": True, "session_id": sid})
+
+    # Cập nhật heartbeat để giữ trạng thái đang chờ
+    conn.execute(
+        "UPDATE matching_queue SET updated_at = ? WHERE ma_nguoi_dung = ? AND trang_thai = 'waiting'",
+        (now_str, uid),
+    )
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "in_queue": True, "matched": False})
+
+
+@practice_bp.route("/api/match/leave", methods=["POST"])
+@login_required
+def api_match_leave():
+    uid = session["user_id"]
+    conn = get_db()
+    ensure_practice_schema(conn)
+    conn.execute("DELETE FROM matching_queue WHERE ma_nguoi_dung = ?", (uid,))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+
 @practice_bp.route("/room")
 @practice_bp.route("/room/<int:session_id>")
 @login_required
@@ -122,6 +253,10 @@ def room(session_id=None):
     user = conn.execute("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ?", (uid,)).fetchone()
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     req_partner_id = request.args.get("partner_id", type=int)
+
+    # Xóa khỏi hàng đợi nếu đã vào phòng
+    conn.execute("DELETE FROM matching_queue WHERE ma_nguoi_dung = ?", (uid,))
+    conn.commit()
 
     phien = None
     partner = None
@@ -149,29 +284,42 @@ def room(session_id=None):
                 phien = existing_shared
             partner = conn.execute("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ?", (req_partner_id,)).fetchone()
 
-        if not phien:
-            if not partner:
-                partner = conn.execute("""
-                    SELECT * FROM nguoi_dung
-                    WHERE ma_nguoi_dung != ? AND trang_thai_tai_khoan = 'Hoạt động'
-                    ORDER BY ma_nguoi_dung ASC LIMIT 1
-                """, (uid,)).fetchone()
+            if not phien and partner:
+                row_new = conn.execute("""
+                    INSERT INTO phien_luyen_tap (loai_phien, ma_chu_de, thoi_diem_bat_dau, thoi_diem_ket_noi, trang_thai)
+                    VALUES ('Gọi bạn bè', 'TOP-01', ?, ?, 'Đang gọi')
+                    RETURNING ma_phien
+                """, (now_str, now_str)).fetchone()
+                new_sid = row_new[0]
+                insert_tham_gia(conn, new_sid, uid, "Được ghép", now_str)
+                insert_tham_gia(conn, new_sid, partner["ma_nguoi_dung"], "Được ghép", now_str)
+                conn.commit()
+                phien = conn.execute("SELECT * FROM phien_luyen_tap WHERE ma_phien = ?", (new_sid,)).fetchone()
+        else:
+            # Không có session_id và không phải mời gọi trực tiếp -> chỉ ghép với người đang waiting
+            candidate = _find_waiting_partner(conn, uid)
+            if not candidate:
+                conn.close()
+                return redirect(url_for("connect.lobby"))
 
-            partner_id = partner["ma_nguoi_dung"] if partner else uid
-            loai = "Gọi bạn bè" if req_partner_id else "Ghép cặp"
+            partner_id = candidate["ma_nguoi_dung"]
+            topic_id = candidate["ma_chu_de"] or "TOP-01"
             row_new = conn.execute("""
                 INSERT INTO phien_luyen_tap (loai_phien, ma_chu_de, thoi_diem_bat_dau, thoi_diem_ket_noi, trang_thai)
-                VALUES (?, 'TOP-01', ?, ?, 'Đang gọi')
+                VALUES ('Ghép cặp', ?, ?, ?, 'Đang gọi')
                 RETURNING ma_phien
-            """, (loai, now_str, now_str)).fetchone()
+            """, (topic_id, now_str, now_str)).fetchone()
             new_sid = row_new[0]
-
             insert_tham_gia(conn, new_sid, uid, "Được ghép", now_str)
-            if partner_id != uid:
-                insert_tham_gia(conn, new_sid, partner_id, "Được ghép", now_str)
-
+            insert_tham_gia(conn, new_sid, partner_id, "Được ghép", now_str)
+            conn.execute("""
+                UPDATE matching_queue
+                SET trang_thai = 'matched', ma_phien = ?, updated_at = ?
+                WHERE ma_nguoi_dung = ?
+            """, (new_sid, now_str, partner_id))
             conn.commit()
             phien = conn.execute("SELECT * FROM phien_luyen_tap WHERE ma_phien = ?", (new_sid,)).fetchone()
+            partner = conn.execute("SELECT * FROM nguoi_dung WHERE ma_nguoi_dung = ?", (partner_id,)).fetchone()
 
     topic_row = conn.execute("SELECT * FROM chu_de WHERE ma_chu_de = ?", (phien["ma_chu_de"] or "TOP-01",)).fetchone()
     topic_name = topic_row["ten_tieng_anh"] if topic_row else "Daily Life & Routines"
@@ -309,31 +457,13 @@ def api_next_partner():
             WHERE ma_phien = ?
         """, (now_str, duration_sec, session_id))
 
-    candidate = conn.execute("""
-        SELECT ma_nguoi_dung, ten_hien_thi, ma_trinh_do
-        FROM nguoi_dung
-        WHERE ma_nguoi_dung NOT IN (?, ?)
-          AND trang_thai_tai_khoan = 'Hoạt động'
-          AND ma_nguoi_dung NOT IN (
-              SELECT ma_nguoi_bi_chan FROM chan WHERE ma_nguoi_chan = ? AND ngay_bo_chan IS NULL
-              UNION
-              SELECT ma_nguoi_chan FROM chan WHERE ma_nguoi_bi_chan = ? AND ngay_bo_chan IS NULL
-          )
-        ORDER BY RANDOM()
-        LIMIT 1
-    """, (uid, current_partner_id, uid, uid)).fetchone()
+    # Chỉ ghép với người cũng đang bấm chờ ghép đôi (waiting)
+    candidate = _find_waiting_partner(conn, uid, exclude_partner_id=current_partner_id)
 
     if not candidate:
-        candidate = conn.execute("""
-            SELECT ma_nguoi_dung, ten_hien_thi, ma_trinh_do
-            FROM nguoi_dung
-            WHERE ma_nguoi_dung != ? AND trang_thai_tai_khoan = 'Hoạt động'
-            ORDER BY RANDOM() LIMIT 1
-        """, (uid,)).fetchone()
-
-    if not candidate:
+        conn.commit()
         conn.close()
-        return jsonify({"ok": False, "error": "Hiện chưa có người học trực tuyến khác."})
+        return jsonify({"ok": False, "error": "Hiện chưa có người học nào khác đang chờ ghép cặp."})
 
     row_new = conn.execute("""
         INSERT INTO phien_luyen_tap (loai_phien, ma_chu_de, thoi_diem_bat_dau, thoi_diem_ket_noi, trang_thai)
@@ -344,6 +474,12 @@ def api_next_partner():
 
     insert_tham_gia(conn, new_sid, uid, "Được ghép", now_str)
     insert_tham_gia(conn, new_sid, candidate["ma_nguoi_dung"], "Được ghép", now_str)
+
+    conn.execute("""
+        UPDATE matching_queue
+        SET trang_thai = 'matched', ma_phien = ?, updated_at = ?
+        WHERE ma_nguoi_dung = ?
+    """, (new_sid, now_str, candidate["ma_nguoi_dung"]))
 
     conn.commit()
     conn.close()

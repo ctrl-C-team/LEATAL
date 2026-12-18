@@ -228,7 +228,7 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #64748b; /* Mặc định xám khi chưa kiểm tra */
+    background: #64748b;
     display: inline-block;
     transition: background 0.2s ease, box-shadow 0.2s ease;
   }
@@ -661,7 +661,7 @@
         </div>
       </div>
 
-      <!-- Chủ đề luyện tập (KHÔNG tự tiện chọn sẵn) -->
+      <!-- Chủ đề luyện tập -->
       <div class="rail-block">
         <div class="rail-label">Chủ đề luyện tập</div>
         <div class="pill-group">
@@ -767,7 +767,7 @@
         <h1 class="radar-title">Luyện nói tiếng Anh 1-1</h1>
         <p class="radar-sub" id="lobbyStatusText">
           Đang có <strong id="ready-count">{{ ready_count | default(0) }}</strong> bạn học sẵn sàng
-          • Thời gian chờ <strong id="avg-wait">{{ avg_wait_sec | default('~15 giây') }}</strong>
+- Thời gian chờ <strong id="avg-wait">{{ avg_wait_sec | default('~15 giây') }}</strong>
         </p>
         <button type="button" id="startMatchBtn" class="btn-match-radar">
           Bắt đầu ghép đôi 1-1 →
@@ -1043,36 +1043,100 @@
   }
 
   let timer = null;
+  let matchPollTimer = null;
+  let isWaitingMatch = false;
+
+  function showMatchedUI(res) {
+    clearInterval(timer);
+    clearInterval(matchPollTimer);
+    timer = null;
+    matchPollTimer = null;
+    isWaitingMatch = false;
+
+    document.getElementById('partnerName').textContent = res.partner_name || 'Bạn học LEATAL';
+    document.getElementById('partnerLvl').textContent = res.partner_level || 'B1';
+    document.getElementById('enterRoomLink').href = `/practice/room/${res.session_id}`;
+    document.getElementById('searchingState').style.display = 'none';
+    document.getElementById('foundState').style.display = 'block';
+  }
+
   document.getElementById('startMatchBtn').addEventListener('click', () => {
     const form = document.getElementById('criteriaForm');
     const topics = Array.from(form.querySelectorAll('input[name="topics"]:checked')).map(el => el.value);
+    const topicId = topics.length > 0 ? topics[0] : 'TOP-01';
+
+    clearInterval(timer);
+    clearInterval(matchPollTimer);
+    isWaitingMatch = true;
+
     document.getElementById('searchingState').style.display = 'block';
     document.getElementById('foundState').style.display = 'none';
     document.getElementById('matchingModal').classList.add('open');
-    let s = 0; document.getElementById('waitSec').textContent = '0s';
-    timer = setInterval(() => { s++; document.getElementById('waitSec').textContent = s + 's'; }, 1000);
-    fetch("{{ url_for('connect.lobby') }}", { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: new FormData(form) })
-      .finally(() => {
-        setTimeout(() => {
-          fetch("{{ url_for('connect.api_match') }}", {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ topics })
-          }).then(r => r.json()).then(res => {
-            clearInterval(timer);
-            if (res.matched) {
-              document.getElementById('partnerName').textContent = res.partner_name;
-              document.getElementById('partnerLvl').textContent = res.partner_level;
-              document.getElementById('enterRoomLink').href = `/practice/room/${res.session_id}`;
-              document.getElementById('searchingState').style.display = 'none';
-              document.getElementById('foundState').style.display = 'block';
-            } else {
-              closeMatchModal();
-              alert(isEnLobby ? 'No matching online partner found right now.' : 'Chưa tìm thấy đối tác trực tuyến phù hợp.');
-            }
-          });
-        }, 1000);
+
+    let s = 0;
+    document.getElementById('waitSec').textContent = '0s';
+    timer = setInterval(() => {
+      s++;
+      document.getElementById('waitSec').textContent = s + 's';
+    }, 1000);
+
+    fetch("{{ url_for('connect.lobby') }}", {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      body: new FormData(form)
+    }).finally(() => {
+      fetch("/practice/api/match/join", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic_id: topicId, topics })
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (!isWaitingMatch) return;
+        if (res.matched && res.session_id) {
+          showMatchedUI(res);
+          return;
+        }
+        // Chưa có người chờ -> polling mỗi 2.5s để giữ heartbeat & đón đối tác mới
+        matchPollTimer = setInterval(() => {
+          if (!isWaitingMatch) {
+            clearInterval(matchPollTimer);
+            return;
+          }
+          fetch("/practice/api/match/status")
+            .then(r => r.json())
+            .then(st => {
+              if (!isWaitingMatch) return;
+              if (st.matched && st.session_id) {
+                showMatchedUI(st);
+              }
+            })
+            .catch(() => {});
+        }, 2500);
+      })
+      .catch(() => {
+        closeMatchModal();
+        alert(isEnLobby ? 'Connection error. Please try again.' : 'Lỗi kết nối khi ghép đôi. Vui lòng thử lại.');
       });
+    });
   });
-  function closeMatchModal() { clearInterval(timer); document.getElementById('matchingModal').classList.remove('open'); }
+
+  function closeMatchModal() {
+    clearInterval(timer);
+    clearInterval(matchPollTimer);
+    timer = null;
+    matchPollTimer = null;
+    if (isWaitingMatch) {
+      isWaitingMatch = false;
+      fetch("/practice/api/match/leave", { method: 'POST' }).catch(() => {});
+    }
+    document.getElementById('matchingModal').classList.remove('open');
+  }
+
+  window.addEventListener('beforeunload', () => {
+    if (isWaitingMatch && navigator.sendBeacon) {
+      navigator.sendBeacon("/practice/api/match/leave");
+    }
+  });
 </script>
 {% endblock %}
