@@ -32,7 +32,11 @@
             --warn-soft: #fffbeb;
             --danger: #b91c1c;
             --danger-soft: #fef2f2;
-            --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.04);
+            --shadow-card: 0 4px 18px rgba(15, 23, 42, 0.045);
+            --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.86), rgba(238, 242, 255, 0.62));
+            --glass-border: rgba(99, 102, 241, 0.28);
+            --glass-highlight: rgba(255, 255, 255, 0.92);
+            --glass-shadow: 0 10px 28px -8px rgba(91, 70, 255, 0.28), 0 2px 8px rgba(15, 23, 42, 0.05);
         }
 
         [data-theme="dark"] {
@@ -56,6 +60,10 @@
             --danger: #f87171;
             --danger-soft: rgba(239, 68, 68, 0.16);
             --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.35);
+            --glass-bg: linear-gradient(135deg, rgba(36, 42, 74, 0.78), rgba(91, 70, 255, 0.2));
+            --glass-border: rgba(165, 180, 252, 0.28);
+            --glass-highlight: rgba(255, 255, 255, 0.18);
+            --glass-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55), 0 0 18px rgba(124, 113, 255, 0.2);
         }
 
         * {
@@ -70,12 +78,12 @@
             color: var(--text-main);
             min-height: 100vh;
             display: flex;
-            transition: background-color 0.2s ease, color 0.2s ease;
+            transition: background-color 0.22s ease, color 0.22s ease;
         }
 
         /* ================= SIDEBAR TRÁI ĐỒNG BỘ ================= */
         .admin-sidebar {
-            width: 268px;
+            width: 274px;
             min-height: 100vh;
             background: var(--sb-bg);
             color: #e2e8f0;
@@ -155,13 +163,13 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 11px 18px 11px 13px;
+            padding: 11px 16px 11px 13px;
             border-radius: 16px 0 0 16px;
             text-decoration: none;
             color: #e2e8f0;
             font-size: 0.87rem;
             font-weight: 500;
-            transition: background-color 0.15s, color 0.15s;
+            transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
         }
 
         .sb-link:hover {
@@ -196,19 +204,75 @@
             box-shadow: 6px -6px 0 4px var(--bg-page);
         }
 
-        .sb-link-sub {
-            padding: 9px 18px 9px 30px;
-            font-size: 0.81rem;
-            color: #cbd5e1;
+        /* Mục cha có nút mở menu con (Kiểm duyệt vi phạm -> Báo cáo vi phạm & Nội dung Trang chủ) */
+        .sb-group-wrap {
+            display: flex;
+            flex-direction: column;
         }
 
-        .sb-sub-branch {
-            color: #64748b;
-            font-size: 0.85rem;
-            margin-right: 2px;
+        .sb-parent-btn {
+            width: 100%;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            text-align: left;
+            font-family: inherit;
         }
-        .sb-link.active .sb-sub-branch {
-            color: var(--sb-active-text);
+        .sb-parent-btn.has-active-child {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        .sb-parent-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            flex-shrink: 0;
+        }
+
+        .sb-chevron {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #cbd5e1;
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s;
+        }
+        .sb-group-wrap.open .sb-chevron {
+            transform: rotate(180deg);
+            background: rgba(124, 113, 255, 0.28);
+            color: #ffffff;
+        }
+
+        .sb-submenu {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            padding-left: 14px;
+            transition: max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, margin 0.22s ease;
+        }
+        .sb-group-wrap.open .sb-submenu {
+            max-height: 140px;
+            opacity: 1;
+            margin-top: 4px;
+            margin-bottom: 4px;
+        }
+
+        .sb-link-sub {
+            padding: 9px 16px 9px 14px;
+            font-size: 0.82rem;
+            color: #cbd5e1;
+            border-left: 2px solid rgba(148, 163, 184, 0.22);
+        }
+        .sb-link-sub.active {
+            border-left-color: transparent;
         }
 
         .sb-link-left {
@@ -248,12 +312,12 @@
             align-items: center;
             justify-content: center;
             color: #94a3b8;
-            opacity: 0.78;
+            opacity: 0.82;
             flex-shrink: 0;
         }
         .sb-link.active .sb-eye-ico {
             color: var(--sb-active-text);
-            opacity: 0.9;
+            opacity: 0.95;
         }
 
         .sb-bottom-box {
@@ -267,7 +331,7 @@
         .role-pill-box {
             padding: 9px 14px;
             border-radius: 999px;
-            background: rgba(255, 255, 255, 0.05);
+            background: rgba(255, 255, 255, 0.06);
             border: 1px solid rgba(255, 255, 255, 0.18);
             text-align: center;
             font-size: 0.8rem;
@@ -298,8 +362,10 @@
         }
 
         .admin-topbar {
-            height: 66px;
-            background: var(--bg-surface);
+            height: 68px;
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(14px) saturate(160%);
+            -webkit-backdrop-filter: blur(14px) saturate(160%);
             border-bottom: 1px solid var(--border-color);
             padding: 0 28px;
             display: flex;
@@ -309,6 +375,9 @@
             position: sticky;
             top: 0;
             z-index: 40;
+        }
+        [data-theme="dark"] .admin-topbar {
+            background: rgba(23, 26, 39, 0.82);
         }
 
         .topbar-left {
@@ -332,26 +401,86 @@
             justify-content: center;
         }
 
-        /* Viên nhộng khu vực riêng theo đối tượng ở Header */
+        /* Viên nhộng khu vực riêng theo đối tượng — hiệu ứng Liquid Glass nổi bật */
+        @keyframes liquidCapsuleIn {
+            0% {
+                opacity: 0;
+                transform: translateY(-4px) scale(0.96);
+                filter: blur(4px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                filter: blur(0);
+            }
+        }
+
+        @keyframes liquidSweep {
+            0% { transform: translateX(-140%) skewX(-22deg); }
+            100% { transform: translateX(260%) skewX(-22deg); }
+        }
+
+        @keyframes liquidCanvasIn {
+            0% {
+                opacity: 0;
+                transform: translateY(8px) scale(0.994);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
         .breadcrumb-capsule {
+            position: relative;
+            overflow: hidden;
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            padding: 8px 18px;
+            gap: 9px;
+            padding: 9px 20px;
             border-radius: 999px;
-            border: 1px solid var(--border-color);
-            background: var(--bg-surface);
-            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-            font-size: 0.86rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(18px) saturate(185%);
+            -webkit-backdrop-filter: blur(18px) saturate(185%);
+            box-shadow: var(--glass-shadow), inset 0 1px 1px var(--glass-highlight);
+            font-size: 0.87rem;
             color: var(--text-muted);
             white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
             max-width: 100%;
+            animation: liquidCapsuleIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+        }
+        .breadcrumb-capsule::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 45%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+            pointer-events: none;
+            animation: liquidSweep 1.15s ease-out 0.1s 1 forwards;
+        }
+        .breadcrumb-capsule:hover {
+            transform: translateY(-1px);
+            border-color: var(--primary);
+        }
+        .breadcrumb-capsule:hover::after {
+            animation: liquidSweep 0.85s ease-out forwards;
+        }
+        .capsule-glow-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #38bdf8, #5b46ff);
+            box-shadow: 0 0 10px rgba(91, 70, 255, 0.7);
+            flex-shrink: 0;
         }
         .breadcrumb-capsule strong {
             color: var(--text-main);
-            font-weight: 700;
+            font-weight: 800;
+            letter-spacing: -0.01em;
         }
 
         .topbar-right-tools {
@@ -365,7 +494,7 @@
             padding: 7px 14px;
             border-radius: 999px;
             background: var(--primary-soft);
-            border: 1px solid rgba(91, 70, 255, 0.2);
+            border: 1px solid rgba(91, 70, 255, 0.22);
             font-size: 0.8rem;
             font-weight: 700;
             color: var(--primary);
@@ -457,10 +586,13 @@
             z-index: 120;
             overflow: hidden;
         }
-        .top-popover.open { display: block; }
+        .top-popover.open {
+            display: block;
+            animation: liquidCapsuleIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
 
         .notif-popover { width: 360px; max-width: calc(100vw - 24px); }
-        .avatar-popover { width: 256px; padding: 8px; }
+        .avatar-popover { width: 268px; padding: 8px; }
 
         .notif-pop-head {
             padding: 14px 16px 10px;
@@ -534,24 +666,102 @@
             text-decoration: none;
             cursor: pointer;
             text-align: left;
+            font-family: inherit;
         }
         .pop-menu-item:hover { background: var(--bg-subtle); color: var(--primary); }
         .pop-menu-item.danger { color: var(--danger); }
         .pop-menu-item.danger:hover { background: var(--danger-soft); }
 
+        .theme-switch-pill {
+            margin-left: auto;
+            width: 34px;
+            height: 19px;
+            border-radius: 999px;
+            background: #cbd5e1;
+            position: relative;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+        [data-theme="dark"] .theme-switch-pill { background: var(--primary); }
+        .theme-switch-knob {
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            background: #ffffff;
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            transition: transform 0.2s;
+        }
+        [data-theme="dark"] .theme-switch-knob { transform: translateX(15px); }
+
         .content-canvas {
-            padding: 26px 32px 40px;
-            max-width: 1280px;
+            padding: 34px 40px 60px;
+            max-width: 1320px;
             width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+            animation: liquidCanvasIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        /* Thanh chuyển mục con theo cấu trúc Mục lớn -> Mục nhỏ */
+        .subtab-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px;
+            border-radius: 999px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            box-shadow: var(--glass-shadow), inset 0 1px 1px var(--glass-highlight);
+            width: fit-content;
+            max-width: 100%;
+            flex-wrap: wrap;
+        }
+        .subtab-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 18px;
+            border-radius: 999px;
+            text-decoration: none;
+            color: var(--text-muted);
+            font-size: 0.83rem;
+            font-weight: 700;
+            transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .subtab-item:hover {
+            color: var(--primary);
+            background: rgba(91, 70, 255, 0.08);
+        }
+        .subtab-item.active {
+            background: linear-gradient(135deg, #5b46ff, #6d5dfc);
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(91, 70, 255, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+        }
+        .subtab-badge {
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            background: rgba(100, 116, 139, 0.14);
+            color: inherit;
+        }
+        .subtab-item.active .subtab-badge {
+            background: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
         }
 
         .flash-banner {
-            padding: 11px 16px;
-            border-radius: 11px;
-            margin-bottom: 16px;
+            padding: 12px 18px;
+            border-radius: 12px;
             font-size: 0.84rem;
             font-weight: 700;
             border: 1px solid transparent;
+            backdrop-filter: blur(8px);
         }
         .flash-banner.success { background: var(--success-soft); color: var(--success); border-color: rgba(16, 185, 129, 0.25); }
         .flash-banner.warning { background: var(--warn-soft); color: var(--warn); border-color: rgba(245, 158, 11, 0.25); }
@@ -562,9 +772,8 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            padding: 11px 16px;
-            border-radius: 12px;
-            margin-bottom: 18px;
+            padding: 12px 18px;
+            border-radius: 14px;
             background: var(--warn-soft);
             color: var(--warn);
             border: 1px solid rgba(245, 158, 11, 0.28);
@@ -575,13 +784,14 @@
         @media (max-width: 960px) {
             .admin-sidebar {
                 position: fixed;
-                left: -280px;
+                left: -285px;
                 transition: left 0.22s ease;
             }
             .admin-sidebar.open { left: 0; }
             .mobile-menu-btn { display: inline-flex; }
             .admin-topbar { padding: 0 16px; }
-            .content-canvas { padding: 20px 16px 32px; }
+            .content-canvas { padding: 22px 16px 36px; gap: 18px; }
+            .breadcrumb-capsule { padding: 7px 14px; font-size: 0.8rem; }
         }
     </style>
     {% block extra_styles %}{% endblock %}
@@ -596,6 +806,8 @@
     </svg>
 </span>
 {%- endmacro %}
+
+{% set mod_group_active = active_nav in ('queue', 'auto', 'sanctions', 'home_content') %}
 
 <!-- ================= SIDEBAR ĐỒNG BỘ THEO VAI TRÒ ================= -->
 <aside class="admin-sidebar" id="adminSidebar">
@@ -646,32 +858,53 @@
                 {{ eye_icon() }}
             </a>
 
-            <a href="{{ url_for('admin.dashboard', tab='queue') }}" class="sb-link {% if active_nav in ('queue', 'auto') %}active{% endif %}">
-                <span class="sb-link-left">
-                    <span class="sb-ico">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <!-- Kiểm duyệt vi phạm: có nút mở 2 phần con (Báo cáo vi phạm & Nội dung Trang chủ) -->
+            <div class="sb-group-wrap {% if mod_group_active %}open{% endif %}" id="sbModGroup">
+                <button type="button"
+                        class="sb-link sb-parent-btn {% if mod_group_active %}has-active-child{% endif %}"
+                        id="sbModToggleBtn"
+                        aria-expanded="{{ 'true' if mod_group_active else 'false' }}">
+                    <span class="sb-link-left">
+                        <span class="sb-ico">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        </span>
+                        <span>Kiểm duyệt vi phạm</span>
                     </span>
-                    <span>Kiểm duyệt vi phạm</span>
-                </span>
-                {% if perm_for('queue') == 'view' %}
-                    {{ eye_icon() }}
-                {% else %}
-                    <span class="sb-count-pill">{{ sb_counts.queue }}</span>
-                {% endif %}
-            </a>
+                    <span class="sb-parent-right">
+                        {% if perm_for('queue') == 'view' and perm_for('home_content') == 'view' %}
+                            {{ eye_icon() }}
+                        {% else %}
+                            <span class="sb-count-pill">{{ sb_counts.mod_total }}</span>
+                        {% endif %}
+                        <span class="sb-chevron">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </span>
+                    </span>
+                </button>
 
-            <!-- Chức năng con của Kiểm duyệt viên -->
-            <a href="{{ url_for('admin.home_content') }}" class="sb-link sb-link-sub {% if active_nav == 'home_content' %}active{% endif %}">
-                <span class="sb-link-left">
-                    <span class="sb-sub-branch">↳</span>
-                    <span>Nội dung Trang chủ</span>
-                </span>
-                {% if perm_for('home_content') == 'view' %}
-                    {{ eye_icon() }}
-                {% else %}
-                    <span class="sb-count-pill">{{ sb_counts.home_pending }}</span>
-                {% endif %}
-            </a>
+                <div class="sb-submenu" id="sbModSubmenu">
+                    <a href="{{ url_for('admin.dashboard', tab='queue') }}" class="sb-link sb-link-sub {% if active_nav in ('queue', 'auto', 'sanctions') %}active{% endif %}">
+                        <span class="sb-link-left">
+                            <span>Báo cáo vi phạm</span>
+                        </span>
+                        {% if perm_for('queue') == 'view' %}
+                            {{ eye_icon() }}
+                        {% else %}
+                            <span class="sb-count-pill">{{ sb_counts.queue }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="{{ url_for('admin.home_content') }}" class="sb-link sb-link-sub {% if active_nav == 'home_content' %}active{% endif %}">
+                        <span class="sb-link-left">
+                            <span>Nội dung Trang chủ</span>
+                        </span>
+                        {% if perm_for('home_content') == 'view' %}
+                            {{ eye_icon() }}
+                        {% else %}
+                            <span class="sb-count-pill">{{ sb_counts.home_pending }}</span>
+                        {% endif %}
+                    </a>
+                </div>
+            </div>
 
             <a href="{{ url_for('admin.dashboard', tab='appeals') }}" class="sb-link {% if active_nav == 'appeals' %}active{% endif %}">
                 <span class="sb-link-left">
@@ -728,6 +961,7 @@
         <div class="topbar-left">
             <button type="button" class="mobile-menu-btn" onclick="document.getElementById('adminSidebar').classList.toggle('open')" aria-label="Mở menu">☰</button>
             <div class="breadcrumb-capsule">
+                <span class="capsule-glow-dot"></span>
                 <span>{{ breadcrumb_section }}</span>
                 <span>/</span>
                 <strong>{{ breadcrumb_page }}</strong>
@@ -736,10 +970,6 @@
 
         <div class="topbar-right-tools">
             <div class="session-countdown-pill" id="sessionTimerPill">Phiên: 27:15</div>
-
-            <button type="button" class="top-circle-btn" id="adminThemeToggle" title="Chuyển đổi giao diện Sáng / Tối" aria-label="Chuyển đổi giao diện">
-                <span id="adminThemeIcon">🌙</span>
-            </button>
 
             <div class="menu-anchor">
                 <button type="button" class="top-circle-btn" id="adminNotifBtn" title="Thông báo quản trị" aria-label="Thông báo">
@@ -788,6 +1018,7 @@
                     <button type="button" class="pop-menu-item" id="adminMenuThemeBtn">
                         <span id="adminMenuThemeIcon">🌙</span>
                         <span id="adminMenuThemeText">Chế độ tối (Dark Mode)</span>
+                        <span class="theme-switch-pill"><span class="theme-switch-knob"></span></span>
                     </button>
                     <a href="{{ url_for('admin.logout') }}" class="pop-menu-item danger">
                         <span>↪</span>
@@ -831,13 +1062,30 @@
     updateSessionClock();
     setInterval(updateSessionClock, 1000);
 
-    // 2. Chuyển đổi giao diện Sáng / Tối đồng bộ
+    // 2. Mở / đóng menu con của Kiểm duyệt vi phạm (Báo cáo vi phạm & Nội dung Trang chủ)
+    (function () {
+        const group = document.getElementById('sbModGroup');
+        const btn = document.getElementById('sbModToggleBtn');
+        const isChildActive = {{ 'true' if mod_group_active else 'false' }};
+        if (!group || !btn) return;
+
+        if (!isChildActive && localStorage.getItem('leatal_admin_mod_open') === '1') {
+            group.classList.add('open');
+            btn.setAttribute('aria-expanded', 'true');
+        }
+
+        btn.addEventListener('click', () => {
+            const isOpen = group.classList.toggle('open');
+            btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            localStorage.setItem('leatal_admin_mod_open', isOpen ? '1' : '0');
+        });
+    })();
+
+    // 3. Chuyển đổi giao diện Sáng / Tối duy nhất trong menu Avatar
     function syncAdminThemeUI() {
         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        const ico = document.getElementById('adminThemeIcon');
         const mIco = document.getElementById('adminMenuThemeIcon');
         const mTxt = document.getElementById('adminMenuThemeText');
-        if (ico) ico.textContent = isDark ? '☀️' : '🌙';
         if (mIco) mIco.textContent = isDark ? '☀️' : '🌙';
         if (mTxt) mTxt.textContent = isDark ? 'Chế độ sáng (Light Mode)' : 'Chế độ tối (Dark Mode)';
     }
@@ -848,10 +1096,9 @@
         syncAdminThemeUI();
     }
     syncAdminThemeUI();
-    document.getElementById('adminThemeToggle')?.addEventListener('click', toggleAdminTheme);
     document.getElementById('adminMenuThemeBtn')?.addEventListener('click', toggleAdminTheme);
 
-    // 3. Popover Thông báo & Avatar Admin
+    // 4. Popover Thông báo & Avatar Admin
     const notifBtn = document.getElementById('adminNotifBtn');
     const notifPop = document.getElementById('adminNotifPopover');
     const avatarBtn = document.getElementById('adminAvatarBtn');

@@ -1,31 +1,36 @@
 {% extends "admin/base_admin.html" %}
-{% block title %}Kiểm duyệt nội dung Trang chủ · LEATAL Admin{% endblock %}
+{% block title %}Nội dung Trang chủ · LEATAL Admin{% endblock %}
 
 {% block extra_styles %}
 <style>
     .hc-page-head {
       display: flex;
       justify-content: space-between;
-      align-items: flex-end;
-      gap: 16px;
-      margin-bottom: 18px;
+      align-items: flex-start;
+      gap: 18px;
       flex-wrap: wrap;
     }
-    .hc-page-head h1 { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
-    .hc-page-head p { margin: 4px 0 0; color: var(--text-muted); font-size: 0.86rem; }
+    .hc-page-head h1 { margin: 0; font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; }
+    .hc-page-head p { margin: 6px 0 0; color: var(--text-muted); font-size: 0.87rem; }
+
+    .hc-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
 
     .hc-card {
       background: var(--bg-surface);
       border: 1px solid var(--border-color);
-      border-radius: 16px;
-      padding: 18px 20px;
-      margin-bottom: 18px;
+      border-radius: 18px;
+      padding: 22px 24px;
       box-shadow: var(--shadow-card);
     }
     .hc-card-title {
-      font-weight: 700;
-      font-size: 0.94rem;
-      margin: 0 0 12px;
+      font-weight: 800;
+      font-size: 0.96rem;
+      margin: 0 0 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -35,7 +40,7 @@
     .api-bar {
       display: grid;
       grid-template-columns: 200px 1fr 1fr 110px auto;
-      gap: 10px;
+      gap: 12px;
       align-items: end;
     }
     .field label {
@@ -43,13 +48,13 @@
       font-size: 0.76rem;
       font-weight: 700;
       color: var(--text-muted);
-      margin-bottom: 5px;
+      margin-bottom: 6px;
     }
     .input, .hc-select, .hc-textarea {
       width: 100%;
-      padding: 9px 11px;
+      padding: 9px 12px;
       border: 1px solid var(--border-color);
-      border-radius: 9px;
+      border-radius: 10px;
       font-size: 0.86rem;
       font-family: inherit;
       background: var(--bg-surface);
@@ -64,10 +69,10 @@
 
     .btn {
       border: 1px solid transparent;
-      border-radius: 9px;
-      padding: 9px 14px;
+      border-radius: 10px;
+      padding: 9px 15px;
       font-size: 0.82rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -76,8 +81,12 @@
       white-space: nowrap;
     }
     .btn-sm { padding: 6px 10px; font-size: 0.76rem; border-radius: 8px; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary {
+      background: linear-gradient(135deg, #5b46ff, #6d5dfc);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(91, 70, 255, 0.25);
+    }
+    .btn-primary:hover { opacity: 0.92; }
     .btn-success { background: var(--success-soft); color: var(--success); border-color: rgba(16, 185, 129, 0.3); }
     .btn-outline { background: var(--bg-surface); color: var(--text-main); border-color: var(--border-color); }
     .btn-outline:hover { background: var(--bg-subtle); }
@@ -88,15 +97,14 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 14px;
+      gap: 14px;
       flex-wrap: wrap;
     }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
     .tab {
       text-decoration: none;
-      padding: 8px 14px;
-      border-radius: 10px;
+      padding: 8px 15px;
+      border-radius: 11px;
       font-size: 0.82rem;
       font-weight: 700;
       color: var(--text-muted);
@@ -113,23 +121,29 @@
       background: rgba(100,116,139,0.16);
     }
     .tab.active .count { background: rgba(255,255,255,0.24); }
-    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-pills {
+      display: inline-flex;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      flex-wrap: wrap;
+    }
     .pill {
       text-decoration: none;
       font-size: 0.76rem;
-      padding: 5px 11px;
+      padding: 6px 12px;
       border-radius: 99px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-color);
       color: var(--text-muted);
-      font-weight: 600;
+      font-weight: 700;
     }
-    .pill.active { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+    .pill.active { background: var(--bg-surface); color: var(--primary); box-shadow: 0 2px 8px rgba(91, 70, 255, 0.14); }
 
     .table-wrap { overflow-x: auto; }
     .hc-table { width: 100%; border-collapse: collapse; min-width: 780px; }
     .hc-table th, .hc-table td {
-      padding: 13px 14px;
+      padding: 15px 16px;
       text-align: left;
       vertical-align: top;
       border-bottom: 1px solid var(--border-soft);
@@ -148,9 +162,9 @@
 
     .badge {
       display: inline-block;
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 99px;
-      font-size: 0.7rem;
+      font-size: 0.71rem;
       font-weight: 700;
       background: var(--bg-subtle);
       color: var(--text-muted);
@@ -160,19 +174,19 @@
     .badge-challenge { background: rgba(249, 115, 22, 0.14); color: #ea580c; }
     .badge-tip { background: var(--success-soft); color: var(--success); }
     .badge-flag { background: var(--danger-soft); color: var(--danger); margin-top: 4px; }
-    .meta-sub { font-size: 0.76rem; color: var(--text-muted); margin-top: 4px; }
+    .meta-sub { font-size: 0.77rem; color: var(--text-muted); margin-top: 4px; line-height: 1.45; }
     .actions-col { display: flex; flex-wrap: wrap; gap: 6px; }
-    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
     .form-grid .full { grid-column: 1 / -1; }
-    .editor-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+    .editor-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
     .lookup-row { display: flex; gap: 8px; align-items: center; }
-    .empty-state { text-align: center; padding: 36px 16px; color: var(--text-muted); font-size: 0.88rem; }
+    .empty-state { text-align: center; padding: 42px 20px; color: var(--text-muted); font-size: 0.88rem; }
 
     .hc-modal-backdrop {
       position: fixed;
       inset: 0;
       background: rgba(15, 23, 42, 0.55);
-      backdrop-filter: blur(3px);
+      backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -184,13 +198,13 @@
       background: var(--bg-surface);
       width: 100%;
       max-width: 440px;
-      border-radius: 16px;
-      padding: 20px;
+      border-radius: 18px;
+      padding: 24px;
       border: 1px solid var(--border-color);
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
     }
     .hc-modal h3 { margin: 0 0 8px; font-size: 1.05rem; }
-    .hc-modal p { margin: 0 0 12px; color: var(--text-muted); font-size: 0.84rem; }
+    .hc-modal p { margin: 0 0 14px; color: var(--text-muted); font-size: 0.84rem; }
 
     @media (max-width: 900px) {
       .api-bar { grid-template-columns: 1fr; }
@@ -204,27 +218,47 @@
 
 <div class="hc-page-head">
   <div>
-    <h1>Kiểm duyệt nội dung Trang chủ</h1>
-    <p>Chức năng con của Kiểm duyệt viên: quản lý từ vựng, câu hỏi mở và mẹo giao tiếp trước khi hiển thị.</p>
+    <h1>Nội dung Trang chủ</h1>
+    <p>Mục con của Kiểm duyệt vi phạm: quản lý Từ vựng, Câu hỏi mở, Thử thách tuần và Mẹo giao tiếp thực chiến.</p>
   </div>
   {% if can_edit_home %}
+  <div class="hc-head-actions">
+    <button type="button" class="btn btn-outline" onclick="togglePanel('apiPanel')">⚡ Kéo gợi ý từ API</button>
     <button type="button" class="btn btn-primary" onclick="toggleEditor(true)">+ Thêm nội dung thủ công</button>
+  </div>
   {% endif %}
+</div>
+
+<div class="subtab-bar">
+  <a href="{{ url_for('admin.dashboard', tab='queue') }}" class="subtab-item">
+    <span>Báo cáo vi phạm</span>
+    <span class="subtab-badge">{{ sb_counts.queue }}</span>
+  </a>
+  <a href="{{ url_for('admin.dashboard', tab='auto') }}" class="subtab-item">
+    <span>Giám sát tự động</span>
+  </a>
+  <a href="{{ url_for('admin.dashboard', tab='sanctions') }}" class="subtab-item">
+    <span>Chế tài &amp; Mở khóa</span>
+  </a>
+  <a href="{{ url_for('admin.home_content') }}" class="subtab-item active">
+    <span>Nội dung Trang chủ</span>
+    <span class="subtab-badge">{{ counts.get('cho_duyet', 0) }}</span>
+  </a>
 </div>
 
 {% if not can_edit_home %}
 <div class="readonly-banner">
   <span>👁️</span>
-  <span>Vai trò <strong>{{ admin_role }}</strong> chỉ có quyền xem danh sách nội dung Trang chủ. Chỉ Super Admin và Moderator mới có quyền kéo API, chỉnh sửa, duyệt hoặc xóa.</span>
+  <span>Vai trò <strong>{{ admin_role }}</strong> chỉ có quyền xem danh sách nội dung Trang chủ. Chỉ Moderator mới có quyền kéo API, chỉnh sửa, duyệt hoặc xóa.</span>
 </div>
 {% endif %}
 
 {% if can_edit_home %}
-<!-- Thanh kéo gợi ý từ API -->
-<section class="hc-card">
+<!-- Panel kéo gợi ý từ API (ẩn gọn mặc định, mở khi bấm nút) -->
+<section id="apiPanel" class="hc-card" style="display:none;">
   <div class="hc-card-title">
     <span>Kéo bản nháp từ API (Gemini · Datamuse · Free Dictionary · Tatoeba · AdviceSlip · MyMemory)</span>
-    <span class="badge">Luôn đẩy vào Chờ duyệt</span>
+    <button type="button" class="btn btn-outline btn-sm" onclick="togglePanel('apiPanel', false)">Thu gọn</button>
   </div>
   <form method="POST" action="{{ url_for('admin.home_content_fetch_api') }}" class="api-bar">
     <div class="field">
@@ -251,7 +285,7 @@
   </form>
 </section>
 
-<!-- Form thêm / sửa thủ công -->
+<!-- Form thêm / sửa thủ công (chỉ mở khi đang sửa hoặc bấm + Thêm) -->
 <section id="editorPanel" class="hc-card" style="{% if not edit_item %}display:none;{% endif %}">
   <div class="hc-card-title">
     <span>{% if edit_item %}Chỉnh sửa nội dung #{{ edit_item.ma_noi_dung }}{% else %}Thêm nội dung mới{% endif %}</span>
@@ -521,7 +555,7 @@
   {% else %}
     <div class="empty-state">
       Chưa có nội dung nào trong mục <strong>{{ status_labels.get(active_tab) }}</strong>.
-      {% if can_edit_home %}Hãy kéo gợi ý từ API ở trên hoặc bấm <strong>+ Thêm nội dung thủ công</strong>.{% endif %}
+      {% if can_edit_home %}Bấm <strong>⚡ Kéo gợi ý từ API</strong> hoặc <strong>+ Thêm nội dung thủ công</strong> ở góc trên.{% endif %}
     </div>
   {% endif %}
 </section>
@@ -550,6 +584,14 @@
 
 {% block scripts %}
 <script>
+    function togglePanel(id, forceShow) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const show = typeof forceShow === 'boolean' ? forceShow : (el.style.display === 'none');
+      el.style.display = show ? 'block' : 'none';
+      if (show) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     function toggleEditor(show) {
       const panel = document.getElementById('editorPanel');
       if (!panel) return;

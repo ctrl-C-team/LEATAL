@@ -297,20 +297,6 @@
                 </div>
             </form>
         </div>
-
-        <div class="adm-card">
-            <h2>Giao diện hiển thị</h2>
-            <p class="adm-card-sub">Đồng bộ chế độ Sáng / Tối trên toàn bộ cổng quản trị LEATAL.</p>
-            <div class="theme-switch-box">
-                <div>
-                    <div style="font-weight: 700; font-size: 0.88rem;" id="profileThemeStatus">Đang dùng giao diện Sáng</div>
-                    <div style="font-size: 0.76rem; color: var(--text-muted);">Bạn cũng có thể đổi nhanh trên thanh tiêu đề.</div>
-                </div>
-                <button type="button" class="btn-adm btn-adm-outline" onclick="toggleAdminTheme(); syncProfileThemeLabel();">
-                    Chuyển giao diện
-                </button>
-            </div>
-        </div>
     </div>
 </div>
 {% endblock %}
@@ -333,15 +319,5 @@
         };
         reader.readAsDataURL(input.files[0]);
     }
-
-    function syncProfileThemeLabel() {
-        const el = document.getElementById('profileThemeStatus');
-        if (!el) return;
-        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        el.textContent = isDark ? 'Đang dùng giao diện Tối (Dark Mode)' : 'Đang dùng giao diện Sáng (Light Mode)';
-    }
-    syncProfileThemeLabel();
-    document.getElementById('adminThemeToggle')?.addEventListener('click', () => setTimeout(syncProfileThemeLabel, 10));
-    document.getElementById('adminMenuThemeBtn')?.addEventListener('click', () => setTimeout(syncProfileThemeLabel, 10));
 </script>
 {% endblock %}
