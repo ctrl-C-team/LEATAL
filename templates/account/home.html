@@ -476,6 +476,13 @@ title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
     justify-content: space-between;
     gap: 24px;
   }
+  .challenge-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
   .challenge-pill {
     display: inline-flex;
     align-items: center;
@@ -486,7 +493,16 @@ title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
     color: #fde68a;
     font-size: 0.76rem;
     font-weight: 700;
-    margin-bottom: 10px;
+  }
+  .challenge-days-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: rgba(224, 231, 255, 0.92);
+    font-size: 0.73rem;
+    font-weight: 600;
   }
   .challenge-title {
     font-size: 1.65rem;
@@ -499,8 +515,44 @@ title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
     line-height: 1.6;
     max-width: 660px;
   }
+  .challenge-progress-wrap {
+    margin-top: 14px;
+    max-width: 440px;
+  }
+  .challenge-progress-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #e0e7ff;
+    margin-bottom: 6px;
+  }
+  .challenge-progress-track {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    overflow: hidden;
+  }
+  .challenge-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #a5b4fc, #34d399);
+    transition: width 0.3s ease;
+  }
+  .challenge-actions-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+  }
   .btn-challenge {
     flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
     padding: 14px 24px;
     border-radius: 999px;
     border: none;
@@ -520,6 +572,19 @@ title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
   .btn-challenge.joined {
     background: #34d399;
     color: #0f172a;
+  }
+  .btn-challenge-leave {
+    background: none;
+    border: none;
+    color: rgba(224, 231, 255, 0.72);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 6px;
+    text-decoration: underline;
+  }
+  .btn-challenge-leave:hover {
+    color: #fff;
   }
 
   .tips-grid {
@@ -948,29 +1013,80 @@ title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
 
   <!-- SECTION 3: THỬ THÁCH TUẦN & MẸO GIAO TIẾP -->
   <section style="display: flex; flex-direction: column; gap: 36px">
-    <div class="challenge-banner">
-      <div>
-        <div class="challenge-pill">
-          🔥 {{ 'Weekly Challenge' if is_en else 'Thử thách tuần này' }}
+    {% set ch = daily.get('challenge') %}
+    {% set cs = daily.get('challenge_state') or {} %}
+    {% set ch_unit = cs.get('unit_en', 'min') if is_en else cs.get('unit_vi', 'phút') %}
+    <div class="challenge-banner" id="weeklyChallengeCard" data-challenge-id="{{ cs.get('ma_noi_dung', 0) }}" data-join-id="{{ cs.get('ma_tham_gia', 0) }}">
+      <div style="flex:1; min-width:0;">
+        <div class="challenge-meta-row">
+          <div class="challenge-pill">
+            🔥 {{ 'Weekly Challenge' if is_en else 'Thử thách tuần này' }}
+          </div>
+          {% if cs.get('days_left') %}
+          <span class="challenge-days-chip">
+            {{ (cs['days_left'] ~ 'd left') if is_en else ('Còn ' ~ cs['days_left'] ~ ' ngày') }}
+          </span>
+          {% endif %}
+          {% if cs.get('completed_weeks_count', 0) > 0 %}
+          <span class="challenge-days-chip" style="color:#a7f3d0;">
+            ✓ {{ (cs['completed_weeks_count'] ~ ' weeks done') if is_en else ('Đạt ' ~ cs['completed_weeks_count'] ~ ' tuần') }}
+          </span>
+          {% endif %}
         </div>
-        {% set ch = daily.get('challenge') %}
-        <h2 class="challenge-title">
-          {{ (ch.tieu_de_en if is_en else ch.tieu_de_vi) if ch else ('15 minutes of confident small talk' if is_en else '15 phút tự tin mở lời') }}
+        <h2 class="challenge-title" id="challengeTitleEl">
+          {{ (ch.tieu_de_en if is_en else ch.tieu_de_vi) if ch else ('15 minutes of confident small talk' if is_en else '15 phút luyện nói tự tin tuần này') }}
         </h2>
-        <p class="challenge-desc">
-          {{ (ch.noi_dung_en if is_en else ch.noi_dung_vi) if ch else ('Spend at least 15 minutes this week asking 3 open-ended questions in your calls. Focus on natural flow, not perfect grammar!' if is_en else 'Dành ít nhất 15 phút trong tuần này để chủ động đặt 3 câu hỏi mở cho bạn đối thoại. Không cần hoàn hảo ngữ pháp, chỉ cần giữ nhịp trò chuyện tự nhiên!') }}
+        <p class="challenge-desc" id="challengeDescEl">
+          {{ (ch.noi_dung_en if is_en else ch.noi_dung_vi) if ch else ('Spend at least 15 minutes in 1-on-1 calls this week. Focus on natural flow, not perfect grammar!' if is_en else 'Hoàn thành ít nhất 15 phút gọi luyện nói 1-1 trong tuần này. Tập trung vào nhịp trò chuyện tự nhiên!') }}
         </p>
+
+        <div class="challenge-progress-wrap" id="challengeProgressWrap" style="{% if not cs.get('joined') %}display:none;{% endif %}">
+          <div class="challenge-progress-top">
+            <span id="challengeProgressStatus">
+              {% if cs.get('completed') %}
+                ✓ {{ 'Completed this week!' if is_en else 'Đã hoàn thành thử thách tuần này' }}
+              {% else %}
+                {{ 'Progress this week' if is_en else 'Tiến độ tuần này' }}
+              {% endif %}
+            </span>
+            <span id="challengeProgressText">
+              {{ cs.get('current_value', 0) }} / {{ cs.get('target_value', 15) }} {{ ch_unit }} ({{ cs.get('percent', 0) }}%)
+            </span>
+          </div>
+          <div class="challenge-progress-track">
+            <div class="challenge-progress-fill" id="challengeProgressFill" style="width: {{ cs.get('percent', 0) }}%;"></div>
+          </div>
+        </div>
       </div>
-      <button
-        type="button"
-        id="challengeBtn"
-        class="btn-challenge"
-        onclick="toggleChallenge()"
-      >
-        <span id="challengeLabel"
-          >{{ 'Join challenge' if is_en else 'Tham gia thử thách' }}</span
-        >
-      </button>
+
+      <div class="challenge-actions-col" id="challengeActionsCol">
+        {% if not cs.get('joined') %}
+        <button type="button" id="challengeJoinBtn" class="btn-challenge" onclick="updateChallenge('join')">
+          {{ 'Join challenge' if is_en else 'Tham gia thử thách' }}
+        </button>
+        {% if cs.get('has_other_challenges') %}
+        <button type="button" class="btn-challenge-leave" onclick="updateChallenge('next')">
+          ↻ {{ 'Switch challenge' if is_en else 'Đổi thử thách khác' }}
+        </button>
+        {% endif %}
+        {% elif cs.get('completed') %}
+        <a href="{{ url_for('connect.lobby') }}" class="btn-challenge joined">
+          ✓ {{ 'Completed · Practice more →' if is_en else 'Hoàn thành · Luyện tiếp →' }}
+        </a>
+        {% if cs.get('has_other_challenges') %}
+        <button type="button" class="btn-challenge-leave" onclick="updateChallenge('next')">
+          ↻ {{ 'Try another challenge' if is_en else 'Làm thử thách khác' }}
+        </button>
+        {% endif %}
+        {% else %}
+        <a href="{{ url_for('connect.lobby') }}" class="btn-challenge">
+          {{ 'Start speaking →' if is_en else 'Vào luyện nói ngay →' }}
+        </a>
+        <button type="button" class="btn-challenge-leave" onclick="updateChallenge('leave')">
+          {{ 'Leave challenge' if is_en else 'Hủy tham gia' }}
+        </button>
+        {% endif %}
+      </div>
     </div>
 
     <div>
@@ -1201,18 +1317,91 @@ title %}{{ 'Home - LEATAL' if is_en else 'Trang chủ - LEATAL' }}{% endblock %}
       showToast((IS_EN ? 'Pronouncing: ' : 'Đang phát âm: ') + '"' + text + '"');
   }
 
-  let joinedChallenge = false;
-  function toggleChallenge() {
-      joinedChallenge = !joinedChallenge;
-      const btn = document.getElementById('challengeBtn');
-      const lbl = document.getElementById('challengeLabel');
-      btn.classList.toggle('joined', joinedChallenge);
-      if (joinedChallenge) {
-          lbl.textContent = IS_EN ? '✓ Joined challenge' : '✓ Đã tham gia thử thách';
-          showToast(IS_EN ? 'Awesome! You joined this week’s challenge.' : 'Tuyệt vời! Bạn đã tham gia thử thách tuần này.');
-      } else {
-          lbl.textContent = IS_EN ? 'Join challenge' : 'Tham gia thử thách';
-          showToast(IS_EN ? 'Left the weekly challenge.' : 'Đã hủy tham gia thử thách.');
+  async function updateChallenge(action) {
+      const card = document.getElementById('weeklyChallengeCard');
+      const challengeId = card ? Number(card.getAttribute('data-challenge-id') || 0) : 0;
+      const joinId = card ? Number(card.getAttribute('data-join-id') || 0) : 0;
+      const lobbyUrl = {{ url_for('connect.lobby') | tojson }};
+      try {
+          const res = await fetch({{ url_for('profile.home_challenge_toggle') | tojson }}, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: action, ma_tham_gia: joinId, ma_noi_dung: challengeId })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok || !data.state) {
+              showToast(data.error || (IS_EN ? 'Unable to update weekly challenge.' : 'Không thể cập nhật thử thách tuần.'));
+              return;
+          }
+          const st = data.state;
+          if (card) {
+              card.setAttribute('data-challenge-id', String(st.ma_noi_dung || 0));
+              card.setAttribute('data-join-id', String(st.ma_tham_gia || 0));
+          }
+          if (st.challenge) {
+              const titleEl = document.getElementById('challengeTitleEl');
+              const descEl = document.getElementById('challengeDescEl');
+              if (titleEl) {
+                  titleEl.textContent = (IS_EN ? st.challenge.tieu_de_en : st.challenge.tieu_de_vi) || st.challenge.tieu_de_en || '';
+              }
+              if (descEl) {
+                  descEl.textContent = (IS_EN ? st.challenge.noi_dung_en : st.challenge.noi_dung_vi) || st.challenge.noi_dung_en || '';
+              }
+          }
+          const unit = IS_EN ? (st.unit_en || 'min') : (st.unit_vi || 'phút');
+          const progressWrap = document.getElementById('challengeProgressWrap');
+          const progressStatus = document.getElementById('challengeProgressStatus');
+          const progressText = document.getElementById('challengeProgressText');
+          const progressFill = document.getElementById('challengeProgressFill');
+          const actionsCol = document.getElementById('challengeActionsCol');
+
+          if (progressWrap) progressWrap.style.display = st.joined ? 'block' : 'none';
+          if (progressStatus) {
+              progressStatus.textContent = st.completed
+                  ? (IS_EN ? '✓ Completed this week!' : '✓ Đã hoàn thành thử thách tuần này')
+                  : (IS_EN ? 'Progress this week' : 'Tiến độ tuần này');
+          }
+          if (progressText) {
+              progressText.textContent = st.current_value + ' / ' + st.target_value + ' ' + unit + ' (' + st.percent + '%)';
+          }
+          if (progressFill) progressFill.style.width = st.percent + '%';
+
+          if (actionsCol) {
+              if (!st.joined) {
+                  let html = '<button type="button" id="challengeJoinBtn" class="btn-challenge" onclick="updateChallenge(\'join\')">' +
+                      (IS_EN ? 'Join challenge' : 'Tham gia thử thách') + '</button>';
+                  if (st.has_other_challenges) {
+                      html += '<button type="button" class="btn-challenge-leave" onclick="updateChallenge(\'next\')">↻ ' +
+                          (IS_EN ? 'Switch challenge' : 'Đổi thử thách khác') + '</button>';
+                  }
+                  actionsCol.innerHTML = html;
+              } else if (st.completed) {
+                  let html = '<a href="' + lobbyUrl + '" class="btn-challenge joined">' +
+                      (IS_EN ? '✓ Completed · Practice more →' : '✓ Hoàn thành · Luyện tiếp →') + '</a>';
+                  if (st.has_other_challenges) {
+                      html += '<button type="button" class="btn-challenge-leave" onclick="updateChallenge(\'next\')">↻ ' +
+                          (IS_EN ? 'Try another challenge' : 'Làm thử thách khác') + '</button>';
+                  }
+                  actionsCol.innerHTML = html;
+              } else {
+                  actionsCol.innerHTML = '<a href="' + lobbyUrl + '" class="btn-challenge">' +
+                      (IS_EN ? 'Start speaking →' : 'Vào luyện nói ngay →') + '</a>' +
+                      '<button type="button" class="btn-challenge-leave" onclick="updateChallenge(\'leave\')">' +
+                      (IS_EN ? 'Leave challenge' : 'Hủy tham gia') + '</button>';
+              }
+          }
+
+          if (action === 'join') {
+              showToast(st.completed
+                  ? (IS_EN ? 'Awesome! You have already met this week’s goal!' : 'Tuyệt vời! Bạn đã đạt chỉ tiêu của thử thách tuần này!')
+                  : (IS_EN ? 'Joined this week’s challenge! Start a call to track progress.' : 'Đã tham gia thử thách tuần! Hệ thống sẽ tự ghi nhận khi bạn luyện nói.'));
+          } else if (action === 'next') {
+              showToast(IS_EN ? 'Switched to another challenge for your account.' : 'Đã chuyển sang thử thách khác cho tài khoản của bạn.');
+          } else {
+              showToast(IS_EN ? 'Left the weekly challenge.' : 'Đã hủy tham gia thử thách tuần.');
+          }
+      } catch (err) {
+          showToast(IS_EN ? 'Network error updating challenge.' : 'Lỗi kết nối khi cập nhật thử thách.');
       }
   }
 

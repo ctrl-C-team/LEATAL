@@ -5,7 +5,7 @@ import re
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 
 API_TIMEOUT = 8
 USER_AGENT = "LEATAL-Moderation/1.0"
@@ -1008,12 +1008,35 @@ def _is_active_today(item, today):
     return True
 
 
-def _pick_cycle_items(rows, target_day, limit):
-    """Chọn mục theo lịch cố định (ưu tiên) và xoay vòng tự động theo chu kỳ ngày."""
+def _week_bounds(today=None):
+    """Trả về (tuan_iso, monday_dt, days_left_in_week) theo tuần ISO hiện tại (Thứ 2 -> Chủ nhật)."""
+    if today:
+        try:
+            ref_date = datetime.strptime(today[:10], "%Y-%m-%d").date()
+        except ValueError:
+            ref_date = datetime.now().date()
+    else:
+        ref_date = datetime.now().date()
+
+    iso_year, iso_week, _ = ref_date.isocalendar()
+    monday_date = ref_date - timedelta(days=ref_date.weekday())
+    monday_dt = datetime.combine(monday_date, datetime.min.time())
+    days_left = max(1, 7 - ref_date.weekday())
+    return f"{iso_year}-W{iso_week:02d}", monday_dt, days_left
+
+
+def _pick_cycle_items(rows, target_day, limit, cycle_mode="day"):
+    """Chọn mục theo lịch cố định (ưu tiên) và xoay vòng tự động theo ngày hoặc tuần ISO."""
     try:
-        cycle_index = datetime.strptime(target_day, "%Y-%m-%d").date().toordinal()
+        ref_date = datetime.strptime(target_day, "%Y-%m-%d").date()
     except ValueError:
-        cycle_index = datetime.now().date().toordinal()
+        ref_date = datetime.now().date()
+
+    if cycle_mode == "week":
+        iso_year, iso_week, _ = ref_date.isocalendar()
+        cycle_index = iso_year * 53 + iso_week
+    else:
+        cycle_index = ref_date.toordinal()
 
     pinned = [
         r for r in rows
@@ -1044,7 +1067,7 @@ def get_approved_home_bundle(conn, today=None):
     limits = {"word": 1, "icebreaker": 4, "challenge": 1, "tip": 3}
 
     for loai, limit in limits.items():
-        order_clause = "ma_noi_dung ASC" if loai in ("icebreaker", "tip") else "ngay_cap_nhat DESC, ma_noi_dung DESC"
+        order_clause = "ma_noi_dung ASC" if loai in ("icebreaker", "challenge", "tip") else "ngay_cap_nhat DESC, ma_noi_dung DESC"
         cur = conn.execute(
             f"""
             SELECT {CONTENT_SELECT_SQL}
@@ -1060,7 +1083,9 @@ def get_approved_home_bundle(conn, today=None):
             continue
 
         if loai in ("icebreaker", "tip"):
-            picked = _pick_cycle_items(rows, target_day, limit)
+            picked = _pick_cycle_items(rows, target_day, limit, cycle_mode="day")
+        elif loai == "challenge":
+            picked = _pick_cycle_items(rows, target_day, limit, cycle_mode="week")
         else:
             scheduled = [r for r in rows if _is_active_today(r, target_day)]
             picked = (scheduled if scheduled else rows)[:limit]
@@ -1097,3 +1122,36 @@ def generate_word_drafts(topic="communication", count=10, exclude_words=None):
             drafts.append(draft)
             existing.add(draft["tieu_de_en"].strip().lower())
     return drafts
+
+
+def pin_content_for_today(conn, ma_noi_dung, today=None):
+    """Ghim 1 mục đã duyệt (hoặc chuyển sang duyệt) để hiển thị ngay hôm nay (phục vụ kiểm duyệt/test nhanh)."""
+    target_day = (today or _today_str())[:10]
+    item = get_content_item(conn, ma_noi_dung)
+    if not item:
+        return None
+    loai = item["loai_noi_dung"]
+    # Gỡ ghim hôm nay trên các mục cùng loại khác
+    conn.execute(
+        """
+        UPDATE noi_dung_trang_chu
+        SET ngay_bat_dau = '', ngay_ket_thuc = ''
+        WHERE loai_noi_dung = ? AND ngay_bat_dau = ? AND ngay_ket_thuc = ? AND ma_noi_dung != ?
+        """,
+        (loai, target_day, target_day, ma_noi_dung),
+    )
+    now = _now_str()
+    conn.execute(
+        """
+        UPDATE noi_dung_trang_chu
+        SET trang_thai = 'da_duyet',
+            ngay_bat_dau = ?,
+            ngay_ket_thuc = ?,
+            ngay_duyet = CASE WHEN ngay_duyet = '' THEN ? ELSE ngay_duyet END,
+            ngay_cap_nhat = ?
+        WHERE ma_noi_dung = ?
+        """,
+        (target_day, target_day, now, now, ma_noi_dung),
+    )
+    conn.commit()
+    return item

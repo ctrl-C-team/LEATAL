@@ -16,10 +16,12 @@ from core.home_content_service import (
     generate_word_drafts,
     get_content_item,
     list_content_items,
+    pin_content_for_today,
     translate_en_to_vi,
     update_content_item,
     update_content_status,
 )
+from core.weekly_challenge_service import CHALLENGE_TARGET_TYPES, generate_challenge_drafts
 from modules.admin.routes import (
     _require_manage,
     admin_bp,
@@ -57,6 +59,15 @@ def _build_meta_from_form(loai, form, existing_meta=None):
         meta["hints"] = [line.strip() for line in raw_hints.splitlines() if line.strip()][:4]
     elif loai == "challenge":
         meta["badge"] = (form.get("badge") or "Thử thách tuần này").strip()
+        t_type = (form.get("target_type") or "practice_minutes").strip()
+        if t_type not in CHALLENGE_TARGET_TYPES:
+            t_type = "practice_minutes"
+        meta["target_type"] = t_type
+        try:
+            t_val = max(1, int(form.get("target_value") or CHALLENGE_TARGET_TYPES[t_type]["default_target"]))
+        except (TypeError, ValueError):
+            t_val = CHALLENGE_TARGET_TYPES[t_type]["default_target"]
+        meta["target_value"] = t_val
     elif loai == "tip":
         raw_mins = (form.get("read_minutes") or "2").strip()
         meta["read_minutes"] = raw_mins if raw_mins.isdigit() else "2"
@@ -103,6 +114,7 @@ def home_content():
         edit_item=edit_item,
         type_labels=TYPE_LABELS,
         status_labels=STATUS_LABELS,
+        challenge_target_types=CHALLENGE_TARGET_TYPES,
         **shell,
     )
 
@@ -124,7 +136,7 @@ def home_content_fetch_api():
     try:
         ensure_home_content_schema(conn)
 
-        if mode in ("icebreaker", "tip"):
+        if mode in ("icebreaker", "challenge", "tip"):
             existing_rows = conn.execute(
                 "SELECT tieu_de_en FROM noi_dung_trang_chu WHERE loai_noi_dung = ?",
                 (mode,),
@@ -132,6 +144,13 @@ def home_content_fetch_api():
             exclude_titles = {r[0] for r in existing_rows if r[0]}
             if mode == "icebreaker":
                 drafts = generate_icebreaker_drafts(
+                    topic=topic,
+                    count=batch_count,
+                    exclude_titles=exclude_titles,
+                    keyword=custom_word,
+                )
+            elif mode == "challenge":
+                drafts = generate_challenge_drafts(
                     topic=topic,
                     count=batch_count,
                     exclude_titles=exclude_titles,
@@ -386,3 +405,39 @@ def home_content_delete(item_id):
 
     flash("Đã xóa vĩnh viễn nội dung khỏi cơ sở dữ liệu.", "info")
     return redirect(url_for("admin.home_content", tab=return_tab))
+
+
+@admin_bp.route("/home-content/<int:item_id>/pin-today", methods=["POST"])
+@admin_required
+def home_content_pin_today(item_id):
+    if not _require_manage("home_content"):
+        return redirect(url_for("admin.home_content"))
+    return_loai = request.form.get("return_loai", "all")
+    if return_loai != "all" and return_loai not in ALLOWED_TYPES:
+        return_loai = "all"
+
+    conn = get_db()
+    try:
+        ensure_home_content_schema(conn)
+        item = pin_content_for_today(conn, item_id)
+        if not item:
+            flash("Không tìm thấy nội dung cần hiển thị.", "warning")
+            return redirect(url_for("admin.home_content", tab="da_duyet", loai=return_loai))
+        if item.get("loai_noi_dung") == "challenge":
+            try:
+                conn.execute("DELETE FROM tham_gia_thu_thach WHERE trang_thai = 'dang_chon'")
+            except Exception:
+                pass
+        write_audit_log(
+            conn,
+            session.get("admin_id"),
+            session.get("admin_email", ""),
+            "Ghim nội dung Trang chủ hôm nay",
+            f"ID {item_id} | {item['tieu_de_en']}",
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    flash("Đã đặt mục này hiển thị ngay trên Trang chủ hôm nay.", "success")
+    return redirect(url_for("admin.home_content", tab="da_duyet", loai=return_loai))

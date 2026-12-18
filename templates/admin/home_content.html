@@ -266,6 +266,7 @@
       <select id="api_mode" name="api_mode" class="hc-select">
         <option value="word">Từ vựng (4 API)</option>
         <option value="icebreaker">Câu hỏi mở hôm nay (API)</option>
+        <option value="challenge">Thử thách tuần (API)</option>
         <option value="tip">Mẹo giao tiếp thực chiến (API)</option>
       </select>
     </div>
@@ -370,6 +371,20 @@
         <label for="f_badge">Nhãn trên banner</label>
         <input id="f_badge" class="input" type="text" name="badge"
                value="{{ edit_item.meta.get('badge', 'Thử thách tuần này') if edit_item else 'Thử thách tuần này' }}">
+      </div>
+      <div class="field type-field type-challenge">
+        <label for="f_target_type">Loại chỉ tiêu tự động</label>
+        {% set cur_tt = edit_item.meta.get('target_type', 'practice_minutes') if edit_item else 'practice_minutes' %}
+        <select id="f_target_type" name="target_type" class="hc-select">
+          {% for tt_code, tt_info in (challenge_target_types or {}).items() %}
+          <option value="{{ tt_code }}" {% if cur_tt == tt_code %}selected{% endif %}>{{ tt_info.label_vi }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field type-field type-challenge">
+        <label for="f_target_value">Mục tiêu cần đạt (số)</label>
+        <input id="f_target_value" class="input" type="number" min="1" max="500" name="target_value"
+               value="{{ edit_item.meta.get('target_value', 15) if edit_item else 15 }}">
       </div>
 
       <!-- Trường riêng cho Mẹo giao tiếp -->
@@ -495,6 +510,14 @@
                 {% if item.meta.get('hints') %}
                   <div class="meta-sub">Gợi ý: {{ item.meta.get('hints') | length }} câu</div>
                 {% endif %}
+                {% if item.loai_noi_dung == 'challenge' %}
+                  {% set ch_tt = item.meta.get('target_type', 'practice_minutes') %}
+                  {% set ch_spec = (challenge_target_types or {}).get(ch_tt, {}) %}
+                  <div class="meta-sub">
+                    Chỉ tiêu: <strong>{{ item.meta.get('target_value', ch_spec.get('default_target', 15)) }} {{ ch_spec.get('unit_vi', 'phút') }}</strong>
+                    ({{ ch_spec.get('label_vi', 'Luyện nói trong tuần') }})
+                  </div>
+                {% endif %}
                 {% if item.loai_noi_dung == 'tip' %}
                   <div class="meta-sub">
                     {{ item.meta.get('icon', '💡') }} · {{ item.meta.get('read_minutes', '2') }} phút đọc
@@ -527,6 +550,13 @@
                       <button type="submit" class="btn btn-success btn-sm">
                         {% if active_tab == 'luu_tru' %}Khôi phục đăng{% else %}Duyệt đăng{% endif %}
                       </button>
+                    </form>
+                  {% endif %}
+
+                  {% if active_tab == 'da_duyet' and item.loai_noi_dung in ('challenge', 'word') %}
+                    <form method="POST" action="{{ url_for('admin.home_content_pin_today', item_id=item.ma_noi_dung) }}">
+                      <input type="hidden" name="return_loai" value="{{ active_loai }}">
+                      <button type="submit" class="btn btn-outline btn-sm" title="Ưu tiên hiển thị mục này trên Trang chủ ngay hôm nay">Hiển thị ngay</button>
                     </form>
                   {% endif %}
 

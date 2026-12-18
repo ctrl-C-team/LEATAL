@@ -11,18 +11,23 @@ from functools import wraps
 import requests
 from dotenv import load_dotenv
 from PIL import Image
-from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from core.database import get_db
 from core.mailer import send_otp_email
 from core.home_content_service import ensure_home_content_schema, get_approved_home_bundle
+from core.weekly_challenge_service import get_user_challenge_view, perform_challenge_action
 
-def _get_safe_home_bundle(_=None):
+def _get_safe_home_bundle(uid=None):
     _c = get_db()
     try:
         ensure_home_content_schema(_c)
-        return get_approved_home_bundle(_c)
+        bundle = get_approved_home_bundle(_c)
+        ch_view = get_user_challenge_view(_c, uid)
+        bundle["challenge"] = ch_view["challenge"]
+        bundle["challenge_state"] = ch_view["state"]
+        return bundle
     finally:
         _c.close()
 
@@ -520,7 +525,35 @@ def home():
         st += 1
         d -= timedelta(days=1)
     fb = "Not set" if u["ngon_ngu_giao_dien"] == "en" else "Chưa cập nhật"
-    return render_template("account/home.html", user=u, level_name=lv[0] if lv else fb, goal_name=gl[0] if gl else fb, total_calls=calls, total_friends=friends, streak_days=st, profile_ready=is_profile_complete(u), daily=_get_safe_home_bundle(conn))
+    return render_template("account/home.html", user=u, level_name=lv[0] if lv else fb, goal_name=gl[0] if gl else fb, total_calls=calls, total_friends=friends, streak_days=st, profile_ready=is_profile_complete(u), daily=_get_safe_home_bundle(uid))
+
+
+@profile_bp.route("/home/challenge", methods=["POST"])
+@login_required
+def home_challenge_toggle():
+    uid = session["user_id"]
+    payload = request.get_json(silent=True) or request.form or {}
+    action = (payload.get("action") or "join").strip()
+    if action not in ("join", "leave", "next"):
+        action = "join"
+    try:
+        ma_tham_gia = int(payload.get("ma_tham_gia") or 0)
+    except (TypeError, ValueError):
+        ma_tham_gia = 0
+    try:
+        ma_noi_dung = int(payload.get("ma_noi_dung") or 0)
+    except (TypeError, ValueError):
+        ma_noi_dung = 0
+
+    conn = get_db()
+    try:
+        state = perform_challenge_action(conn, uid, ma_tham_gia=ma_tham_gia, ma_noi_dung=ma_noi_dung, action=action)
+    finally:
+        conn.close()
+
+    if not state:
+        return jsonify({"ok": False, "error": "Chưa có thử thách tuần nào đang hoạt động."}), 404
+    return jsonify({"ok": True, "state": state})
 
 
 # ================= 1. HỒ SƠ CÁ NHÂN (ẢNH 1: TK-02) =================
