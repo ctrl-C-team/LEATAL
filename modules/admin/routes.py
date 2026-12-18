@@ -512,7 +512,9 @@ def _notify_user(conn, user_id, notif_type, title, body, link="/safety/"):
             """,
             (user_id, notif_type, title, body, link, now_str),
         )
-    except Exception:
+        conn.commit()
+    except Exception as exc:
+        print(f"[NOTIFY_USER ERROR] uid={user_id}: {exc}", flush=True)
         try:
             conn.rollback()
         except Exception:
@@ -779,21 +781,27 @@ def dashboard():
         (f"{today_prefix}%",),
     )
 
-    reports = []
-    for item in all_reports:
-        if flt == "urgent" and (item["han_sla_phut"] or 0) > 60:
-            continue
-        if flt == "consensus" and item["trang_thai"] != "Chờ Mod thứ 2":
-            continue
-        if flt == "call" and "1-1" not in (item["nguon_phat_sinh"] or ""):
-            continue
-        if q and (
-            q not in item["ma_ho_so"].lower()
-            and q not in item["ten_doi_tuong"].lower()
-            and q not in item["ly_do"].lower()
-        ):
-            continue
-        reports.append(item)
+    if tab == "queue" and flt == "resolved":
+        reports = _safe_fetchall(
+            conn,
+            "SELECT * FROM hang_cho_vi_pham WHERE trang_thai = 'Đã xử lý' ORDER BY ngay_xu_ly DESC",
+        )
+    else:
+        reports = []
+        for item in all_reports:
+            if flt == "urgent" and (item["han_sla_phut"] or 0) > 60:
+                continue
+            if flt == "consensus" and item["trang_thai"] != "Chờ Mod thứ 2":
+                continue
+            if flt == "call" and "1-1" not in (item["nguon_phat_sinh"] or ""):
+                continue
+            if q and (
+                q not in item["ma_ho_so"].lower()
+                and q not in item["ten_doi_tuong"].lower()
+                and q not in item["ly_do"].lower()
+            ):
+                continue
+            reports.append(item)
 
     pending_count = len(all_reports)
     urgent_count = sum(1 for x in all_reports if (x["han_sla_phut"] or 0) <= 60)
@@ -1079,6 +1087,8 @@ def sanction_action():
             detail_msg = f"User #{uid} ({user_row['email']}): {user_row['trang_thai_tai_khoan']} -> {new_status}"
             if reason:
                 detail_msg += f" | Lý do: {reason}"
+            write_audit_log(conn, session.get("admin_id"), session.get("admin_email"), status_action_label, detail_msg)
+            conn.commit()
             _notify_user(
                 conn,
                 uid,
@@ -1087,8 +1097,6 @@ def sanction_action():
                 reason or f"Kiểm duyệt viên đã cập nhật trạng thái tài khoản của bạn thành '{new_status}'.",
                 "/safety/",
             )
-            write_audit_log(conn, session.get("admin_id"), session.get("admin_email"), status_action_label, detail_msg)
-            conn.commit()
             flash(f"Đã cập nhật chế tài người học #{uid} ({user_row['ten_hien_thi'] or user_row['email']}) -> '{new_status}'.", "success")
         conn.close()
 
@@ -1286,21 +1294,10 @@ def report_action():
                     "UPDATE nguoi_dung SET trang_thai_tai_khoan = 'Bị khóa' WHERE ma_nguoi_dung = ?",
                     (target_uid,),
                 )
-                _notify_user(
-                    conn,
-                    target_uid,
-                    "safety",
-                    "Tài khoản đã bị khóa vĩnh viễn",
-                    final_note,
-                    "/safety/",
-                )
             conn.execute(
                 "UPDATE bao_cao_vi_pham SET trang_thai = 'Đã xử lý', phan_hoi_xu_ly = ? WHERE ma_hien_thi = ?",
                 (final_note, row["ma_ho_so"]),
             )
-            src_rp = _safe_fetchall(conn, "SELECT ma_nguoi_bao_cao FROM bao_cao_vi_pham WHERE ma_hien_thi = ?", (row["ma_ho_so"],))
-            for rp in src_rp:
-                _notify_user(conn, rp["ma_nguoi_bao_cao"], "report", f"Kết quả xử lý báo cáo {row['ma_ho_so']}", final_note)
             write_audit_log(
                 conn,
                 current_admin_id,
@@ -1308,6 +1305,27 @@ def report_action():
                 "Đồng thuận khóa vĩnh viễn",
                 f"Hồ sơ {row['ma_ho_so']} ({row['ten_doi_tuong']})",
             )
+            conn.commit()  # Lưu chắc chắn UPDATE vào Neon trước khi gửi thông báo
+
+            if target_uid:
+                _notify_user(
+                    conn,
+                    target_uid,
+                    "safety",
+                    f"Tài khoản đã bị khóa vĩnh viễn ({row['ma_ho_so']})",
+                    f"Kết luận từ Kiểm duyệt viên: {final_note}",
+                    "/safety/?section=reports",
+                )
+            src_rp = _safe_fetchall(conn, "SELECT ma_nguoi_bao_cao FROM bao_cao_vi_pham WHERE ma_hien_thi = ?", (row["ma_ho_so"],))
+            for rp in src_rp:
+                _notify_user(
+                    conn,
+                    rp["ma_nguoi_bao_cao"],
+                    "report",
+                    f"Đã xử lý báo cáo {row['ma_ho_so']}",
+                    f"Kết luận của Kiểm duyệt viên: {final_note}",
+                    "/safety/?section=reports",
+                )
             flash(f"Đã xác nhận đồng thuận Mod thứ 2 và khóa vĩnh viễn đối tượng trong hồ sơ {row['ma_ho_so']}.", "success")
         else:
             conn.execute(
@@ -1325,6 +1343,7 @@ def report_action():
                 "Đề xuất khóa vĩnh viễn",
                 f"Hồ sơ {row['ma_ho_so']} chuyển sang chờ Mod thứ 2",
             )
+            conn.commit()
             flash(f"Đã ghi nhận đề xuất khóa vĩnh viễn cho {row['ma_ho_so']}. Hồ sơ chuyển sang trạng thái 'Chờ Mod thứ 2'.", "info")
     else:
         label_map = {
@@ -1342,6 +1361,7 @@ def report_action():
             """,
             (final_note, now_str, row["ma_ho_so"]),
         )
+        target_uid = None
         if decision == "temp_ban":
             target_uid = _resolve_target_user_id(conn, row)
             print(f"[REPORT_ACTION] temp_ban target_uid={target_uid!r} ma_ho_so={row['ma_ho_so']!r}", flush=True)
@@ -1350,21 +1370,10 @@ def report_action():
                     "UPDATE nguoi_dung SET trang_thai_tai_khoan = 'Tạm khóa' WHERE ma_nguoi_dung = ?",
                     (target_uid,),
                 )
-                _notify_user(
-                    conn,
-                    target_uid,
-                    "safety",
-                    "Tài khoản đã bị tạm khóa 7 ngày",
-                    final_note,
-                    "/safety/",
-                )
         conn.execute(
             "UPDATE bao_cao_vi_pham SET trang_thai = 'Đã xử lý', phan_hoi_xu_ly = ? WHERE ma_hien_thi = ?",
             (final_note, row["ma_ho_so"]),
         )
-        src_rp = _safe_fetchall(conn, "SELECT ma_nguoi_bao_cao FROM bao_cao_vi_pham WHERE ma_hien_thi = ?", (row["ma_ho_so"],))
-        for rp in src_rp:
-            _notify_user(conn, rp["ma_nguoi_bao_cao"], "report", f"Kết quả xử lý báo cáo {row['ma_ho_so']}", final_note)
         write_audit_log(
             conn,
             current_admin_id,
@@ -1372,9 +1381,29 @@ def report_action():
             action_label,
             f"Hồ sơ {row['ma_ho_so']} ({row['ten_doi_tuong']})",
         )
+        conn.commit()  # Lưu chắc chắn UPDATE vào Neon trước khi gửi thông báo
+
+        if decision == "temp_ban" and target_uid:
+            _notify_user(
+                conn,
+                target_uid,
+                "safety",
+                f"Tài khoản đã bị tạm khóa 7 ngày ({row['ma_ho_so']})",
+                f"Kết luận từ Kiểm duyệt viên: {final_note}",
+                "/safety/?section=reports",
+            )
+        src_rp = _safe_fetchall(conn, "SELECT ma_nguoi_bao_cao FROM bao_cao_vi_pham WHERE ma_hien_thi = ?", (row["ma_ho_so"],))
+        for rp in src_rp:
+            _notify_user(
+                conn,
+                rp["ma_nguoi_bao_cao"],
+                "report",
+                f"Đã xử lý báo cáo {row['ma_ho_so']}",
+                f"Kết luận của Kiểm duyệt viên: {final_note}",
+                "/safety/?section=reports",
+            )
         flash(f"Đã xử lý hồ sơ {row['ma_ho_so']}: {action_label}.", "success")
 
-    conn.commit()
     conn.close()
     return redirect(url_for("admin.dashboard", tab="queue"))
 
@@ -1413,6 +1442,14 @@ def appeals_action():
                     "UPDATE phieu_ho_tro SET trang_thai = ?, phan_hoi_ky_thuat = ? WHERE ma_phieu = ?",
                     (ticket_st, reply or status, row["ma_phieu_goc"]),
                 )
+            write_audit_log(
+                conn,
+                session.get("admin_id"),
+                session.get("admin_email"),
+                f"Xử lý khiếu nại -> {status}",
+                f"Khiếu nại {row['ma_hien_thi']}",
+            )
+            conn.commit()
             if row["ma_nguoi_gui"]:
                 _notify_user(
                     conn,
@@ -1422,14 +1459,6 @@ def appeals_action():
                     reply or "Kiểm duyệt viên đã cập nhật kết quả xử lý khiếu nại của bạn.",
                     "/safety/?section=support",
                 )
-            write_audit_log(
-                conn,
-                session.get("admin_id"),
-                session.get("admin_email"),
-                f"Xử lý khiếu nại -> {status}",
-                f"Khiếu nại {row['ma_hien_thi']}",
-            )
-            conn.commit()
             flash("Đã cập nhật kết quả xử lý khiếu nại.", "success")
         conn.close()
     return redirect(url_for("admin.dashboard", tab="appeals"))
@@ -1457,6 +1486,8 @@ def kb_action():
                     "UPDATE phieu_ho_tro SET trang_thai = ?, phan_hoi_ky_thuat = ? WHERE ma_phieu = ?",
                     (status, reply, ticket_id),
                 )
+                write_audit_log(conn, session.get("admin_id"), session.get("admin_email"), "Phản hồi phiếu hỗ trợ", f"Phiếu {tk['ma_hien_thi']} -> {status}")
+                conn.commit()
                 _notify_user(
                     conn,
                     tk["ma_nguoi_gui"],
@@ -1465,8 +1496,6 @@ def kb_action():
                     reply or f"Trạng thái mới: {status}",
                     "/safety/?section=support",
                 )
-                write_audit_log(conn, session.get("admin_id"), session.get("admin_email"), "Phản hồi phiếu hỗ trợ", f"Phiếu {tk['ma_hien_thi']} -> {status}")
-                conn.commit()
                 flash("Đã cập nhật phản hồi phiếu hỗ trợ.", "success")
 
     elif action == "forward_to_mod":
@@ -1503,6 +1532,8 @@ def kb_action():
                     "UPDATE phieu_ho_tro SET trang_thai = 'Đã chuyển Kiểm duyệt', phan_hoi_ky_thuat = ? WHERE ma_phieu = ?",
                     ("Phiếu đã được Nhân viên hỗ trợ chuyển sang Kiểm duyệt viên xem xét (HT-02-01).", tk["ma_phieu"]),
                 )
+                write_audit_log(conn, session.get("admin_id"), session.get("admin_email"), "Chuyển tiếp phiếu sang Kiểm duyệt", f"Phiếu {tk['ma_hien_thi']}")
+                conn.commit()
                 _notify_user(
                     conn,
                     tk["ma_nguoi_gui"],
@@ -1511,8 +1542,6 @@ def kb_action():
                     "Nhân viên hỗ trợ đã chuyển tiếp yêu cầu của bạn sang bộ phận Kiểm duyệt để xem xét theo đúng thẩm quyền.",
                     "/safety/?section=support",
                 )
-                write_audit_log(conn, session.get("admin_id"), session.get("admin_email"), "Chuyển tiếp phiếu sang Kiểm duyệt", f"Phiếu {tk['ma_hien_thi']}")
-                conn.commit()
                 flash(f"Đã chuyển tiếp phiếu {tk['ma_hien_thi']} sang Kiểm duyệt viên xử lý.", "success")
 
     elif action == "save_kb":
