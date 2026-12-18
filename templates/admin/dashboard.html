@@ -1,900 +1,1805 @@
-    <!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kiểm duyệt an toàn - LEATAL Admin</title>
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-        }
+{% extends "admin/base_admin.html" %}
+{% block title %}{{ breadcrumb_page }} · LEATAL Admin{% endblock %}
 
-        body {
-            background-color: #f4f6fb;
-            color: #0f172a;
-            min-height: 100vh;
-            display: flex;
+{% block extra_styles %}
+<style>
+    @keyframes liquidCardIn {
+        0% {
+            opacity: 0;
+            transform: translateY(8px) scale(0.99);
         }
+        100% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
 
-        /* ================= SIDEBAR TRÁI NỀN TỐI ================= */
-        .admin-sidebar {
-            width: 260px;
-            min-height: 100vh;
-            background: #161936;
-            color: #e2e8f0;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: 22px 16px;
-            flex-shrink: 0;
-        }
+    .page-title-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+        flex-wrap: wrap;
+    }
+    .page-title-row h1 {
+        font-size: 1.55rem;
+        font-weight: 800;
+        color: var(--text-main);
+        margin-bottom: 6px;
+        letter-spacing: -0.02em;
+    }
+    .page-title-row p {
+        font-size: 0.87rem;
+        color: var(--text-muted);
+        line-height: 1.5;
+    }
 
-        .sb-brand {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-            padding: 4px 8px 24px;
-            text-decoration: none;
-            color: #ffffff;
-        }
+    .auto-filter-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 15px;
+        border-radius: 999px;
+        background: var(--success-soft);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        color: var(--success);
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+    .auto-filter-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #10b981;
+    }
 
-        .sb-brand-icon {
-            width: 38px;
-            height: 38px;
-            border-radius: 11px;
-            background: linear-gradient(135deg, #38bdf8, #6366f1, #a855f7);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
+    /* 4 THẺ KPI TỔNG QUAN */
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+    }
+    @media (max-width: 1080px) {
+        .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 560px) {
+        .kpi-grid { grid-template-columns: 1fr; }
+    }
 
-        .sb-brand-text {
-            font-size: 1.25rem;
-            font-weight: 800;
-            letter-spacing: 0.4px;
-        }
+    .kpi-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-radius: 18px;
+        padding: 20px 22px;
+        box-shadow: var(--shadow-card);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+        animation: liquidCardIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+        transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .kpi-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--glass-border);
+        box-shadow: var(--glass-shadow);
+    }
+    .kpi-top-label {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+    .kpi-bottom-row {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+    }
+    .kpi-number {
+        font-size: 1.95rem;
+        font-weight: 800;
+        line-height: 1.1;
+        color: var(--text-main);
+    }
+    .kpi-sub {
+        font-size: 0.77rem;
+        font-weight: 600;
+        margin-top: 6px;
+        color: var(--text-muted);
+    }
+    .kpi-sub.warn { color: var(--warn); }
 
-        .sb-admin-chip {
-            padding: 3px 9px;
-            border-radius: 999px;
-            background: rgba(129, 140, 248, 0.25);
-            border: 1px solid rgba(129, 140, 248, 0.45);
-            color: #c7d2fe;
-            font-size: 0.65rem;
-            font-weight: 800;
-        }
+    /* THANH TÌM KIẾM & BỘ LỌC */
+    .filter-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+    .search-box-wrap {
+        position: relative;
+        flex: 1;
+        min-width: 240px;
+        max-width: 440px;
+    }
+    .search-box-wrap input {
+        width: 100%;
+        height: 42px;
+        padding: 0 14px 0 38px;
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-surface);
+        color: var(--text-main);
+        font-size: 0.85rem;
+        outline: none;
+    }
+    .search-box-wrap input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    .search-box-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-muted);
+    }
+    .filter-pills-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px;
+        border-radius: 999px;
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        flex-wrap: wrap;
+    }
+    .flt-pill {
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 0.79rem;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.18s ease;
+    }
+    .flt-pill:hover { color: var(--primary); background: rgba(91, 70, 255, 0.08); }
+    .flt-pill.active {
+        background: var(--bg-surface);
+        border-color: var(--glass-border);
+        color: var(--primary);
+        box-shadow: 0 3px 10px rgba(91, 70, 255, 0.16);
+    }
 
-        .sb-group-title {
-            font-size: 0.68rem;
-            font-weight: 800;
-            letter-spacing: 0.8px;
-            color: #64748b;
-            text-transform: uppercase;
-            padding: 14px 12px 8px;
-        }
+    /* THẺ & BẢNG DỮ LIỆU TÁCH BẠCH, THOÁNG ĐÃNG */
+    .panel-card, .table-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-radius: 18px;
+        box-shadow: var(--shadow-card);
+        animation: liquidCardIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .panel-card { padding: 24px 26px; }
+    .table-card { overflow: hidden; }
+    .table-card-head {
+        padding: 18px 22px;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    .table-card-head strong { font-size: 0.96rem; font-weight: 800; }
 
-        .sb-nav-list {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
+    .panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 18px;
+        flex-wrap: wrap;
+    }
+    .panel-head h2 { font-size: 1.05rem; font-weight: 800; }
 
-        .sb-link {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 10px 13px;
-            border-radius: 11px;
-            text-decoration: none;
-            color: #cbd5e1;
-            font-size: 0.86rem;
-            font-weight: 600;
-            transition: all 0.15s;
-        }
+    .table-scroll { overflow-x: auto; }
+    table.mod-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        min-width: 720px;
+    }
+    table.mod-table th {
+        padding: 14px 18px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        background: var(--bg-subtle);
+        border-bottom: 1px solid var(--border-color);
+    }
+    table.mod-table td {
+        padding: 16px 18px;
+        border-bottom: 1px solid var(--border-soft);
+        vertical-align: middle;
+        font-size: 0.85rem;
+    }
+    table.mod-table tr:last-child td { border-bottom: none; }
+    table.mod-table tr:hover td { background: var(--bg-hover); }
 
-        .sb-link:hover {
-            background: rgba(255, 255, 255, 0.06);
-            color: #ffffff;
-        }
+    .cell-primary { font-weight: 700; color: var(--text-main); margin-bottom: 3px; }
+    .cell-sub { font-size: 0.77rem; color: var(--text-muted); line-height: 1.45; }
 
-        .sb-link.active {
-            background: #ffffff;
-            color: #161936;
-            font-weight: 700;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
-        }
+    .merged-tag {
+        display: inline-block;
+        margin-top: 4px;
+        padding: 2px 9px;
+        border-radius: 6px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-color);
+        font-size: 0.71rem;
+        font-weight: 700;
+        color: var(--text-muted);
+    }
 
-        .sb-link-left {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
+    .sla-pill {
+        display: inline-block;
+        padding: 4px 11px;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 700;
+    }
+    .sla-pill.urgent { background: var(--danger-soft); color: var(--danger); }
+    .sla-pill.normal { background: var(--bg-subtle); color: var(--text-muted); }
 
-        .sb-count-pill {
-            padding: 2px 8px;
-            border-radius: 999px;
-            font-size: 0.72rem;
-            font-weight: 800;
-            background: rgba(255, 255, 255, 0.1);
-            color: #94a3b8;
-        }
+    .status-pill {
+        display: inline-block;
+        padding: 4px 11px;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 700;
+    }
+    .status-pill.pending { background: var(--warn-soft); color: var(--warn); }
+    .status-pill.consensus { background: var(--primary-soft); color: var(--primary); }
+    .status-pill.ok { background: var(--success-soft); color: var(--success); }
+    .status-pill.danger { background: var(--danger-soft); color: var(--danger); }
 
-        .sb-link.active .sb-count-pill {
-            background: #ede9fe;
-            color: #5b46ff;
-        }
+    .btn-inspect {
+        padding: 8px 16px;
+        border-radius: 10px;
+        border: none;
+        background: linear-gradient(135deg, #5b46ff, #6d5dfc);
+        color: #ffffff;
+        font-size: 0.81rem;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        box-shadow: 0 4px 12px rgba(91, 70, 255, 0.25);
+    }
+    .btn-inspect:hover { opacity: 0.92; }
 
-        .sb-bottom-box {
-            padding-top: 14px;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
+    .btn-soft {
+        padding: 7px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-surface);
+        color: var(--text-main);
+        font-size: 0.77rem;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    .btn-soft:hover { background: var(--bg-subtle); }
+    .btn-soft.danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(239, 68, 68, 0.25); }
+    .btn-soft.success { background: var(--success-soft); color: var(--success); border-color: rgba(16, 185, 129, 0.25); }
 
-        .role-pill-box {
-            padding: 9px 14px;
-            border-radius: 11px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            text-align: center;
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: #cbd5e1;
-        }
+    .adm-input, .adm-select, .adm-textarea {
+        width: 100%;
+        padding: 9px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-surface);
+        color: var(--text-main);
+        font-size: 0.85rem;
+        font-family: inherit;
+    }
+    .adm-input-sm, .adm-select-sm {
+        padding: 6px 10px;
+        font-size: 0.78rem;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-surface);
+        color: var(--text-main);
+    }
 
-        .sb-logout-btn {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 9px 14px;
-            border-radius: 10px;
-            color: #94a3b8;
-            text-decoration: none;
-            font-size: 0.85rem;
-            font-weight: 600;
-        }
-        .sb-logout-btn:hover { color: #ffffff; background: rgba(255, 255, 255, 0.05); }
+    .fld-label {
+        display: block;
+        font-size: 0.76rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+    }
 
-        /* ================= KHU VỰC NỘI DUNG CHÍNH ================= */
-        .admin-main {
-            flex: 1;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-        }
+    .integrity-banner {
+        padding: 13px 18px;
+        border-radius: 14px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.81rem;
+        color: var(--text-muted);
+        font-weight: 500;
+    }
 
-        .admin-topbar {
-            height: 64px;
-            background: #ffffff;
-            border-bottom: 1px solid #e2e8f0;
-            padding: 0 32px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
+    .two-col-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+    @media (max-width: 900px) {
+        .two-col-grid { grid-template-columns: 1fr; }
+    }
 
-        .breadcrumb-bar {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 0.88rem;
-            color: #64748b;
-        }
-        .breadcrumb-bar strong { color: #0f172a; font-weight: 700; }
+    .bar-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 14px;
+        font-size: 0.84rem;
+    }
+    .bar-row:last-child { margin-bottom: 0; }
+    .bar-track {
+        flex: 1;
+        height: 11px;
+        border-radius: 999px;
+        background: var(--bg-subtle);
+        overflow: hidden;
+    }
+    .bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #5b46ff, #8b5cf6);
+    }
 
-        .topbar-right-tools {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
+    .metric-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+    }
+    .metric-tile {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px 18px;
+        border-radius: 14px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-soft);
+        font-size: 0.86rem;
+    }
 
-        .session-countdown-pill {
-            padding: 6px 14px;
-            border-radius: 999px;
-            background: #f1f5f9;
-            border: 1px solid #e2e8f0;
-            font-size: 0.8rem;
-            font-weight: 700;
-            color: #334155;
-            font-variant-numeric: tabular-nums;
-        }
+    .empty-box {
+        padding: 44px 24px;
+        text-align: center;
+        color: var(--text-muted);
+        font-size: 0.88rem;
+        line-height: 1.6;
+    }
 
-        .admin-avatar-circle {
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #5b46ff, #8b5cf6);
-            color: #ffffff;
-            font-weight: 800;
-            font-size: 0.86rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
+    /* MODAL */
+    .modal-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
+        backdrop-filter: blur(5px);
+        z-index: 200;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+        width: 100%;
+        max-width: 540px;
+        background: var(--bg-surface);
+        color: var(--text-main);
+        border: 1px solid var(--border-color);
+        border-radius: 18px;
+        padding: 26px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+        animation: liquidCardIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+</style>
+{% endblock %}
 
-        .content-canvas {
-            padding: 26px 32px 36px;
-            max-width: 1260px;
-            width: 100%;
-        }
+{% block content %}
 
-        .page-title-row {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 16px;
-            margin-bottom: 22px;
-            flex-wrap: wrap;
-        }
+{# ================= 1. TÀI KHOẢN & PHÂN QUYỀN (2 THƯ MỤC CON TÁCH BẠCH) ================= #}
+{% if tab == 'accounts' %}
+{% set can_edit_acc = can_manage('accounts') %}
 
-        .page-title-row h1 {
-            font-size: 1.55rem;
-            font-weight: 800;
-            color: #0f172a;
-            margin-bottom: 4px;
-        }
-
-        .page-title-row p {
-            font-size: 0.86rem;
-            color: #64748b;
-        }
-
-        .auto-filter-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 7px 14px;
-            border-radius: 999px;
-            background: #ecfdf5;
-            border: 1px solid #a7f3d0;
-            color: #059669;
-            font-size: 0.8rem;
-            font-weight: 700;
-        }
-        .auto-filter-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #10b981;
-        }
-
-        /* ================= 4 THẺ KPI TỔNG QUAN ================= */
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 16px;
-            margin-bottom: 20px;
-        }
-        @media (max-width: 1024px) {
-            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-        }
-
-        .kpi-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 16px;
-            padding: 18px 20px;
-            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-
-        .kpi-top-label {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: #64748b;
-            margin-bottom: 10px;
-        }
-
-        .kpi-bottom-row {
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-between;
-            gap: 10px;
-        }
-
-        .kpi-number {
-            font-size: 1.85rem;
-            font-weight: 800;
-            line-height: 1.1;
-            color: #0f172a;
-        }
-
-        .kpi-sub {
-            font-size: 0.76rem;
-            font-weight: 600;
-            margin-top: 4px;
-            color: #64748b;
-        }
-        .kpi-sub.warn { color: #d97706; }
-
-        /* ================= THANH TÌM KIẾM & BỘ LỌC ================= */
-        .filter-toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 14px;
-            margin-bottom: 18px;
-            flex-wrap: wrap;
-        }
-
-        .search-box-wrap {
-            position: relative;
-            flex: 1;
-            min-width: 260px;
-            max-width: 440px;
-        }
-
-        .search-box-wrap input {
-            width: 100%;
-            height: 40px;
-            padding: 0 14px 0 38px;
-            border-radius: 11px;
-            border: 1px solid #cbd5e1;
-            background: #ffffff;
-            font-size: 0.85rem;
-            outline: none;
-        }
-        .search-box-wrap input:focus { border-color: #5b46ff; }
-
-        .search-box-icon {
-            position: absolute;
-            left: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #94a3b8;
-        }
-
-        .filter-pills-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .flt-pill {
-            padding: 7px 14px;
-            border-radius: 999px;
-            border: 1px solid #e2e8f0;
-            background: #ffffff;
-            color: #475569;
-            font-size: 0.8rem;
-            font-weight: 700;
-            text-decoration: none;
-            transition: all 0.15s;
-        }
-        .flt-pill:hover { border-color: #5b46ff; color: #5b46ff; }
-        .flt-pill.active {
-            background: #ede9fe;
-            border-color: #c4b5fd;
-            color: #5b46ff;
-        }
-
-        /* ================= BẢNG DỮ LIỆU BÁO CÁO VI PHẠM ================= */
-        .table-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 18px;
-            overflow: hidden;
-            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03);
-        }
-
-        table.mod-table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-        }
-
-        table.mod-table th {
-            padding: 14px 18px;
-            font-size: 0.72rem;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            color: #64748b;
-            background: #f8fafc;
-            border-bottom: 1px solid #e2e8f0;
-        }
-
-        table.mod-table td {
-            padding: 16px 18px;
-            border-bottom: 1px solid #f1f5f9;
-            vertical-align: middle;
-            font-size: 0.85rem;
-        }
-
-        table.mod-table tr:last-child td { border-bottom: none; }
-        table.mod-table tr:hover td { background: #fafbff; }
-
-        .cell-primary { font-weight: 700; color: #0f172a; margin-bottom: 3px; }
-        .cell-sub { font-size: 0.76rem; color: #64748b; }
-
-        .merged-tag {
-            display: inline-block;
-            margin-top: 4px;
-            padding: 2px 8px;
-            border-radius: 6px;
-            background: #f1f5f9;
-            border: 1px solid #e2e8f0;
-            font-size: 0.7rem;
-            font-weight: 700;
-            color: #475569;
-        }
-
-        .sla-pill {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 999px;
-            font-size: 0.75rem;
-            font-weight: 700;
-        }
-        .sla-pill.urgent { background: #fee2e2; color: #dc2626; }
-        .sla-pill.normal { background: #f1f5f9; color: #475569; }
-
-        .status-pill {
-            display: inline-block;
-            padding: 4px 11px;
-            border-radius: 999px;
-            font-size: 0.75rem;
-            font-weight: 700;
-        }
-        .status-pill.pending { background: #fef3c7; color: #b45309; }
-        .status-pill.consensus { background: #ede9fe; color: #6d28d9; }
-
-        .btn-inspect {
-            padding: 7px 15px;
-            border-radius: 9px;
-            border: none;
-            background: linear-gradient(135deg, #5b46ff, #6d5dfc);
-            color: #ffffff;
-            font-size: 0.8rem;
-            font-weight: 700;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(91, 70, 255, 0.25);
-        }
-        .btn-inspect:hover { opacity: 0.92; }
-
-        .integrity-banner {
-            margin-top: 16px;
-            padding: 12px 18px;
-            border-radius: 13px;
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 0.8rem;
-            color: #475569;
-            font-weight: 500;
-        }
-
-        /* Modal kiểm tra hồ sơ vi phạm */
-        .modal-backdrop {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(15, 23, 42, 0.55);
-            backdrop-filter: blur(4px);
-            z-index: 200;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-        .modal-backdrop.open { display: flex; }
-        .modal-box {
-            width: 100%;
-            max-width: 520px;
-            background: #ffffff;
-            border-radius: 18px;
-            padding: 24px;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
-        }
-    </style>
-</head>
-<body>
-
-<!-- ================= SIDEBAR TRÁI ================= -->
-<aside class="admin-sidebar">
+<div class="page-title-row">
     <div>
-        <a href="{{ url_for('admin.dashboard') }}" class="sb-brand">
-            <div class="sb-brand-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff">
-                    <rect x="3" y="10" width="2" height="4" rx="1"/>
-                    <rect x="7" y="6" width="2" height="12" rx="1"/>
-                    <rect x="11" y="3" width="2" height="18" rx="1"/>
-                    <rect x="15" y="7" width="2" height="10" rx="1"/>
-                    <rect x="19" y="9" width="2" height="6" rx="1"/>
-                </svg>
-            </div>
-            <span class="sb-brand-text">LEATAL</span>
-            <span class="sb-admin-chip">ADMIN</span>
-        </a>
-
-        <div class="sb-group-title">KIỂM DUYỆT AN TOÀN</div>
-        <nav class="sb-nav-list">
-            <a href="{{ url_for('admin.dashboard', tab='queue') }}" class="sb-link {% if tab == 'queue' %}active{% endif %}">
-                <span class="sb-link-left">⚠️ Hàng chờ vi phạm</span>
-                <span class="sb-count-pill">{{ pending_count }}</span>
-            </a>
-            <a href="{{ url_for('admin.dashboard', tab='auto') }}" class="sb-link {% if tab == 'auto' %}active{% endif %}">
-                <span class="sb-link-left">🤖 Giám sát tự động</span>
-                <span class="sb-count-pill">4</span>
-            </a>
-            <a href="{{ url_for('admin.dashboard', tab='appeals') }}" class="sb-link {% if tab == 'appeals' %}active{% endif %}">
-                <span class="sb-link-left">⚖️ Xử lý khiếu nại</span>
-                <span class="sb-count-pill">{{ tickets|length }}</span>
-            </a>
-            <a href="{{ url_for('admin.dashboard', tab='audit') }}" class="sb-link {% if tab == 'audit' %}active{% endif %}">
-                <span class="sb-link-left">📊 Nhật ký &amp; Thống kê</span>
-            </a>
-        </nav>
-
-        <div class="sb-group-title">HỆ THỐNG (CHỈ XEM)</div>
-        <nav class="sb-nav-list">
-            <a href="{{ url_for('admin.dashboard', tab='catalog') }}" class="sb-link {% if tab == 'catalog' %}active{% endif %}">
-                <span class="sb-link-left">🎛️ Danh mục &amp; Cấu hình</span>
-                <span>👁️</span>
-            </a>
-            <a href="{{ url_for('admin.dashboard', tab='stats') }}" class="sb-link {% if tab == 'stats' %}active{% endif %}">
-                <span class="sb-link-left">📈 Thống kê hệ thống</span>
-                <span>👁️</span>
-            </a>
-            <a href="{{ url_for('admin.home_content') }}" class="sb-link"><span>📝</span> Nội dung Trang chủ</a>
-            <a href="{{ url_for('admin.dashboard', tab='kb') }}" class="sb-link {% if tab == 'kb' %}active{% endif %}">
-                <span class="sb-link-left">🎧 Hỗ trợ &amp; Tri thức</span>
-                <span>👁️</span>
-            </a>
-        </nav>
+        <h1>Tài khoản &amp; Phân quyền hệ thống</h1>
+        <p>Sắp xếp tách bạch giữa đội ngũ quản trị nội bộ (quyền Super Admin) và danh sách tra cứu người học trên nền tảng LEATAL.</p>
     </div>
-
-    <div class="sb-bottom-box">
-        <div class="role-pill-box">Vai trò: {{ session.get('admin_role', 'Moderator') }}</div>
-        <a href="{{ url_for('admin.logout') }}" class="sb-logout-btn">↪ Đăng xuất</a>
-    </div>
-</aside>
-
-<!-- ================= KHU VỰC CHÍNH ================= -->
-<div class="admin-main">
-    <header class="admin-topbar">
-        <div class="breadcrumb-bar">
-            <span>Kiểm duyệt an toàn</span>
-            <span>/</span>
-            <strong>
-                {% if tab == 'queue' %}Hàng chờ vi phạm
-                {% elif tab == 'auto' %}Giám sát tự động (Quy tắc R1-R9)
-                {% elif tab == 'appeals' %}Xử lý khiếu nại &amp; Hỗ trợ
-                {% elif tab == 'audit' %}Nhật ký kiểm toán
-                {% elif tab == 'catalog' %}Danh mục &amp; Cấu hình
-                {% elif tab == 'stats' %}Thống kê hệ thống
-                {% else %}Hỗ trợ &amp; Tri thức{% endif %}
-            </strong>
-        </div>
-
-        <div class="topbar-right-tools">
-            <div class="session-countdown-pill" id="sessionTimerPill">Phiên: 27:15</div>
-            <div class="admin-avatar-circle" title="{{ session.get('admin_email') }}">
-                {{ (session.get('admin_name') or 'A')[0]|upper }}
-            </div>
-        </div>
-    </header>
-
-    <main class="content-canvas">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-          {% if messages %}
-            {% for cat, msg in messages %}
-              <div style="padding:11px 16px; border-radius:11px; margin-bottom:16px; font-size:0.84rem; font-weight:700; background:{% if cat == 'success' %}#dcfce7; color:#166534{% else %}#e0e7ff; color:#3730a3{% endif %};">
-                {{ msg }}
-              </div>
-            {% endfor %}
-          {% endif %}
-        {% endwith %}
-
-        {% if tab == 'queue' %}
-        <div class="page-title-row">
-            <div>
-                <h1>Hàng chờ báo cáo vi phạm</h1>
-                <p>Ưu tiên xử lý theo hạn mức SLA, tự động gom nhóm báo cáo trùng lặp</p>
-            </div>
-            <div class="auto-filter-pill">
-                <span class="auto-filter-dot"></span>
-                <span>Lọc tự động (R1-R9): Bật</span>
-            </div>
-        </div>
-
-        <!-- 4 THẺ KPI -->
-        <div class="kpi-grid">
-            <div class="kpi-card">
-                <div class="kpi-top-label">🕒 Chờ xử lý</div>
-                <div class="kpi-bottom-row">
-                    <div>
-                        <div class="kpi-number">{{ pending_count }}</div>
-                        <div class="kpi-sub warn">{{ urgent_count }} sắp quá hạn SLA</div>
-                    </div>
-                    <svg width="64" height="28" viewBox="0 0 64 28" fill="none">
-                        <path d="M2 24 C16 22, 24 14, 36 16 C46 18, 54 8, 62 4" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
-                    </svg>
-                </div>
-            </div>
-
-            <div class="kpi-card">
-                <div class="kpi-top-label">⚙️ Tự động xử lý hôm nay</div>
-                <div class="kpi-bottom-row">
-                    <div>
-                        <div class="kpi-number">14</div>
-                        <div class="kpi-sub">Theo quy tắc R1-R9</div>
-                    </div>
-                    <svg width="56" height="28" viewBox="0 0 56 28" fill="#a5b4fc">
-                        <rect x="2" y="14" width="5" height="14" rx="2"/>
-                        <rect x="11" y="10" width="5" height="18" rx="2"/>
-                        <rect x="20" y="16" width="5" height="12" rx="2"/>
-                        <rect x="29" y="6" width="5" height="22" rx="2" fill="#6366f1"/>
-                        <rect x="38" y="12" width="5" height="16" rx="2"/>
-                        <rect x="47" y="4" width="5" height="24" rx="2" fill="#6366f1"/>
-                    </svg>
-                </div>
-            </div>
-
-            <div class="kpi-card">
-                <div class="kpi-top-label">👥 Chờ đồng thuận (2 Mod)</div>
-                <div class="kpi-bottom-row">
-                    <div>
-                        <div class="kpi-number">{{ consensus_count }}</div>
-                        <div class="kpi-sub">Đề xuất khóa vĩnh viễn</div>
-                    </div>
-                    <div style="display:flex; gap:4px;">
-                        <span style="width:24px;height:24px;border-radius:50%;background:#94a3b8;color:#fff;font-size:0.72rem;display:flex;align-items:center;justify-content:center;">✓</span>
-                        <span style="width:24px;height:24px;border-radius:50%;background:#cbd5e1;color:#fff;font-size:0.72rem;display:flex;align-items:center;justify-content:center;">✓</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="kpi-card">
-                <div class="kpi-top-label">🎯 Tỷ lệ đạt hạn SLA</div>
-                <div class="kpi-bottom-row">
-                    <svg width="44" height="44" viewBox="0 0 36 36">
-                        <circle cx="18" cy="18" r="14" fill="none" stroke="#e2e8f0" stroke-width="4"/>
-                        <circle cx="18" cy="18" r="14" fill="none" stroke="#10b981" stroke-width="4" stroke-dasharray="84 100" stroke-linecap="round" transform="rotate(-90 18 18)"/>
-                    </svg>
-                    <div style="text-align:right;">
-                        <div class="kpi-number" style="color:#059669; font-size:1.55rem;">96.4%</div>
-                        <div class="kpi-sub">Mục tiêu ≥ 95%</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- THANH TÌM KIẾM & BỘ LỌC -->
-        <div class="filter-toolbar">
-            <form method="GET" action="{{ url_for('admin.dashboard') }}" class="search-box-wrap">
-                <input type="hidden" name="tab" value="queue">
-                <input type="hidden" name="filter" value="{{ flt }}">
-                <span class="search-box-icon">🔍</span>
-                <input type="text" name="q" value="{{ q }}" placeholder="Tìm theo mã báo cáo, đối tượng...">
-            </form>
-
-            <div class="filter-pills-row">
-                <a href="{{ url_for('admin.dashboard', tab='queue', filter='all') }}" class="flt-pill {% if flt == 'all' %}active{% endif %}">Tất cả ({{ pending_count }})</a>
-                <a href="{{ url_for('admin.dashboard', tab='queue', filter='urgent') }}" class="flt-pill {% if flt == 'urgent' %}active{% endif %}">Khẩn cấp SLA ({{ urgent_count }})</a>
-                <a href="{{ url_for('admin.dashboard', tab='queue', filter='consensus') }}" class="flt-pill {% if flt == 'consensus' %}active{% endif %}">Chờ đồng thuận ({{ consensus_count }})</a>
-                <a href="{{ url_for('admin.dashboard', tab='queue', filter='call') }}" class="flt-pill {% if flt == 'call' %}active{% endif %}">Cuộc gọi 1-1 ({{ call_count }})</a>
-            </div>
-        </div>
-
-        <!-- BẢNG BÁO CÁO VI PHẠM -->
-        <div class="table-card">
-            <table class="mod-table">
-                <thead>
-                    <tr>
-                        <th>MÃ &amp; NGUỒN</th>
-                        <th>ĐỐI TƯỢNG BỊ BÁO CÁO</th>
-                        <th>LÝ DO VI PHẠM</th>
-                        <th>HẠN SLA</th>
-                        <th>TRẠNG THÁI</th>
-                        <th style="text-align:right;">THAO TÁC</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for r in reports %}
-                    <tr>
-                        <td>
-                            <div class="cell-primary">{{ r['ma_ho_so'] }}</div>
-                            <div class="cell-sub">{{ r['nguon_phat_sinh'] }}</div>
-                        </td>
-                        <td>
-                            <div class="cell-primary">{{ r['ten_doi_tuong'] }} • {{ r['trinh_do'] }}</div>
-                            <div class="cell-sub">Tiền sử: {{ r['tien_su'] }}</div>
-                        </td>
-                        <td>
-                            <div class="cell-primary">{{ r['ly_do'] }}</div>
-                            {% if r['so_bao_cao_gop'] > 1 %}
-                            <span class="merged-tag">Gộp {{ r['so_bao_cao_gop'] }} báo cáo</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if r['han_sla_phut'] < 60 %}
-                            <span class="sla-pill urgent">Còn {{ r['han_sla_phut'] }} phút</span>
-                            {% else %}
-                            <span class="sla-pill normal">Còn {{ (r['han_sla_phut'] // 60) }} giờ</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if r['trang_thai'] == 'Chờ Mod thứ 2' %}
-                            <span class="status-pill consensus">Chờ Mod thứ 2</span>
-                            {% else %}
-                            <span class="status-pill pending">{{ r['trang_thai'] }}</span>
-                            {% endif %}
-                        </td>
-                        <td style="text-align:right;">
-                            <button type="button" class="btn-inspect"
-                                onclick="openInspectModal('{{ r['ma_ho_so'] }}', '{{ r['ten_doi_tuong'] }}', '{{ r['ly_do'] }}', '{{ r['sha256_bang_chung'] }}', '{{ r['trang_thai'] }}')">
-                                {% if r['trang_thai'] == 'Chờ Mod thứ 2' %}Đồng thuận{% else %}Kiểm tra{% endif %}
-                            </button>
-                        </td>
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="6" style="text-align:center; padding:32px; color:#64748b;">
-                            Không có hồ sơ vi phạm nào khớp bộ lọc hiện tại.
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <div class="integrity-banner">
-            <span>🛡️</span>
-            <span>Bằng chứng được xác thực toàn vẹn SHA-256. Lệnh khóa vĩnh viễn bắt buộc có sự đồng thuận của 2 Kiểm duyệt viên.</span>
-        </div>
-
-        {% elif tab == 'audit' %}
-        <div class="page-title-row">
-            <div>
-                <h1>Nhật ký kiểm toán &amp; Hoạt động quản trị</h1>
-                <p>Ghi nhận toàn bộ lịch sử đăng nhập, khóa tài khoản và quyết định kiểm duyệt</p>
-            </div>
-        </div>
-        <div class="table-card">
-            <table class="mod-table">
-                <thead>
-                    <tr>
-                        <th>THỜI ĐIỂM</th>
-                        <th>TÀI KHOẢN THỰC HIỆN</th>
-                        <th>HÀNH ĐỘNG</th>
-                        <th>CHI TIẾT</th>
-                        <th>ĐỊA CHỈ IP</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for lg in logs %}
-                    <tr>
-                        <td class="cell-sub">{{ lg['thoi_diem'] }}</td>
-                        <td class="cell-primary">{{ lg['email_thuc_hien'] or 'Hệ thống' }}</td>
-                        <td><span class="status-pill consensus">{{ lg['hanh_dong'] }}</span></td>
-                        <td class="cell-sub">{{ lg['chi_tiet'] }}</td>
-                        <td class="cell-sub">{{ lg['ip_address'] }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        {% elif tab == 'catalog' %}
-        <div class="page-title-row">
-            <div>
-                <h1>Danh mục &amp; Cấu hình hệ thống (Chỉ xem)</h1>
-                <p>Danh sách trình độ CEFR và chủ đề luyện nói đang áp dụng trên toàn nền tảng</p>
-            </div>
-        </div>
-        <div class="table-card" style="padding:20px;">
-            <h3 style="margin-bottom:12px; font-size:1rem;">Chủ đề luyện nói ({{ topics|length }})</h3>
-            <div style="display:flex; flex-wrap:wrap; gap:8px;">
-                {% for t in topics %}
-                <span class="flt-pill active">{{ t['ma_chu_de'] }} • {{ t['ten_tieng_anh'] }} ({{ t['trang_thai'] }})</span>
-                {% endfor %}
-            </div>
-        </div>
-
-        {% else %}
-        <div class="page-title-row">
-            <div>
-                <h1>Thống kê &amp; Dữ liệu vận hành LEATAL</h1>
-                <p>Tổng quan người dùng hoạt động, phiên luyện nói 1-1 và phiếu hỗ trợ cộng đồng</p>
-            </div>
-        </div>
-        <div class="kpi-grid">
-            <div class="kpi-card">
-                <div class="kpi-top-label">👤 Tổng người dùng</div>
-                <div class="kpi-number">{{ users_count }}</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-top-label">🎙️ Tổng phiên luyện nói</div>
-                <div class="kpi-number">{{ sessions_count }}</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-top-label">🎧 Phiếu hỗ trợ</div>
-                <div class="kpi-number">{{ tickets|length }}</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-top-label">🛡️ Độ ổn định SLA</div>
-                <div class="kpi-number" style="color:#059669;">96.4%</div>
-            </div>
-        </div>
-        {% endif %}
-    </main>
+    {% if can_edit_acc and sub == 'admins' %}
+    <button type="button" class="btn-inspect" onclick="openModal('createAdminModal')">+ Cấp tài khoản quản trị</button>
+    {% endif %}
 </div>
 
-<!-- MODAL KIỂM TRA & RA QUYẾT ĐỊNH VI PHẠM -->
-<div class="modal-backdrop" id="inspectModal">
+<div class="subtab-bar">
+    <a href="{{ url_for('admin.dashboard', tab='accounts', sub='admins') }}" class="subtab-item {% if sub == 'admins' %}active{% endif %}">
+        <span>Quản trị viên nội bộ</span>
+        <span class="subtab-badge">{{ admin_accounts|length }}</span>
+    </a>
+    <a href="{{ url_for('admin.dashboard', tab='accounts', sub='learners') }}" class="subtab-item {% if sub == 'learners' %}active{% endif %}">
+        <span>Người học trên nền tảng</span>
+        <span class="subtab-badge">{{ users_count }}</span>
+    </a>
+</div>
+
+{% if sub == 'admins' and not can_edit_acc %}
+<div class="readonly-banner">
+    <span>👁️</span>
+    <span>Vai trò <strong>{{ admin_role }}</strong> chỉ có quyền xem danh sách quản trị viên nội bộ. Chỉ <strong>Super Admin</strong> mới có quyền cấp, đổi vai trò hoặc vô hiệu hóa tài khoản quản trị.</span>
+</div>
+{% elif sub == 'learners' %}
+<div class="readonly-banner">
+    <span>👁️</span>
+    <span>Danh sách người học tại mục Tài khoản &amp; Phân quyền ở chế độ <strong>chỉ xem</strong> đối với mọi vai trò. Việc khóa, tạm khóa hoặc mở khóa người học do <strong>Moderator</strong> xử lý tại <a href="{{ url_for('admin.dashboard', tab='sanctions') }}" style="color:var(--primary); font-weight:700;">Kiểm duyệt vi phạm → Chế tài &amp; Mở khóa</a>.</span>
+</div>
+{% endif %}
+
+{% if sub == 'admins' %}
+<div class="table-card">
+    <div class="table-card-head">
+        <strong>Danh sách Quản trị viên nội bộ ({{ admin_accounts|length }})</strong>
+        <span class="cell-sub">4 nhóm vai trò độc lập: Super Admin · Moderator · Data Analyst · Supporter</span>
+    </div>
+    <div class="table-scroll">
+        <table class="mod-table">
+            <thead>
+                <tr>
+                    <th>TÀI KHOẢN</th>
+                    <th>VAI TRÒ</th>
+                    <th>TRẠNG THÁI</th>
+                    <th>NGÀY TẠO</th>
+                    {% if can_edit_acc %}<th style="text-align:right;">THAO TÁC</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for adm in admin_accounts %}
+                <tr>
+                    <td>
+                        <div class="cell-primary">{{ adm['ten_hien_thi'] }}</div>
+                        <div class="cell-sub">{{ adm['email'] }}</div>
+                    </td>
+                    <td><span class="status-pill consensus">{{ adm['vai_tro'] }}</span></td>
+                    <td>
+                        <span class="status-pill {{ 'ok' if adm['trang_thai'] == 'Hoạt động' else 'danger' }}">{{ adm['trang_thai'] }}</span>
+                        {% if adm['khoa_den'] %}<div class="cell-sub">Tạm khóa đến: {{ adm['khoa_den'] }}</div>{% endif %}
+                    </td>
+                    <td class="cell-sub">{{ adm['ngay_tao'] or '—' }}</td>
+                    {% if can_edit_acc %}
+                    <td style="text-align:right;">
+                        <div style="display:inline-flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+                            <form method="POST" action="{{ url_for('admin.accounts_action') }}" style="display:inline-flex; gap:6px; align-items:center;">
+                                <input type="hidden" name="action" value="update_admin">
+                                <input type="hidden" name="ma_qtv" value="{{ adm['ma_qtv'] }}">
+                                <select name="vai_tro" class="adm-select-sm">
+                                    {% for r in admin_roles %}
+                                    <option value="{{ r }}" {% if adm['vai_tro'] == r %}selected{% endif %}>{{ r }}</option>
+                                    {% endfor %}
+                                </select>
+                                <select name="trang_thai" class="adm-select-sm">
+                                    <option value="Hoạt động" {% if adm['trang_thai'] == 'Hoạt động' %}selected{% endif %}>Hoạt động</option>
+                                    <option value="Vô hiệu hóa" {% if adm['trang_thai'] == 'Vô hiệu hóa' %}selected{% endif %}>Vô hiệu hóa</option>
+                                </select>
+                                <button type="submit" class="btn-soft success">Lưu</button>
+                            </form>
+                            {% if adm['ma_qtv'] != session.get('admin_id') %}
+                            <form method="POST" action="{{ url_for('admin.accounts_action') }}" onsubmit="return confirm('Xóa tài khoản quản trị này?');">
+                                <input type="hidden" name="action" value="delete_admin">
+                                <input type="hidden" name="ma_qtv" value="{{ adm['ma_qtv'] }}">
+                                <button type="submit" class="btn-soft danger">Xóa</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if can_edit_acc %}
+<div class="modal-backdrop" id="createAdminModal" onclick="if (event.target === this) closeModal('createAdminModal');">
     <div class="modal-box">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <h3 style="font-size:1.12rem; font-weight:800;">Thẩm định hồ sơ <span id="mdlCode" style="color:#5b46ff;"></span></h3>
-            <button type="button" onclick="closeInspectModal()" style="background:none;border:none;font-size:1.1rem;cursor:pointer;color:#64748b;">✕</button>
+        <div class="panel-head">
+            <h2>Cấp tài khoản quản trị nội bộ</h2>
+            <button type="button" onclick="closeModal('createAdminModal')" style="background:none;border:none;font-size:1.1rem;cursor:pointer;color:var(--text-muted);">✕</button>
         </div>
-        <p style="font-size:0.84rem; color:#475569; margin-bottom:8px;">Đối tượng: <strong id="mdlTarget" style="color:#0f172a;"></strong></p>
-        <p style="font-size:0.84rem; color:#475569; margin-bottom:12px;">Lý do: <strong id="mdlReason" style="color:#dc2626;"></strong></p>
-
-        <div style="padding:10px 12px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0; margin-bottom:14px;">
-            <div style="font-size:0.7rem; font-weight:800; color:#64748b; text-transform:uppercase;">Mã băm toàn vẹn bằng chứng (SHA-256)</div>
-            <div id="mdlSha" style="font-family:monospace; font-size:0.72rem; color:#334155; word-break:break-all; margin-top:4px;"></div>
-        </div>
-
-        <form method="POST" action="{{ url_for('admin.report_action') }}">
-            <input type="hidden" name="ma_ho_so" id="mdlInputCode">
-            <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:6px;">Quyết định xử lý</label>
-            <select name="decision" style="width:100%; height:40px; padding:0 12px; border-radius:10px; border:1px solid #cbd5e1; margin-bottom:12px; font-size:0.85rem;">
-                <option value="warn">Cảnh cáo vi phạm &amp; Ghi nhận tiền sử</option>
-                <option value="temp_ban">Tạm khóa tài khoản 7 ngày</option>
-                <option value="ban_permanent">Khóa vĩnh viễn (Yêu cầu đồng thuận 2 Mod)</option>
-                <option value="dismiss">Bác bỏ báo cáo (Không vi phạm)</option>
-            </select>
-
-            <textarea name="note" rows="2" placeholder="Nhập ghi chú biên bản kiểm duyệt..." style="width:100%; padding:10px; border-radius:10px; border:1px solid #cbd5e1; font-size:0.84rem; margin-bottom:14px;"></textarea>
-
-            <div style="display:flex; justify-content:flex-end; gap:10px;">
-                <button type="button" onclick="closeInspectModal()" style="height:38px; padding:0 16px; border-radius:9px; border:1px solid #cbd5e1; background:#fff; font-weight:600; cursor:pointer;">Hủy</button>
-                <button type="submit" class="btn-inspect" style="height:38px;">Xác nhận quyết định</button>
+        <form method="POST" action="{{ url_for('admin.accounts_action') }}" style="display:flex; flex-direction:column; gap:14px;">
+            <input type="hidden" name="action" value="create_admin">
+            <div>
+                <label class="fld-label" for="newAdmEmail">Email quản trị</label>
+                <input id="newAdmEmail" class="adm-input" type="email" name="email" placeholder="mod2@leatal.vn" required>
+            </div>
+            <div>
+                <label class="fld-label" for="newAdmName">Tên hiển thị</label>
+                <input id="newAdmName" class="adm-input" type="text" name="ten_hien_thi" placeholder="Họ tên nội bộ" required>
+            </div>
+            <div>
+                <label class="fld-label" for="newAdmRole">Vai trò</label>
+                <select id="newAdmRole" name="vai_tro" class="adm-select">
+                    {% for r in admin_roles %}
+                    <option value="{{ r }}">{{ r }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="fld-label" for="newAdmPw">Mật khẩu khởi tạo (tối thiểu 6 ký tự)</label>
+                <input id="newAdmPw" class="adm-input" type="password" name="password" minlength="6" required>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
+                <button type="button" class="btn-soft" onclick="closeModal('createAdminModal')">Hủy</button>
+                <button type="submit" class="btn-inspect">Tạo tài khoản</button>
             </div>
         </form>
     </div>
 </div>
+{% endif %}
 
+{% else %}
+<div class="filter-toolbar">
+    <form method="GET" action="{{ url_for('admin.dashboard') }}" class="search-box-wrap">
+        <input type="hidden" name="tab" value="accounts">
+        <input type="hidden" name="sub" value="learners">
+        <input type="hidden" name="filter" value="{{ flt }}">
+        <span class="search-box-icon">🔍</span>
+        <input type="text" name="q" value="{{ q }}" placeholder="Tìm người học theo tên hoặc email...">
+    </form>
+
+    <div class="filter-pills-row">
+        <a href="{{ url_for('admin.dashboard', tab='accounts', sub='learners', filter='all') }}" class="flt-pill {% if flt == 'all' %}active{% endif %}">Tất cả ({{ users_count }})</a>
+        <a href="{{ url_for('admin.dashboard', tab='accounts', sub='learners', filter='active') }}" class="flt-pill {% if flt == 'active' %}active{% endif %}">Hoạt động ({{ active_users_count }})</a>
+        <a href="{{ url_for('admin.dashboard', tab='accounts', sub='learners', filter='locked') }}" class="flt-pill {% if flt == 'locked' %}active{% endif %}">Đang khóa ({{ locked_users_count }})</a>
+    </div>
+</div>
+
+<div class="table-card">
+    <div class="table-card-head">
+        <strong>Tài khoản người học thực tế ({{ managed_users|length }} / {{ users_count }})</strong>
+    </div>
+    <div class="table-scroll">
+        <table class="mod-table">
+            <thead>
+                <tr>
+                    <th>ID &amp; NGƯỜI HỌC</th>
+                    <th>TRÌNH ĐỘ</th>
+                    <th>TRẠNG THÁI</th>
+                    <th>NGÀY TẠO</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in managed_users %}
+                <tr>
+                    <td>
+                        <div class="cell-primary">#{{ u['ma_nguoi_dung'] }} · {{ u['ten_hien_thi'] or 'Chưa đặt tên' }}</div>
+                        <div class="cell-sub">{{ u['email'] }}</div>
+                    </td>
+                    <td><span class="merged-tag">{{ u['ma_trinh_do'] or 'Chưa chọn' }}</span></td>
+                    <td>
+                        <span class="status-pill {{ 'ok' if u['trang_thai_tai_khoan'] == 'Hoạt động' else 'danger' if 'khóa' in (u['trang_thai_tai_khoan'] or '') else 'pending' }}">
+                            {{ u['trang_thai_tai_khoan'] }}
+                        </span>
+                    </td>
+                    <td class="cell-sub">{{ u['ngay_tao'] }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="empty-box">Chưa có tài khoản người học nào khớp tìm kiếm.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{# ================= 2. DANH MỤC & CẤU HÌNH (3 THƯ MỤC CON TÁCH BẠCH) ================= #}
+{% elif tab == 'catalog' %}
+{% set can_edit_cat = can_manage('catalog') %}
+
+<div class="page-title-row">
+    <div>
+        <h1>Danh mục &amp; Cấu hình hệ thống</h1>
+        <p>Quản lý gọn gàng từng nhóm dữ liệu cấu hình: Chủ đề luyện nói, Khung trình độ CEFR và Mục tiêu luyện tập.</p>
+    </div>
+    {% if can_edit_cat and sub == 'topics' %}
+    <button type="button" class="btn-inspect" onclick="openModal('addTopicModal')">+ Thêm chủ đề luyện nói</button>
+    {% elif can_edit_cat and sub == 'goals' %}
+    <button type="button" class="btn-inspect" onclick="openModal('addGoalModal')">+ Thêm mục tiêu học tập</button>
+    {% endif %}
+</div>
+
+<div class="subtab-bar">
+    <a href="{{ url_for('admin.dashboard', tab='catalog', sub='topics') }}" class="subtab-item {% if sub == 'topics' %}active{% endif %}">
+        <span>Chủ đề luyện nói</span>
+        <span class="subtab-badge">{{ topics|length }}</span>
+    </a>
+    <a href="{{ url_for('admin.dashboard', tab='catalog', sub='levels') }}" class="subtab-item {% if sub == 'levels' %}active{% endif %}">
+        <span>Khung trình độ CEFR</span>
+        <span class="subtab-badge">{{ levels|length }}</span>
+    </a>
+    <a href="{{ url_for('admin.dashboard', tab='catalog', sub='goals') }}" class="subtab-item {% if sub == 'goals' %}active{% endif %}">
+        <span>Mục tiêu luyện tập</span>
+        <span class="subtab-badge">{{ goals|length }}</span>
+    </a>
+</div>
+
+{% if not can_edit_cat %}
+<div class="readonly-banner">
+    <span>👁️</span>
+    <span>Vai trò <strong>{{ admin_role }}</strong> chỉ có quyền xem danh mục và cấu hình. Chỉ Super Admin mới có quyền thêm, ẩn/hiện hoặc xóa.</span>
+</div>
+{% endif %}
+
+{% if sub == 'topics' %}
+<div class="table-card">
+    <div class="table-card-head">
+        <strong>Danh sách chủ đề luyện nói ({{ topics|length }})</strong>
+    </div>
+    <div class="table-scroll">
+        <table class="mod-table">
+            <thead>
+                <tr>
+                    <th>MÃ</th>
+                    <th>TÊN TIẾNG ANH</th>
+                    <th>TÊN TIẾNG VIỆT</th>
+                    <th>TRÌNH ĐỘ</th>
+                    <th>TRẠNG THÁI</th>
+                    {% if can_edit_cat %}<th style="text-align:right;">THAO TÁC</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in topics %}
+                <tr>
+                    <td><strong>{{ t['ma_chu_de'] }}</strong></td>
+                    <td class="cell-primary">{{ t['ten_tieng_anh'] }}</td>
+                    <td class="cell-sub">{{ t['ten_tieng_viet'] }}</td>
+                    <td><span class="merged-tag">{{ t['ma_trinh_do_tu'] }} → {{ t['ma_trinh_do_den'] }}</span></td>
+                    <td><span class="status-pill {{ 'ok' if t['trang_thai'] == 'Hiện' else 'pending' }}">{{ t['trang_thai'] }}</span></td>
+                    {% if can_edit_cat %}
+                    <td style="text-align:right;">
+                        <div style="display:inline-flex; gap:8px;">
+                            <form method="POST" action="{{ url_for('admin.catalog_action') }}">
+                                <input type="hidden" name="action" value="toggle_topic">
+                                <input type="hidden" name="ma_chu_de" value="{{ t['ma_chu_de'] }}">
+                                <button type="submit" class="btn-soft">{{ 'Ẩn' if t['trang_thai'] == 'Hiện' else 'Hiện' }}</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('admin.catalog_action') }}" onsubmit="return confirm('Xóa chủ đề này?');">
+                                <input type="hidden" name="action" value="delete_topic">
+                                <input type="hidden" name="ma_chu_de" value="{{ t['ma_chu_de'] }}">
+                                <button type="submit" class="btn-soft danger">Xóa</button>
+                            </form>
+                        </div>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if can_edit_cat %}
+<div class="modal-backdrop" id="addTopicModal" onclick="if (event.target === this) closeModal('addTopicModal');">
+    <div class="modal-box">
+        <div class="panel-head">
+            <h2>Thêm chủ đề luyện nói mới</h2>
+            <button type="button" onclick="closeModal('addTopicModal')" style="background:none;border:none;font-size:1.1rem;cursor:pointer;color:var(--text-muted);">✕</button>
+        </div>
+        <form method="POST" action="{{ url_for('admin.catalog_action') }}" style="display:flex; flex-direction:column; gap:14px;">
+            <input type="hidden" name="action" value="add_topic">
+            <div>
+                <label class="fld-label" for="catCode">Mã chủ đề</label>
+                <input id="catCode" class="adm-input" type="text" name="ma_chu_de" placeholder="TOP-08" required>
+            </div>
+            <div>
+                <label class="fld-label" for="catEn">Tên tiếng Anh</label>
+                <input id="catEn" class="adm-input" type="text" name="ten_tieng_anh" placeholder="Food & Cooking" required>
+            </div>
+            <div>
+                <label class="fld-label" for="catVi">Tên tiếng Việt</label>
+                <input id="catVi" class="adm-input" type="text" name="ten_tieng_viet" placeholder="Ẩm thực & Nấu ăn" required>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div>
+                    <label class="fld-label" for="catFrom">Từ trình độ</label>
+                    <select id="catFrom" name="ma_trinh_do_tu" class="adm-select">
+                        {% for lv in levels %}<option value="{{ lv['ma_trinh_do'] }}">{{ lv['ma_trinh_do'] }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="fld-label" for="catTo">Đến trình độ</label>
+                    <select id="catTo" name="ma_trinh_do_den" class="adm-select">
+                        {% for lv in levels %}<option value="{{ lv['ma_trinh_do'] }}" {% if loop.last %}selected{% endif %}>{{ lv['ma_trinh_do'] }}</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
+                <button type="button" class="btn-soft" onclick="closeModal('addTopicModal')">Hủy</button>
+                <button type="submit" class="btn-inspect">Lưu chủ đề</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{% elif sub == 'levels' %}
+<div class="table-card">
+    <div class="table-card-head">
+        <strong>Khung trình độ CEFR trên nền tảng ({{ levels|length }})</strong>
+    </div>
+    <div class="table-scroll">
+        <table class="mod-table">
+            <thead>
+                <tr>
+                    <th>THỨ TỰ</th>
+                    <th>MÃ TRÌNH ĐỘ</th>
+                    <th>TÊN HIỂN THỊ</th>
+                    <th>TRẠNG THÁI</th>
+                    {% if can_edit_cat %}<th style="text-align:right;">THAO TÁC</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for lv in levels %}
+                <tr>
+                    <td>{{ lv['thu_tu'] }}</td>
+                    <td><strong>{{ lv['ma_trinh_do'] }}</strong></td>
+                    <td class="cell-primary">{{ lv['ten_trinh_do'] }}</td>
+                    <td><span class="status-pill {{ 'ok' if lv['trang_thai'] == 'Hiện' else 'pending' }}">{{ lv['trang_thai'] }}</span></td>
+                    {% if can_edit_cat %}
+                    <td style="text-align:right;">
+                        <form method="POST" action="{{ url_for('admin.catalog_action') }}">
+                            <input type="hidden" name="action" value="toggle_level">
+                            <input type="hidden" name="ma_trinh_do" value="{{ lv['ma_trinh_do'] }}">
+                            <button type="submit" class="btn-soft">{{ 'Ẩn' if lv['trang_thai'] == 'Hiện' else 'Hiện' }}</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% else %}
+<div class="table-card">
+    <div class="table-card-head">
+        <strong>Mục tiêu luyện tập của người học ({{ goals|length }})</strong>
+    </div>
+    <div class="table-scroll">
+        <table class="mod-table">
+            <thead>
+                <tr>
+                    <th>MÃ MỤC TIÊU</th>
+                    <th>NỘI DUNG MỤC TIÊU</th>
+                    <th>TRẠNG THÁI</th>
+                    {% if can_edit_cat %}<th style="text-align:right;">THAO TÁC</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for g in goals %}
+                <tr>
+                    <td><strong>{{ g['ma_muc_tieu'] }}</strong></td>
+                    <td class="cell-primary">{{ g['ten_muc_tieu'] }}</td>
+                    <td><span class="status-pill {{ 'ok' if g['trang_thai'] == 'Hiện' else 'pending' }}">{{ g['trang_thai'] }}</span></td>
+                    {% if can_edit_cat %}
+                    <td style="text-align:right;">
+                        <form method="POST" action="{{ url_for('admin.catalog_action') }}">
+                            <input type="hidden" name="action" value="toggle_goal">
+                            <input type="hidden" name="ma_muc_tieu" value="{{ g['ma_muc_tieu'] }}">
+                            <button type="submit" class="btn-soft">{{ 'Ẩn' if g['trang_thai'] == 'Hiện' else 'Hiện' }}</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if can_edit_cat %}
+<div class="modal-backdrop" id="addGoalModal" onclick="if (event.target === this) closeModal('addGoalModal');">
+    <div class="modal-box">
+        <div class="panel-head">
+            <h2>Thêm mục tiêu học tập mới</h2>
+            <button type="button" onclick="closeModal('addGoalModal')" style="background:none;border:none;font-size:1.1rem;cursor:pointer;color:var(--text-muted);">✕</button>
+        </div>
+        <form method="POST" action="{{ url_for('admin.catalog_action') }}" style="display:flex; flex-direction:column; gap:14px;">
+            <input type="hidden" name="action" value="add_goal">
+            <div>
+                <label class="fld-label" for="goalCode">Mã mục tiêu</label>
+                <input id="goalCode" class="adm-input" type="text" name="ma_muc_tieu" placeholder="GOAL-05" required>
+            </div>
+            <div>
+                <label class="fld-label" for="goalName">Tên mục tiêu</label>
+                <input id="goalName" class="adm-input" type="text" name="ten_muc_tieu" placeholder="Giao tiếp du lịch & Kết bạn quốc tế" required>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
+                <button type="button" class="btn-soft" onclick="closeModal('addGoalModal')">Hủy</button>
+                <button type="submit" class="btn-inspect">Lưu mục tiêu</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+
+{# ================= 3. NHẬT KÝ KIỂM TOÁN (CHỈ XEM) ================= #}
+{% elif tab == 'audit' %}
+<div class="page-title-row">
+    <div>
+        <h1>Nhật ký kiểm toán &amp; Hoạt động quản trị</h1>
+        <p>Ghi nhận bất biến toàn bộ thao tác thực tế trong hệ thống, sắp xếp từ mới nhất để dễ truy vết.</p>
+    </div>
+</div>
+
+<div class="readonly-banner">
+    <span>👁️</span>
+    <span>Nhật ký kiểm toán ở chế độ chỉ xem đối với mọi vai trò để đảm bảo tính minh bạch và chống chỉnh sửa lịch sử.</span>
+</div>
+
+<div class="filter-toolbar">
+    <form method="GET" action="{{ url_for('admin.dashboard') }}" class="search-box-wrap">
+        <input type="hidden" name="tab" value="audit">
+        <input type="hidden" name="filter" value="{{ flt }}">
+        <span class="search-box-icon">🔍</span>
+        <input type="text" name="q" value="{{ q }}" placeholder="Tìm theo email, hành động hoặc chi tiết...">
+    </form>
+
+    <div class="filter-pills-row">
+        <a href="{{ url_for('admin.dashboard', tab='audit', filter='all') }}" class="flt-pill {% if flt == 'all' %}active{% endif %}">Tất cả</a>
+        <a href="{{ url_for('admin.dashboard', tab='audit', filter='login') }}" class="flt-pill {% if flt == 'login' %}active{% endif %}">Đăng nhập / Phiên</a>
+        <a href="{{ url_for('admin.dashboard', tab='audit', filter='role') }}" class="flt-pill {% if flt == 'role' %}active{% endif %}">Tài khoản &amp; Danh mục</a>
+        <a href="{{ url_for('admin.dashboard', tab='audit', filter='mod') }}" class="flt-pill {% if flt == 'mod' %}active{% endif %}">Vi phạm &amp; Khiếu nại</a>
+        <a href="{{ url_for('admin.dashboard', tab='audit', filter='content') }}" class="flt-pill {% if flt == 'content' %}active{% endif %}">Nội dung Trang chủ</a>
+        <a href="{{ url_for('admin.dashboard', tab='audit', filter='kb') }}" class="flt-pill {% if flt == 'kb' %}active{% endif %}">Hỗ trợ &amp; Tri thức</a>
+    </div>
+</div>
+
+<div class="table-card">
+    <div class="table-scroll">
+        <table class="mod-table">
+            <thead>
+                <tr>
+                    <th>THỜI ĐIỂM</th>
+                    <th>TÀI KHOẢN THỰC HIỆN</th>
+                    <th>HÀNH ĐỘNG</th>
+                    <th>CHI TIẾT</th>
+                    <th>ĐỊA CHỈ IP</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for lg in logs %}
+                <tr>
+                    <td class="cell-sub">{{ lg['thoi_diem'] }}</td>
+                    <td class="cell-primary">{{ lg['email_thuc_hien'] or 'Hệ thống' }}</td>
+                    <td><span class="status-pill consensus">{{ lg['hanh_dong'] }}</span></td>
+                    <td class="cell-sub">{{ lg['chi_tiet'] }}</td>
+                    <td class="cell-sub">{{ lg['ip_address'] }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="empty-box">Chưa có nhật ký nào khớp bộ lọc hiện tại.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{# ================= 4. KIỂM DUYỆT VI PHẠM, GIÁM SÁT TỰ ĐỘNG & CHẾ TÀI ================= #}
+{% elif tab in ('queue', 'auto', 'sanctions') %}
+{% set can_edit_queue = can_manage('queue') %}
+
+<div class="page-title-row">
+    <div>
+        <h1>{% if tab == 'auto' %}Giám sát tự động (Quy tắc R1-R4){% elif tab == 'sanctions' %}Chế tài &amp; Mở khóa tài khoản{% else %}Báo cáo vi phạm{% endif %}</h1>
+        <p>{% if tab == 'sanctions' %}Quản lý trạng thái khóa, tạm khóa và mở khóa tài khoản người học theo quy trình kiểm duyệt (KD-04-02).{% else %}Đồng bộ 100% báo cáo thực tế từ người dùng, gom nhóm báo cáo trùng và xử lý đồng thuận 2 Moderator.{% endif %}</p>
+    </div>
+    <div class="auto-filter-pill">
+        <span class="auto-filter-dot"></span>
+        <span>Bộ lọc tự động: {{ auto_rules|selectattr('dang_bat', 'equalto', 1)|list|length }}/{{ auto_rules|length }} quy tắc bật</span>
+    </div>
+</div>
+
+<div class="subtab-bar">
+    <a href="{{ url_for('admin.dashboard', tab='queue') }}" class="subtab-item {% if tab == 'queue' %}active{% endif %}">
+        <span>Báo cáo vi phạm</span>
+        <span class="subtab-badge">{{ pending_count }}</span>
+    </a>
+    <a href="{{ url_for('admin.dashboard', tab='auto') }}" class="subtab-item {% if tab == 'auto' %}active{% endif %}">
+        <span>Giám sát tự động</span>
+        <span class="subtab-badge">{{ auto_rules|length }}</span>
+    </a>
+    <a href="{{ url_for('admin.dashboard', tab='sanctions') }}" class="subtab-item {% if tab == 'sanctions' %}active{% endif %}">
+        <span>Chế tài &amp; Mở khóa</span>
+        <span class="subtab-badge">{{ locked_users_count }}</span>
+    </a>
+    <a href="{{ url_for('admin.home_content') }}" class="subtab-item">
+        <span>Nội dung Trang chủ</span>
+        <span class="subtab-badge">{{ home_content_counts.get('cho_duyet', 0) }}</span>
+    </a>
+</div>
+
+{% if not can_edit_queue %}
+<div class="readonly-banner">
+    <span>👁️</span>
+    <span>Vai trò <strong>{{ admin_role }}</strong> chỉ có quyền xem mục Kiểm duyệt vi phạm. Chỉ <strong>Moderator</strong> mới được xử lý báo cáo, bật/tắt quy tắc tự động, khóa, tạm khóa hoặc mở khóa tài khoản.</span>
+</div>
+{% endif %}
+
+{% if tab == 'sanctions' %}
+<div class="filter-toolbar">
+    <form method="GET" action="{{ url_for('admin.dashboard') }}" class="search-box-wrap">
+        <input type="hidden" name="tab" value="sanctions">
+        <input type="hidden" name="filter" value="{{ flt }}">
+        <span class="search-box-icon">🔍</span>
+        <input type="text" name="q" value="{{ q }}" placeholder="Tìm người học theo tên hoặc email để kiểm tra / mở khóa...">
+    </form>
+
+    <div class="filter-pills-row">
+        <a href="{{ url_for('admin.dashboard', tab='sanctions', filter='locked') }}" class="flt-pill {% if flt == 'locked' %}active{% endif %}">Đang chế tài ({{ locked_users_count }})</a>
+        <a href="{{ url_for('admin.dashboard', tab='sanctions', filter='all') }}" class="flt-pill {% if flt == 'all' %}active{% endif %}">Tất cả người học ({{ users_count }})</a>
+    </div>
+</div>
+
+<div class="table-card">
+    <div class="table-card-head">
+        <strong>Danh sách chế tài &amp; mở khóa người học ({{ managed_users|length }})</strong>
+        <span class="cell-sub">Chỉ Moderator được phép áp dụng hoặc gỡ bỏ chế tài người học</span>
+    </div>
+    <div class="table-scroll">
+        <table class="mod-table">
+            <thead>
+                <tr>
+                    <th>ID &amp; NGƯỜI HỌC</th>
+                    <th>TRÌNH ĐỘ</th>
+                    <th>TRẠNG THÁI CHẾ TÀI</th>
+                    <th>NGÀY TẠO</th>
+                    {% if can_edit_queue %}<th style="text-align:right;">THAO TÁC KIỂM DUYỆT</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in managed_users %}
+                <tr>
+                    <td>
+                        <div class="cell-primary">#{{ u['ma_nguoi_dung'] }} · {{ u['ten_hien_thi'] or 'Chưa đặt tên' }}</div>
+                        <div class="cell-sub">{{ u['email'] }}</div>
+                    </td>
+                    <td><span class="merged-tag">{{ u['ma_trinh_do'] or 'Chưa chọn' }}</span></td>
+                    <td>
+                        <span class="status-pill {{ 'ok' if u['trang_thai_tai_khoan'] == 'Hoạt động' else 'danger' if 'khóa' in (u['trang_thai_tai_khoan'] or '') else 'pending' }}">
+                            {{ u['trang_thai_tai_khoan'] }}
+                        </span>
+                    </td>
+                    <td class="cell-sub">{{ u['ngay_tao'] }}</td>
+                    {% if can_edit_queue %}
+                    <td style="text-align:right;">
+                        <form method="POST" action="{{ url_for('admin.sanction_action') }}" style="display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+                            <input type="hidden" name="ma_nguoi_dung" value="{{ u['ma_nguoi_dung'] }}">
+                            <input type="hidden" name="filter" value="{{ flt }}">
+                            <input type="text" name="ly_do" class="adm-input-sm" placeholder="Lý do (tùy chọn)" style="width:150px;">
+                            <select name="trang_thai_tai_khoan" class="adm-select-sm">
+                                <option value="Hoạt động" {% if u['trang_thai_tai_khoan'] == 'Hoạt động' %}selected{% endif %}>Hoạt động (Mở khóa)</option>
+                                <option value="Tạm khóa" {% if u['trang_thai_tai_khoan'] == 'Tạm khóa' %}selected{% endif %}>Tạm khóa</option>
+                                <option value="Bị khóa" {% if u['trang_thai_tai_khoan'] == 'Bị khóa' %}selected{% endif %}>Khóa tài khoản</option>
+                            </select>
+                            <button type="submit" class="btn-soft">Áp dụng</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="{{ 5 if can_edit_queue else 4 }}" class="empty-box">
+                        {% if flt == 'locked' %}
+                        Hiện không có tài khoản người học nào đang bị khóa hoặc tạm khóa.
+                        {% else %}
+                        Chưa có người học nào khớp từ khóa tìm kiếm.
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% elif tab == 'auto' %}
+<div class="table-card">
+    <div class="table-card-head">
+        <strong>Quy tắc nghiệp vụ tự động (CSDL thực tế)</strong>
+        <span class="cell-sub">Đang có {{ active_blocks_count }} lượt chặn hiệu lực giữa người dùng</span>
+    </div>
+    <div class="table-scroll">
+        <table class="mod-table">
+            <thead>
+                <tr>
+                    <th>QUY TẮC</th>
+                    <th>ĐIỀU KIỆN PHÁT HIỆN</th>
+                    <th>HÀNH ĐỘNG HỆ THỐNG</th>
+                    <th>GHI NHẬN THỰC TẾ</th>
+                    <th>TRẠNG THÁI</th>
+                    {% if can_edit_queue %}<th style="text-align:right;">ĐIỀU KHIỂN</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for rl in auto_rules %}
+                <tr>
+                    <td><strong>{{ rl['ma_quy_tac'] }} · {{ rl['ten_quy_tac'] }}</strong></td>
+                    <td class="cell-sub">{{ rl['dieu_kien'] }}</td>
+                    <td class="cell-sub">{{ rl['hanh_dong'] }}</td>
+                    <td><span class="merged-tag">{{ rule_hits.get(rl['ma_quy_tac'], 0) }} mục liên quan</span></td>
+                    <td>
+                        <span class="status-pill {{ 'ok' if rl['dang_bat'] else 'pending' }}">
+                            {{ 'Đang bật' if rl['dang_bat'] else 'Tạm tắt' }}
+                        </span>
+                    </td>
+                    {% if can_edit_queue %}
+                    <td style="text-align:right;">
+                        <form method="POST" action="{{ url_for('admin.toggle_auto_rule') }}">
+                            <input type="hidden" name="ma_quy_tac" value="{{ rl['ma_quy_tac'] }}">
+                            <button type="submit" class="btn-soft">{{ 'Tạm tắt' if rl['dang_bat'] else 'Kích hoạt' }}</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="table-card">
+    <div class="table-card-head">
+        <strong>Nội dung Trang chủ bị gắn cờ từ khóa nhạy cảm ({{ flagged_home_items|length }})</strong>
+        <a href="{{ url_for('admin.home_content', tab='cho_duyet') }}" class="btn-soft">Mở Kiểm duyệt nội dung ↗</a>
+    </div>
+    <div class="table-scroll">
+        <table class="mod-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>LOẠI</th>
+                    <th>TIÊU ĐỀ (EN)</th>
+                    <th>TRẠNG THÁI</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fh in flagged_home_items %}
+                <tr>
+                    <td><strong>#{{ fh['ma_noi_dung'] }}</strong></td>
+                    <td><span class="merged-tag">{{ fh['loai_noi_dung'] }}</span></td>
+                    <td class="cell-primary">{{ fh['tieu_de_en'] }}</td>
+                    <td><span class="status-pill pending">{{ fh['trang_thai'] }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="empty-box">Không có nội dung Trang chủ nào bị gắn cờ từ khóa nhạy cảm.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% else %}
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-top-label">🕒 Chờ xử lý</div>
+        <div class="kpi-bottom-row">
+            <div>
+                <div class="kpi-number">{{ pending_count }}</div>
+                <div class="kpi-sub warn">{{ urgent_count }} ưu tiên SLA ≤ 60 phút</div>
+            </div>
+            <svg width="64" height="28" viewBox="0 0 64 28" fill="none">
+                <path d="M2 24 C16 22, 24 14, 36 16 C46 18, 54 8, 62 4" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+        </div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top-label">✅ Đã xử lý hôm nay</div>
+        <div class="kpi-bottom-row">
+            <div>
+                <div class="kpi-number">{{ resolved_today_count }}</div>
+                <div class="kpi-sub">Tổng {{ resolved_reports_count }} hồ sơ đã đóng</div>
+            </div>
+            <svg width="56" height="28" viewBox="0 0 56 28" fill="#a5b4fc">
+                <rect x="2" y="14" width="5" height="14" rx="2"/>
+                <rect x="11" y="10" width="5" height="18" rx="2"/>
+                <rect x="20" y="16" width="5" height="12" rx="2"/>
+                <rect x="29" y="6" width="5" height="22" rx="2" fill="#6366f1"/>
+                <rect x="38" y="12" width="5" height="16" rx="2"/>
+                <rect x="47" y="4" width="5" height="24" rx="2" fill="#6366f1"/>
+            </svg>
+        </div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top-label">👥 Chờ đồng thuận (2 Mod)</div>
+        <div class="kpi-bottom-row">
+            <div>
+                <div class="kpi-number">{{ consensus_count }}</div>
+                <div class="kpi-sub">Đề xuất khóa vĩnh viễn</div>
+            </div>
+            <div style="display:flex; gap:4px;">
+                <span style="width:24px;height:24px;border-radius:50%;background:#6366f1;color:#fff;font-size:0.72rem;display:flex;align-items:center;justify-content:center;">1</span>
+                <span style="width:24px;height:24px;border-radius:50%;background:#cbd5e1;color:#fff;font-size:0.72rem;display:flex;align-items:center;justify-content:center;">2</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top-label">🎯 Tỷ lệ đạt hạn SLA</div>
+        <div class="kpi-bottom-row">
+            <svg width="44" height="44" viewBox="0 0 36 36">
+                <circle cx="18" cy="18" r="14" fill="none" stroke="#e2e8f0" stroke-width="4"/>
+                <circle cx="18" cy="18" r="14" fill="none" stroke="#10b981" stroke-width="4" stroke-dasharray="{{ sla_rate }} 100" stroke-linecap="round" transform="rotate(-90 18 18)"/>
+            </svg>
+            <div style="text-align:right;">
+                <div class="kpi-number" style="color:#059669; font-size:1.55rem;">{{ sla_rate }}%</div>
+                <div class="kpi-sub">Tính trên {{ pending_count + resolved_reports_count }} hồ sơ thực tế</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="filter-toolbar">
+    <form method="GET" action="{{ url_for('admin.dashboard') }}" class="search-box-wrap">
+        <input type="hidden" name="tab" value="queue">
+        <input type="hidden" name="filter" value="{{ flt }}">
+        <span class="search-box-icon">🔍</span>
+        <input type="text" name="q" value="{{ q }}" placeholder="Tìm theo mã báo cáo, đối tượng...">
+    </form>
+
+    <div class="filter-pills-row">
+        <a href="{{ url_for('admin.dashboard', tab='queue', filter='all') }}" class="flt-pill {% if flt == 'all' %}active{% endif %}">Tất cả ({{ pending_count }})</a>
+        <a href="{{ url_for('admin.dashboard', tab='queue', filter='urgent') }}" class="flt-pill {% if flt == 'urgent' %}active{% endif %}">Khẩn cấp SLA ({{ urgent_count }})</a>
+        <a href="{{ url_for('admin.dashboard', tab='queue', filter='consensus') }}" class="flt-pill {% if flt == 'consensus' %}active{% endif %}">Chờ đồng thuận ({{ consensus_count }})</a>
+        <a href="{{ url_for('admin.dashboard', tab='queue', filter='call') }}" class="flt-pill {% if flt == 'call' %}active{% endif %}">Cuộc gọi 1-1 ({{ call_count }})</a>
+    </div>
+</div>
+
+<div class="table-card">
+    <div class="table-scroll">
+        <table class="mod-table">
+            <thead>
+                <tr>
+                    <th>MÃ &amp; NGUỒN</th>
+                    <th>ĐỐI TƯỢNG BỊ BÁO CÁO</th>
+                    <th>LÝ DO VI PHẠM</th>
+                    <th>HẠN SLA</th>
+                    <th>TRẠNG THÁI</th>
+                    <th style="text-align:right;">THAO TÁC</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in reports %}
+                <tr>
+                    <td>
+                        <div class="cell-primary">{{ r['ma_ho_so'] }}</div>
+                        <div class="cell-sub">{{ r['nguon_phat_sinh'] }}</div>
+                    </td>
+                    <td>
+                        <div class="cell-primary">{{ r['ten_doi_tuong'] }} • {{ r['trinh_do'] }}</div>
+                        <div class="cell-sub">Tiền sử: {{ r['tien_su'] }}</div>
+                    </td>
+                    <td>
+                        <div class="cell-primary">{{ r['ly_do'] }}</div>
+                        {% if r['so_bao_cao_gop'] > 1 %}
+                        <span class="merged-tag">Gộp {{ r['so_bao_cao_gop'] }} báo cáo</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if r['han_sla_phut'] <= 60 %}
+                        <span class="sla-pill urgent">Còn {{ r['han_sla_phut'] }} phút</span>
+                        {% else %}
+                        <span class="sla-pill normal">Còn {{ (r['han_sla_phut'] // 60) }} giờ</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if r['trang_thai'] == 'Chờ Mod thứ 2' %}
+                        <span class="status-pill consensus">Chờ Mod thứ 2</span>
+                        {% else %}
+                        <span class="status-pill pending">{{ r['trang_thai'] }}</span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align:right;">
+                        {% if can_edit_queue %}
+                        <button type="button" class="btn-inspect"
+                            data-code="{{ r['ma_ho_so'] }}"
+                            data-target="{{ r['ten_doi_tuong'] }}"
+                            data-reason="{{ r['ly_do'] }}"
+                            data-sha="{{ r['sha256_bang_chung'] }}"
+                            onclick="openInspectModal(this)">
+                            {% if r['trang_thai'] == 'Chờ Mod thứ 2' %}Đồng thuận{% else %}Kiểm tra{% endif %}
+                        </button>
+                        {% else %}
+                        <button type="button" class="btn-soft"
+                            data-code="{{ r['ma_ho_so'] }}"
+                            data-target="{{ r['ten_doi_tuong'] }}"
+                            data-reason="{{ r['ly_do'] }}"
+                            data-sha="{{ r['sha256_bang_chung'] }}"
+                            onclick="openInspectModal(this, true)">
+                            Xem bằng chứng
+                        </button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="empty-box">
+                        Hiện chưa có báo cáo vi phạm thực tế nào đang chờ xử lý.<br>
+                        Khi người học gửi báo cáo tại Trung tâm An toàn hoặc trong phòng gọi 1-1, hồ sơ sẽ tự động đồng bộ vào đây.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="integrity-banner">
+    <span>🛡️</span>
+    <span>Bằng chứng được xác thực toàn vẹn SHA-256. Lệnh khóa vĩnh viễn bắt buộc 2 Kiểm duyệt viên khác nhau xác nhận và đồng bộ kết quả về Trung tâm An toàn người dùng.</span>
+</div>
+{% endif %}
+
+{# ================= 5. XỬ LÝ KHIẾU NẠI ================= #}
+{% elif tab == 'appeals' %}
+{% set can_edit_appeals = can_manage('appeals') %}
+<div class="page-title-row">
+    <div>
+        <h1>Xử lý khiếu nại người dùng</h1>
+        <p>Đồng bộ trực tiếp từ các phiếu khiếu nại/kháng cáo người học gửi trong hệ thống.</p>
+    </div>
+    <div class="filter-pills-row">
+        <a href="{{ url_for('admin.dashboard', tab='appeals', filter='all') }}" class="flt-pill {% if flt == 'all' %}active{% endif %}">Tất cả</a>
+        <a href="{{ url_for('admin.dashboard', tab='appeals', filter='Chờ xử lý') }}" class="flt-pill {% if flt == 'Chờ xử lý' %}active{% endif %}">Chờ xử lý</a>
+        <a href="{{ url_for('admin.dashboard', tab='appeals', filter='Đã giải quyết') }}" class="flt-pill {% if flt == 'Đã giải quyết' %}active{% endif %}">Đã giải quyết</a>
+        <a href="{{ url_for('admin.dashboard', tab='appeals', filter='Từ chối') }}" class="flt-pill {% if flt == 'Từ chối' %}active{% endif %}">Từ chối</a>
+    </div>
+</div>
+
+{% if not can_edit_appeals %}
+<div class="readonly-banner">
+    <span>👁️</span>
+    <span>Vai trò <strong>{{ admin_role }}</strong> chỉ có quyền xem danh sách khiếu nại. Chỉ Moderator mới được phê duyệt, từ chối hoặc gửi phản hồi khiếu nại.</span>
+</div>
+{% endif %}
+
+<div class="table-card">
+    <div class="table-scroll">
+        <table class="mod-table">
+            <thead>
+                <tr>
+                    <th>MÃ &amp; NGƯỜI GỬI</th>
+                    <th>LOẠI &amp; NỘI DUNG</th>
+                    <th>TRẠNG THÁI</th>
+                    <th>PHẢN HỒI</th>
+                    {% if can_edit_appeals %}<th style="text-align:right;">XỬ LÝ</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for ap in appeals %}
+                <tr>
+                    <td>
+                        <div class="cell-primary">{{ ap['ma_hien_thi'] }} · {{ ap['ten_nguoi_gui'] }}</div>
+                        <div class="cell-sub">{{ ap['email_nguoi_gui'] }}</div>
+                        <div class="cell-sub">{{ ap['ngay_tao'] }}</div>
+                    </td>
+                    <td>
+                        <div class="cell-primary">{{ ap['loai_khieu_nai'] }}</div>
+                        <div class="cell-sub">{{ ap['noi_dung'] }}</div>
+                    </td>
+                    <td>
+                        <span class="status-pill {{ 'ok' if ap['trang_thai'] == 'Đã giải quyết' else 'danger' if ap['trang_thai'] == 'Từ chối' else 'pending' }}">
+                            {{ ap['trang_thai'] }}
+                        </span>
+                        {% if ap['nguoi_xu_ly'] %}<div class="cell-sub" style="margin-top:4px;">Bởi: {{ ap['nguoi_xu_ly'] }}</div>{% endif %}
+                    </td>
+                    <td class="cell-sub">{{ ap['phan_hoi'] or 'Chưa phản hồi' }}</td>
+                    {% if can_edit_appeals %}
+                    <td style="text-align:right;">
+                        <form method="POST" action="{{ url_for('admin.appeals_action') }}" style="display:flex; flex-direction:column; gap:6px; min-width:210px;">
+                            <input type="hidden" name="ma_khieu_nai" value="{{ ap['ma_khieu_nai'] }}">
+                            <input type="text" name="phan_hoi" class="adm-input-sm" value="{{ ap['phan_hoi'] or '' }}" placeholder="Nhập phản hồi xử lý...">
+                            {% if ap['ma_nguoi_gui'] %}
+                            <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);cursor:pointer;text-align:left;">
+                                <input type="checkbox" name="unlock_account" value="1">
+                                <span>Mở khóa tài khoản về Hoạt động</span>
+                            </label>
+                            {% endif %}
+                            <div style="display:flex; gap:6px; justify-content:flex-end;">
+                                <select name="trang_thai" class="adm-select-sm">
+                                    {% for st in ('Chờ xử lý', 'Đã giải quyết', 'Từ chối') %}
+                                    <option value="{{ st }}" {% if ap['trang_thai'] == st %}selected{% endif %}>{{ st }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="btn-soft success">Lưu</button>
+                            </div>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="empty-box">
+                        Hiện chưa có khiếu nại thực tế nào từ người dùng.<br>
+                        Khi người học gửi yêu cầu khiếu nại hoặc kháng cáo trong mục An toàn &amp; Hỗ trợ, phiếu sẽ hiển thị tại đây.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{# ================= 6. THỐNG KÊ HỆ THỐNG (3 THƯ MỤC CON TÁCH BẠCH) ================= #}
+{% elif tab == 'stats' %}
+{% set can_edit_stats = can_manage('stats') %}
+
+<div class="page-title-row">
+    <div>
+        <h1>Thống kê &amp; Dữ liệu vận hành LEATAL</h1>
+        <p>Tách riêng theo 3 nhóm dữ liệu thực tế để dễ theo dõi, đối chiếu và xuất báo cáo phân tích.</p>
+    </div>
+    {% if can_edit_stats %}
+    <a href="{{ url_for('admin.stats_export') }}" class="btn-inspect">⬇ Xuất báo cáo CSV</a>
+    {% endif %}
+</div>
+
+<div class="subtab-bar">
+    <a href="{{ url_for('admin.dashboard', tab='stats', sub='overview') }}" class="subtab-item {% if sub == 'overview' %}active{% endif %}">
+        <span>Tổng quan vận hành</span>
+    </a>
+    <a href="{{ url_for('admin.dashboard', tab='stats', sub='analytics') }}" class="subtab-item {% if sub == 'analytics' %}active{% endif %}">
+        <span>Phân tích người học &amp; chủ đề</span>
+    </a>
+    <a href="{{ url_for('admin.dashboard', tab='stats', sub='safety') }}" class="subtab-item {% if sub == 'safety' %}active{% endif %}">
+        <span>An toàn &amp; nội dung</span>
+    </a>
+</div>
+
+{% if not can_edit_stats %}
+<div class="readonly-banner">
+    <span>👁️</span>
+    <span>Vai trò <strong>{{ admin_role }}</strong> đang xem thống kê ở chế độ chỉ đọc. Chỉ Data Analyst mới có quyền xuất báo cáo phân tích CSV.</span>
+</div>
+{% endif %}
+
+{% if sub == 'overview' %}
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-top-label">👤 Người dùng thực tế</div>
+        <div class="kpi-number">{{ users_count }}</div>
+        <div class="kpi-sub">{{ active_users_count }} hoạt động · {{ locked_users_count }} đang khóa</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top-label">🎙️ Phiên luyện nói 1-1</div>
+        <div class="kpi-number">{{ sessions_count }}</div>
+        <div class="kpi-sub">{{ completed_sessions_count }} hoàn thành · {{ total_practice_mins }} phút</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top-label">⭐ Đánh giá phiên gọi</div>
+        <div class="kpi-number">{{ avg_rating }}★</div>
+        <div class="kpi-sub">Tính trên {{ ratings_count }} lượt đánh giá thực tế</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top-label">🤝 Kết nối &amp; Tin nhắn</div>
+        <div class="kpi-number">{{ friends_count }}</div>
+        <div class="kpi-sub">{{ messages_count }} tin nhắn đang hiển thị</div>
+    </div>
+</div>
+
+<div class="panel-card">
+    <div class="panel-head">
+        <h2>Chỉ số tương tác thực tế từ cơ sở dữ liệu</h2>
+    </div>
+    <div class="metric-grid">
+        <div class="metric-tile"><span>Tổng người dùng đăng ký</span><strong>{{ users_count }}</strong></div>
+        <div class="metric-tile"><span>Tài khoản đang hoạt động</span><strong>{{ active_users_count }}</strong></div>
+        <div class="metric-tile"><span>Quan hệ bạn bè hiệu lực</span><strong>{{ friends_count }}</strong></div>
+        <div class="metric-tile"><span>Tin nhắn đã trao đổi</span><strong>{{ messages_count }}</strong></div>
+        <div class="metric-tile"><span>Phiên luyện nói 1-1</span><strong>{{ sessions_count }}</strong></div>
+        <div class="metric-tile"><span>Tổng thời lượng luyện nói</span><strong>{{ total_practice_mins }} phút</strong></div>
+    </div>
+</div>
+
+{% elif sub == 'analytics' %}
+<div class="two-col-grid">
+    <div class="panel-card">
+        <div class="panel-head">
+            <h2>Phân bố người học theo trình độ CEFR</h2>
+            <span class="cell-sub">Tổng {{ users_count }} người dùng</span>
+        </div>
+        {% set safe_total = users_count if users_count > 0 else 1 %}
+        {% for row in level_breakdown %}
+        <div class="bar-row">
+            <strong style="width:84px;">{{ row['lvl'] }}</strong>
+            <div class="bar-track">
+                <div class="bar-fill" style="width: {{ ((row['cnt'] * 100) / safe_total)|round|int }}%;"></div>
+            </div>
+            <span class="cell-sub" style="width:64px; text-align:right;">{{ row['cnt'] }} người</span>
+        </div>
+        {% else %}
+        <p class="cell-sub">Chưa có dữ liệu người dùng.</p>
+        {% endfor %}
+    </div>
+
+    <div class="panel-card">
+        <div class="panel-head">
+            <h2>Chủ đề luyện nói được chọn nhiều nhất</h2>
+            <span class="cell-sub">Tổng {{ sessions_count }} phiên</span>
+        </div>
+        {% set max_topic_cnt = top_topics_stats[0]['cnt'] if top_topics_stats else 1 %}
+        {% for tp in top_topics_stats %}
+        <div class="bar-row">
+            <strong style="width:150px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ tp['topic_name'] }}</strong>
+            <div class="bar-track">
+                <div class="bar-fill" style="width: {{ ((tp['cnt'] * 100) / (max_topic_cnt if max_topic_cnt > 0 else 1))|round|int }}%;"></div>
+            </div>
+            <span class="cell-sub" style="width:64px; text-align:right;">{{ tp['cnt'] }} phiên</span>
+        </div>
+        {% else %}
+        <p class="cell-sub">Chưa có phiên luyện nói nào được ghi nhận.</p>
+        {% endfor %}
+    </div>
+</div>
+
+{% else %}
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-top-label">📝 Nội dung đang hiển thị</div>
+        <div class="kpi-number">{{ home_content_counts.get('da_duyet', 0) }}</div>
+        <div class="kpi-sub warn">{{ home_content_counts.get('cho_duyet', 0) }} chờ duyệt · {{ home_content_counts.get('luu_tru', 0) }} lưu trữ</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top-label">⚠️ Hồ sơ vi phạm</div>
+        <div class="kpi-number">{{ pending_count }}</div>
+        <div class="kpi-sub">{{ resolved_reports_count }} hồ sơ đã xử lý</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top-label">🛡️ Tỷ lệ đạt hạn SLA</div>
+        <div class="kpi-number" style="color:#059669;">{{ sla_rate }}%</div>
+        <div class="kpi-sub">{{ urgent_count }} hồ sơ khẩn cấp</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top-label">🎧 Hỗ trợ &amp; Khiếu nại</div>
+        <div class="kpi-number">{{ tickets|length + appeals|length }}</div>
+        <div class="kpi-sub">{{ tickets|length }} phiếu hỗ trợ · {{ appeals|length }} khiếu nại</div>
+    </div>
+</div>
+
+<div class="panel-card">
+    <div class="panel-head">
+        <h2>Tổng hợp an toàn cộng đồng &amp; kho tri thức</h2>
+    </div>
+    <div class="metric-grid">
+        <div class="metric-tile"><span>Lượt chặn đang hiệu lực</span><strong>{{ active_blocks_count }}</strong></div>
+        <div class="metric-tile"><span>Phiếu hỗ trợ người dùng</span><strong>{{ tickets|length }}</strong></div>
+        <div class="metric-tile"><span>Khiếu nại quản trị</span><strong>{{ appeals|length }}</strong></div>
+        <div class="metric-tile"><span>Bài viết tri thức</span><strong>{{ kb_articles|length }}</strong></div>
+    </div>
+</div>
+{% endif %}
+
+{# ================= 7. HỖ TRỢ & TRI THỨC (2 THƯ MỤC CON TÁCH BẠCH) ================= #}
+{% else %}
+{% set can_edit_kb = can_manage('kb') %}
+
+<div class="page-title-row">
+    <div>
+        <h1>Hỗ trợ &amp; Tri thức cộng đồng</h1>
+        <p>Tách riêng hàng chờ phiếu hỗ trợ thực tế từ người học và kho bài viết hướng dẫn sử dụng LEATAL.</p>
+    </div>
+    {% if can_edit_kb and sub == 'articles' %}
+    <button type="button" class="btn-inspect" onclick="openKbModal()">+ Thêm bài viết tri thức</button>
+    {% endif %}
+</div>
+
+<div class="subtab-bar">
+    <a href="{{ url_for('admin.dashboard', tab='kb', sub='tickets') }}" class="subtab-item {% if sub == 'tickets' %}active{% endif %}">
+        <span>Phiếu hỗ trợ người học</span>
+        <span class="subtab-badge">{{ tickets|length }}</span>
+    </a>
+    <a href="{{ url_for('admin.dashboard', tab='kb', sub='articles') }}" class="subtab-item {% if sub == 'articles' %}active{% endif %}">
+        <span>Thư viện tri thức (FAQ)</span>
+        <span class="subtab-badge">{{ kb_articles|length }}</span>
+    </a>
+</div>
+
+{% if not can_edit_kb %}
+<div class="readonly-banner">
+    <span>👁️</span>
+    <span>Vai trò <strong>{{ admin_role }}</strong> chỉ có quyền xem phiếu hỗ trợ và bài tri thức. Chỉ Supporter mới được phản hồi phiếu hoặc thêm/sửa/xóa bài viết.</span>
+</div>
+{% endif %}
+
+{% if sub == 'tickets' %}
+<div class="filter-toolbar">
+    <div class="cell-sub">Hiển thị toàn bộ phiếu được người học gửi từ Trung tâm An toàn &amp; Hỗ trợ</div>
+    <div class="filter-pills-row">
+        <a href="{{ url_for('admin.dashboard', tab='kb', sub='tickets', filter='all') }}" class="flt-pill {% if flt == 'all' %}active{% endif %}">Tất cả</a>
+        <a href="{{ url_for('admin.dashboard', tab='kb', sub='tickets', filter='Đang xử lý') }}" class="flt-pill {% if flt == 'Đang xử lý' %}active{% endif %}">Đang xử lý</a>
+        <a href="{{ url_for('admin.dashboard', tab='kb', sub='tickets', filter='Đã phản hồi') }}" class="flt-pill {% if flt == 'Đã phản hồi' %}active{% endif %}">Đã phản hồi</a>
+        <a href="{{ url_for('admin.dashboard', tab='kb', sub='tickets', filter='Đã đóng') }}" class="flt-pill {% if flt == 'Đã đóng' %}active{% endif %}">Đã đóng</a>
+    </div>
+</div>
+
+<div class="table-card">
+    <div class="table-card-head">
+        <strong>Hàng chờ phiếu hỗ trợ thực tế ({{ tickets|length }})</strong>
+    </div>
+    <div class="table-scroll">
+        <table class="mod-table">
+            <thead>
+                <tr>
+                    <th>MÃ &amp; NGƯỜI GỬI</th>
+                    <th>TIÊU ĐỀ &amp; NỘI DUNG</th>
+                    <th>TRẠNG THÁI</th>
+                    <th>PHẢN HỒI KỸ THUẬT</th>
+                    {% if can_edit_kb %}<th style="text-align:right;">CẬP NHẬT</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for tk in tickets %}
+                <tr>
+                    <td>
+                        <div class="cell-primary">{{ tk['ma_hien_thi'] }} · {{ tk['danh_muc'] }}</div>
+                        <div class="cell-sub">{{ tk['ten_nguoi_gui'] or ('User #' ~ tk['ma_nguoi_gui']) }}</div>
+                        <div class="cell-sub">{{ tk['ngay_gui'] }}</div>
+                    </td>
+                    <td>
+                        <div class="cell-primary">{{ tk['tieu_de'] }}</div>
+                        <div class="cell-sub">{{ tk['noi_dung'] }}</div>
+                    </td>
+                    <td>
+                        <span class="status-pill {{ 'ok' if tk['trang_thai'] in ('Đã phản hồi', 'Đã xử lý', 'Đã đóng') else 'pending' }}">
+                            {{ tk['trang_thai'] }}
+                        </span>
+                    </td>
+                    <td class="cell-sub">{{ tk['phan_hoi_ky_thuat'] or 'Chưa có phản hồi' }}</td>
+                    {% if can_edit_kb %}
+                    <td style="text-align:right;">
+                        <form method="POST" action="{{ url_for('admin.kb_action') }}" style="display:flex; flex-direction:column; gap:6px; min-width:210px;">
+                            <input type="hidden" name="action" value="reply_ticket">
+                            <input type="hidden" name="ma_phieu" value="{{ tk['ma_phieu'] }}">
+                            <input type="text" name="phan_hoi_ky_thuat" class="adm-input-sm" value="{{ tk['phan_hoi_ky_thuat'] or '' }}" placeholder="Nhập phản hồi cho người học...">
+                            <div style="display:flex; gap:6px; justify-content:flex-end;">
+                                <select name="trang_thai" class="adm-select-sm">
+                                    {% for st in ('Đang xử lý', 'Đã phản hồi', 'Đã xử lý', 'Đã đóng') %}
+                                    <option value="{{ st }}" {% if tk['trang_thai'] == st %}selected{% endif %}>{{ st }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="btn-soft success">Gửi</button>
+                            </div>
+                        </form>
+                        {% if tk['trang_thai'] != 'Đã chuyển Kiểm duyệt' %}
+                        <form method="POST" action="{{ url_for('admin.kb_action') }}" style="margin-top:6px; text-align:right;">
+                            <input type="hidden" name="action" value="forward_to_mod">
+                            <input type="hidden" name="ma_phieu" value="{{ tk['ma_phieu'] }}">
+                            <button type="submit" class="btn-soft" title="Chuyển khiếu nại / nhầm mục sang Kiểm duyệt viên (HT-02-01)">Chuyển Kiểm duyệt ↗</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="{{ 5 if can_edit_kb else 4 }}" class="empty-box">
+                        Hiện chưa có phiếu hỗ trợ nào từ người dùng khớp bộ lọc.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% else %}
+<div class="table-card">
+    <div class="table-card-head">
+        <strong>Thư viện bài viết tri thức ({{ kb_articles|length }})</strong>
+    </div>
+    <div class="table-scroll">
+        <table class="mod-table">
+            <thead>
+                <tr>
+                    <th>TIÊU ĐỀ &amp; NỘI DUNG</th>
+                    <th>DANH MỤC</th>
+                    <th>CẬP NHẬT</th>
+                    {% if can_edit_kb %}<th style="text-align:right;">THAO TÁC</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for kb in kb_articles %}
+                <tr>
+                    <td>
+                        <div class="cell-primary">{{ kb['tieu_de'] }}</div>
+                        <div class="cell-sub">{{ kb['noi_dung'] }}</div>
+                    </td>
+                    <td><span class="status-pill consensus">{{ kb['danh_muc'] }}</span></td>
+                    <td class="cell-sub">{{ kb['ngay_cap_nhat'] }}<br>{{ kb['nguoi_tao'] }}</td>
+                    {% if can_edit_kb %}
+                    <td style="text-align:right;">
+                        <div style="display:inline-flex; gap:8px;">
+                            <button type="button" class="btn-soft"
+                                data-id="{{ kb['ma_bai'] }}"
+                                data-title="{{ kb['tieu_de'] }}"
+                                data-cat="{{ kb['danh_muc'] }}"
+                                data-body="{{ kb['noi_dung'] }}"
+                                onclick="editKbArticle(this)">Sửa</button>
+                            <form method="POST" action="{{ url_for('admin.kb_action') }}" onsubmit="return confirm('Xóa bài viết tri thức này?');">
+                                <input type="hidden" name="action" value="delete_kb">
+                                <input type="hidden" name="ma_bai" value="{{ kb['ma_bai'] }}">
+                                <button type="submit" class="btn-soft danger">Xóa</button>
+                            </form>
+                        </div>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="empty-box">
+                        Thư viện tri thức hiện chưa có bài viết nào.{% if can_edit_kb %} Bấm <strong>+ Thêm bài viết tri thức</strong> để tạo mới.{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if can_edit_kb %}
+<div class="modal-backdrop" id="kbModal" onclick="if (event.target === this) closeModal('kbModal');">
+    <div class="modal-box">
+        <div class="panel-head">
+            <h2 id="kbFormHeading">Thêm bài viết tri thức</h2>
+            <button type="button" onclick="closeModal('kbModal')" style="background:none;border:none;font-size:1.1rem;cursor:pointer;color:var(--text-muted);">✕</button>
+        </div>
+        <form method="POST" action="{{ url_for('admin.kb_action') }}" style="display:flex; flex-direction:column; gap:14px;">
+            <input type="hidden" name="action" value="save_kb">
+            <input type="hidden" name="ma_bai" id="kbEditId" value="">
+            <div>
+                <label class="fld-label" for="kbTitle">Tiêu đề bài viết</label>
+                <input id="kbTitle" class="adm-input" type="text" name="tieu_de" placeholder="Nhập tiêu đề hướng dẫn..." required>
+            </div>
+            <div>
+                <label class="fld-label" for="kbCat">Danh mục</label>
+                <input id="kbCat" class="adm-input" type="text" name="danh_muc" value="Hướng dẫn" required>
+            </div>
+            <div>
+                <label class="fld-label" for="kbBody">Nội dung hướng dẫn</label>
+                <textarea id="kbBody" class="adm-textarea" rows="4" name="noi_dung" placeholder="Mô tả chi tiết cách xử lý cho người học..." required></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:4px;">
+                <button type="button" class="btn-soft" onclick="closeModal('kbModal')">Hủy</button>
+                <button type="submit" class="btn-inspect">Lưu bài viết</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+{% endif %}
+
+<!-- MODAL KIỂM TRA & RA QUYẾT ĐỊNH VI PHẠM -->
+<div class="modal-backdrop" id="inspectModal" onclick="if (event.target === this) closeModal('inspectModal');">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 style="font-size:1.12rem; font-weight:800;">Thẩm định hồ sơ <span id="mdlCode" style="color:var(--primary);"></span></h3>
+            <button type="button" onclick="closeModal('inspectModal')" style="background:none;border:none;font-size:1.1rem;cursor:pointer;color:var(--text-muted);">✕</button>
+        </div>
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:8px;">Đối tượng: <strong id="mdlTarget" style="color:var(--text-main);"></strong></p>
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:14px;">Lý do: <strong id="mdlReason" style="color:var(--danger);"></strong></p>
+
+        <div style="padding:12px 14px; border-radius:11px; background:var(--bg-subtle); border:1px solid var(--border-color); margin-bottom:16px;">
+            <div style="font-size:0.7rem; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Mã băm toàn vẹn bằng chứng (SHA-256)</div>
+            <div id="mdlSha" style="font-family:monospace; font-size:0.72rem; color:var(--text-main); word-break:break-all; margin-top:4px;"></div>
+        </div>
+
+        <form method="POST" action="{{ url_for('admin.report_action') }}" id="inspectDecisionForm">
+            <input type="hidden" name="ma_ho_so" id="mdlInputCode">
+            <div id="inspectEditSection">
+                <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:6px;">Quyết định xử lý</label>
+                <select name="decision" class="adm-select" style="margin-bottom:12px;">
+                    <option value="warn">Cảnh cáo vi phạm &amp; Ghi nhận tiền sử</option>
+                    <option value="temp_ban">Tạm khóa tài khoản 7 ngày</option>
+                    <option value="ban_permanent">Khóa vĩnh viễn (Yêu cầu đồng thuận 2 Mod)</option>
+                    <option value="dismiss">Bác bỏ báo cáo (Không vi phạm)</option>
+                </select>
+                <textarea name="note" rows="2" class="adm-textarea" placeholder="Nhập ghi chú biên bản kiểm duyệt..." style="margin-bottom:14px;"></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" onclick="closeModal('inspectModal')" class="btn-soft" style="height:38px; padding:0 16px;">Đóng</button>
+                <button type="submit" id="inspectSubmitBtn" class="btn-inspect" style="height:38px;">Xác nhận quyết định</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
 <script>
-    // Bộ đếm ngược thời gian phiên làm việc 30 phút
-    let remSec = {{ remaining_sec }};
-    function updateSessionClock() {
-        if (remSec <= 0) {
-            window.location.href = "{{ url_for('admin.logout') }}";
-            return;
-        }
-        const m = String(Math.floor(remSec / 60)).padStart(2, '0');
-        const s = String(remSec % 60).padStart(2, '0');
-        document.getElementById('sessionTimerPill').textContent = `Phiên: ${m}:${s}`;
-        remSec--;
+    function openModal(id) {
+        document.getElementById(id)?.classList.add('open');
     }
-    updateSessionClock();
-    setInterval(updateSessionClock, 1000);
-
-    function openInspectModal(code, target, reason, sha, status) {
-        document.getElementById('mdlCode').textContent = code;
-        document.getElementById('mdlInputCode').value = code;
-        document.getElementById('mdlTarget').textContent = target;
-        document.getElementById('mdlReason').textContent = reason;
-        document.getElementById('mdlSha').textContent = sha;
-        document.getElementById('inspectModal').classList.add('open');
+    function closeModal(id) {
+        document.getElementById(id)?.classList.remove('open');
     }
 
-    function closeInspectModal() {
-        document.getElementById('inspectModal').classList.remove('open');
+    function openInspectModal(btn, readOnly = false) {
+        document.getElementById('mdlCode').textContent = btn.getAttribute('data-code') || '';
+        document.getElementById('mdlInputCode').value = btn.getAttribute('data-code') || '';
+        document.getElementById('mdlTarget').textContent = btn.getAttribute('data-target') || '';
+        document.getElementById('mdlReason').textContent = btn.getAttribute('data-reason') || '';
+        document.getElementById('mdlSha').textContent = btn.getAttribute('data-sha') || '';
+        const editSec = document.getElementById('inspectEditSection');
+        const submitBtn = document.getElementById('inspectSubmitBtn');
+        if (editSec) editSec.style.display = readOnly ? 'none' : 'block';
+        if (submitBtn) submitBtn.style.display = readOnly ? 'none' : 'inline-flex';
+        openModal('inspectModal');
+    }
+
+    function openKbModal() {
+        const idEl = document.getElementById('kbEditId');
+        const titleEl = document.getElementById('kbTitle');
+        const catEl = document.getElementById('kbCat');
+        const bodyEl = document.getElementById('kbBody');
+        const headEl = document.getElementById('kbFormHeading');
+        if (idEl) idEl.value = '';
+        if (titleEl) titleEl.value = '';
+        if (catEl) catEl.value = 'Hướng dẫn';
+        if (bodyEl) bodyEl.value = '';
+        if (headEl) headEl.textContent = 'Thêm bài viết tri thức mới';
+        openModal('kbModal');
+    }
+
+    function editKbArticle(btn) {
+        const idEl = document.getElementById('kbEditId');
+        const titleEl = document.getElementById('kbTitle');
+        const catEl = document.getElementById('kbCat');
+        const bodyEl = document.getElementById('kbBody');
+        const headEl = document.getElementById('kbFormHeading');
+        if (!idEl || !titleEl) return;
+        idEl.value = btn.getAttribute('data-id') || '';
+        titleEl.value = btn.getAttribute('data-title') || '';
+        catEl.value = btn.getAttribute('data-cat') || 'Hướng dẫn';
+        bodyEl.value = btn.getAttribute('data-body') || '';
+        if (headEl) headEl.textContent = 'Chỉnh sửa bài viết tri thức #' + idEl.value;
+        openModal('kbModal');
     }
 </script>
-</body>
-</html>
+{% endblock %}

@@ -20,7 +20,14 @@ from core.home_content_service import (
     update_content_item,
     update_content_status,
 )
-from modules.admin.routes import admin_bp, admin_required, write_audit_log
+from modules.admin.routes import (
+    _require_manage,
+    admin_bp,
+    admin_required,
+    can_manage,
+    get_admin_shell_context,
+    write_audit_log,
+)
 
 TYPE_LABELS = {
     "word": "Từ vựng",
@@ -81,8 +88,9 @@ def home_content():
         ensure_home_content_schema(conn)
         items = list_content_items(conn, trang_thai=tab, loai_noi_dung=loai)
         counts = count_by_status(conn)
-        if edit_id_raw.isdigit():
+        if edit_id_raw.isdigit() and can_manage("home_content"):
             edit_item = get_content_item(conn, int(edit_id_raw))
+        shell = get_admin_shell_context(conn, active_nav="home_content", breadcrumb_key="home_content")
     finally:
         conn.close()
 
@@ -95,14 +103,15 @@ def home_content():
         edit_item=edit_item,
         type_labels=TYPE_LABELS,
         status_labels=STATUS_LABELS,
-        admin_name=session.get("admin_name", "Kiểm duyệt viên"),
-        admin_role=session.get("admin_role", ""),
+        **shell,
     )
 
 
 @admin_bp.route("/home-content/fetch-api", methods=["POST"])
 @admin_required
 def home_content_fetch_api():
+    if not _require_manage("home_content"):
+        return redirect(url_for("admin.home_content"))
     mode = (request.form.get("api_mode") or "word").strip()
     topic = (request.form.get("topic") or "communication").strip()
     custom_word = (request.form.get("custom_word") or "").strip() or None
@@ -166,6 +175,7 @@ def home_content_fetch_api():
             "Kéo bản nháp API Trang chủ",
             f"Loại: {mode} | Số lượng: {len(drafts)} | {names}",
         )
+        conn.commit()
     finally:
         conn.close()
 
@@ -181,6 +191,8 @@ def home_content_fetch_api():
 @admin_bp.route("/home-content/lookup")
 @admin_required
 def home_content_lookup():
+    if not can_manage("home_content"):
+        return jsonify({"ok": False, "error": "Tài khoản của bạn chỉ có quyền xem."}), 403
     word = (request.args.get("word") or "").strip()
     if not word:
         return jsonify({"ok": False, "error": "Chưa nhập từ tiếng Anh."}), 400
@@ -211,6 +223,8 @@ def home_content_lookup():
 @admin_bp.route("/home-content/save", methods=["POST"])
 @admin_required
 def home_content_save():
+    if not _require_manage("home_content"):
+        return redirect(url_for("admin.home_content"))
     ma_noi_dung_raw = (request.form.get("ma_noi_dung") or "").strip()
     loai = (request.form.get("loai_noi_dung") or "word").strip()
     if loai not in ALLOWED_TYPES:
@@ -267,6 +281,7 @@ def home_content_save():
                 log_action = "Sửa nội dung Trang chủ"
 
             write_audit_log(conn, session.get("admin_id"), session.get("admin_email", ""), log_action, f"ID {item_id} | {tieu_de_en}")
+            conn.commit()
             flash("Đã lưu cập nhật nội dung.", "success")
         else:
             status = "da_duyet" if action_type == "save_and_publish" else "cho_duyet"
@@ -290,6 +305,7 @@ def home_content_save():
             target_tab = status
             log_action = "Thêm và duyệt đăng nội dung Trang chủ" if status == "da_duyet" else "Thêm bản nháp nội dung Trang chủ"
             write_audit_log(conn, session.get("admin_id"), session.get("admin_email", ""), log_action, f"Loại: {loai} | {tieu_de_en}")
+            conn.commit()
             flash("Đã tạo nội dung mới thành công.", "success")
     finally:
         conn.close()
@@ -300,6 +316,8 @@ def home_content_save():
 @admin_bp.route("/home-content/<int:item_id>/status", methods=["POST"])
 @admin_required
 def home_content_status(item_id):
+    if not _require_manage("home_content"):
+        return redirect(url_for("admin.home_content"))
     new_status = (request.form.get("trang_thai") or "").strip()
     ly_do = (request.form.get("ly_do_luu_tru") or "").strip()
 
@@ -329,6 +347,7 @@ def home_content_status(item_id):
         if ly_do:
             detail += f" | Lý do: {ly_do}"
         write_audit_log(conn, session.get("admin_id"), session.get("admin_email", ""), action_map[new_status], detail)
+        conn.commit()
     finally:
         conn.close()
 
@@ -339,6 +358,8 @@ def home_content_status(item_id):
 @admin_bp.route("/home-content/<int:item_id>/delete", methods=["POST"])
 @admin_required
 def home_content_delete(item_id):
+    if not _require_manage("home_content"):
+        return redirect(url_for("admin.home_content"))
     return_tab = request.form.get("return_tab", "cho_duyet")
     if return_tab not in ALLOWED_STATUSES:
         return_tab = "cho_duyet"
@@ -359,6 +380,7 @@ def home_content_delete(item_id):
             "Xóa vĩnh viễn nội dung Trang chủ",
             f"ID {item_id} | Loại: {item['loai_noi_dung']} | {item['tieu_de_en']}",
         )
+        conn.commit()
     finally:
         conn.close()
 

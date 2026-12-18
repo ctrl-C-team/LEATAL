@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}LEATAL Admin{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='50%25' stop-color='%239333ea'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect x='13' y='27' width='5' height='10' rx='2.5' fill='%23ffffff'/%3E%3Crect x='21' y='20' width='5' height='24' rx='2.5' fill='%23ffffff'/%3E%3Crect x='29' y='14' width='6' height='36' rx='3' fill='%23ffffff'/%3E%3Crect x='38' y='20' width='5' height='24' rx='2.5' fill='%23ffffff'/%3E%3Crect x='46' y='27' width='5' height='10' rx='2.5' fill='%23ffffff'/%3E%3C/svg%3E">
+    <script>
+        (function () {
+            const savedTheme = localStorage.getItem('leatal_theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+    <style>
+        :root {
+            --bg-page: #f4f6fb;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f8fafc;
+            --bg-hover: #fafbff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --border-soft: #f1f5f9;
+            --primary: #5b46ff;
+            --primary-hover: #4834e8;
+            --primary-soft: #ede9fe;
+            --sb-bg: #161936;
+            --sb-active-text: #4f46e5;
+            --success: #047857;
+            --success-soft: #ecfdf5;
+            --warn: #b45309;
+            --warn-soft: #fffbeb;
+            --danger: #b91c1c;
+            --danger-soft: #fef2f2;
+            --shadow-card: 0 4px 18px rgba(15, 23, 42, 0.045);
+            --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.86), rgba(238, 242, 255, 0.62));
+            --glass-border: rgba(99, 102, 241, 0.28);
+            --glass-highlight: rgba(255, 255, 255, 0.92);
+            --glass-shadow: 0 10px 28px -8px rgba(91, 70, 255, 0.28), 0 2px 8px rgba(15, 23, 42, 0.05);
+        }
+
+        [data-theme="dark"] {
+            --bg-page: #0f111a;
+            --bg-surface: #171a27;
+            --bg-subtle: #202437;
+            --bg-hover: #1e2235;
+            --text-main: #e8ecf5;
+            --text-muted: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --border-soft: rgba(255, 255, 255, 0.06);
+            --primary: #7c71ff;
+            --primary-hover: #6a58f5;
+            --primary-soft: rgba(124, 113, 255, 0.18);
+            --sb-bg: #12142b;
+            --sb-active-text: #a5b4fc;
+            --success: #34d399;
+            --success-soft: rgba(16, 185, 129, 0.16);
+            --warn: #fbbf24;
+            --warn-soft: rgba(245, 158, 11, 0.16);
+            --danger: #f87171;
+            --danger-soft: rgba(239, 68, 68, 0.16);
+            --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.35);
+            --glass-bg: linear-gradient(135deg, rgba(36, 42, 74, 0.78), rgba(91, 70, 255, 0.2));
+            --glass-border: rgba(165, 180, 252, 0.28);
+            --glass-highlight: rgba(255, 255, 255, 0.18);
+            --glass-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55), 0 0 18px rgba(124, 113, 255, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            transition: background-color 0.22s ease, color 0.22s ease;
+        }
+
+        /* ================= SIDEBAR TRÁI ĐỒNG BỘ ================= */
+        .admin-sidebar {
+            width: 274px;
+            min-height: 100vh;
+            background: var(--sb-bg);
+            color: #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px 0 18px 16px;
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            z-index: 60;
+        }
+
+        .sb-scroll {
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-bottom: 12px;
+        }
+        .sb-scroll::-webkit-scrollbar { width: 4px; }
+        .sb-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 99px; }
+
+        .sb-brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 4px 16px 24px 8px;
+            text-decoration: none;
+            color: #ffffff;
+        }
+
+        .sb-brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #38bdf8, #6366f1, #a855f7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+        }
+
+        .sb-brand-text {
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+        }
+
+        .sb-admin-chip {
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: #5b46ff;
+            color: #ffffff;
+            font-size: 0.66rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+        }
+
+        .sb-group-title {
+            font-size: 0.69rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: #94a3b8;
+            text-transform: uppercase;
+            padding: 10px 16px 10px 10px;
+        }
+
+        .sb-nav-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .sb-link {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 16px 11px 13px;
+            border-radius: 16px 0 0 16px;
+            text-decoration: none;
+            color: #e2e8f0;
+            font-size: 0.87rem;
+            font-weight: 500;
+            transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+        }
+
+        .sb-link:hover {
+            background: rgba(255, 255, 255, 0.07);
+            color: #ffffff;
+        }
+
+        .sb-link.active {
+            background: var(--bg-page);
+            color: var(--sb-active-text);
+            font-weight: 700;
+        }
+
+        /* Góc bo ngược mượt ở mép phải khi tab đang active */
+        .sb-link.active::before,
+        .sb-link.active::after {
+            content: "";
+            position: absolute;
+            right: 0;
+            width: 16px;
+            height: 16px;
+            pointer-events: none;
+        }
+        .sb-link.active::before {
+            top: -16px;
+            border-bottom-right-radius: 16px;
+            box-shadow: 6px 6px 0 4px var(--bg-page);
+        }
+        .sb-link.active::after {
+            bottom: -16px;
+            border-top-right-radius: 16px;
+            box-shadow: 6px -6px 0 4px var(--bg-page);
+        }
+
+        /* Mục cha có nút mở menu con (Kiểm duyệt vi phạm -> Báo cáo vi phạm & Nội dung Trang chủ) */
+        .sb-group-wrap {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sb-parent-btn {
+            width: 100%;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            text-align: left;
+            font-family: inherit;
+        }
+        .sb-parent-btn.has-active-child {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        .sb-parent-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            flex-shrink: 0;
+        }
+
+        .sb-chevron {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #cbd5e1;
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s;
+        }
+        .sb-group-wrap.open .sb-chevron {
+            transform: rotate(180deg);
+            background: rgba(124, 113, 255, 0.28);
+            color: #ffffff;
+        }
+
+        .sb-submenu {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            padding-left: 14px;
+            transition: max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, margin 0.22s ease;
+        }
+        .sb-group-wrap.open .sb-submenu {
+            max-height: 140px;
+            opacity: 1;
+            margin-top: 4px;
+            margin-bottom: 4px;
+        }
+
+        .sb-link-sub {
+            padding: 9px 16px 9px 14px;
+            font-size: 0.82rem;
+            color: #cbd5e1;
+            border-left: 2px solid rgba(148, 163, 184, 0.22);
+        }
+        .sb-link-sub.active {
+            border-left-color: transparent;
+        }
+
+        .sb-link-left {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 0;
+        }
+
+        .sb-ico {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.92;
+        }
+
+        .sb-count-pill {
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.12);
+            color: #cbd5e1;
+            flex-shrink: 0;
+        }
+
+        .sb-link.active .sb-count-pill {
+            background: #ede9fe;
+            color: #4f46e5;
+        }
+
+        .sb-eye-ico {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            opacity: 0.82;
+            flex-shrink: 0;
+        }
+        .sb-link.active .sb-eye-ico {
+            color: var(--sb-active-text);
+            opacity: 0.95;
+        }
+
+        .sb-bottom-box {
+            padding: 14px 16px 0 4px;
+            border-top: 1px solid rgba(255, 255, 255, 0.09);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .role-pill-box {
+            padding: 9px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            text-align: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #e2e8f0;
+        }
+
+        .sb-logout-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 14px;
+            border-radius: 10px;
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: background 0.15s, color 0.15s;
+        }
+        .sb-logout-btn:hover { color: #ffffff; background: rgba(255, 255, 255, 0.07); }
+
+        /* ================= KHU VỰC CHÍNH & TOPBAR ================= */
+        .admin-main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .admin-topbar {
+            height: 68px;
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(14px) saturate(160%);
+            -webkit-backdrop-filter: blur(14px) saturate(160%);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 40;
+        }
+        [data-theme="dark"] .admin-topbar {
+            background: rgba(23, 26, 39, 0.82);
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            color: var(--text-main);
+            font-size: 1.1rem;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Viên nhộng khu vực riêng theo đối tượng — hiệu ứng Liquid Glass nổi bật */
+        @keyframes liquidCapsuleIn {
+            0% {
+                opacity: 0;
+                transform: translateY(-4px) scale(0.96);
+                filter: blur(4px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                filter: blur(0);
+            }
+        }
+
+        @keyframes liquidSweep {
+            0% { transform: translateX(-140%) skewX(-22deg); }
+            100% { transform: translateX(260%) skewX(-22deg); }
+        }
+
+        @keyframes liquidCanvasIn {
+            0% {
+                opacity: 0;
+                transform: translateY(8px) scale(0.994);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .breadcrumb-capsule {
+            position: relative;
+            overflow: hidden;
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 9px 20px;
+            border-radius: 999px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(18px) saturate(185%);
+            -webkit-backdrop-filter: blur(18px) saturate(185%);
+            box-shadow: var(--glass-shadow), inset 0 1px 1px var(--glass-highlight);
+            font-size: 0.87rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            max-width: 100%;
+            animation: liquidCapsuleIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+        }
+        .breadcrumb-capsule::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 45%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+            pointer-events: none;
+            animation: liquidSweep 1.15s ease-out 0.1s 1 forwards;
+        }
+        .breadcrumb-capsule:hover {
+            transform: translateY(-1px);
+            border-color: var(--primary);
+        }
+        .breadcrumb-capsule:hover::after {
+            animation: liquidSweep 0.85s ease-out forwards;
+        }
+        .capsule-glow-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #38bdf8, #5b46ff);
+            box-shadow: 0 0 10px rgba(91, 70, 255, 0.7);
+            flex-shrink: 0;
+        }
+        .breadcrumb-capsule strong {
+            color: var(--text-main);
+            font-weight: 800;
+            letter-spacing: -0.01em;
+        }
+
+        .topbar-right-tools {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .session-countdown-pill {
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: var(--primary-soft);
+            border: 1px solid rgba(91, 70, 255, 0.22);
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--primary);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .top-circle-btn {
+            position: relative;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            color: var(--text-main);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .top-circle-btn:hover,
+        .top-circle-btn.active {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: var(--primary-soft);
+        }
+
+        .notif-red-dot {
+            position: absolute;
+            top: 6px;
+            right: 7px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ef4444;
+            border: 1.5px solid var(--bg-surface);
+            display: none;
+        }
+        .notif-red-dot.show { display: block; }
+
+        .admin-avatar-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 3px 10px 3px 4px;
+            border-radius: 999px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            color: var(--text-main);
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+        .admin-avatar-pill:hover {
+            border-color: var(--primary);
+        }
+
+        .admin-avatar-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #5b46ff, #8b5cf6);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 0.82rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .admin-avatar-circle img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .menu-anchor { position: relative; }
+
+        .top-popover {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 46px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 20px 44px rgba(15, 23, 42, 0.18);
+            z-index: 120;
+            overflow: hidden;
+        }
+        .top-popover.open {
+            display: block;
+            animation: liquidCapsuleIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .notif-popover { width: 360px; max-width: calc(100vw - 24px); }
+        .avatar-popover { width: 268px; padding: 8px; }
+
+        .notif-pop-head {
+            padding: 14px 16px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .notif-pop-head h4 { font-size: 0.95rem; font-weight: 800; }
+        .notif-mark-btn {
+            border: 1px solid var(--border-color);
+            background: var(--bg-subtle);
+            color: var(--text-main);
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .notif-mark-btn:hover { color: var(--primary); border-color: var(--primary); }
+
+        .notif-list {
+            max-height: 340px;
+            overflow-y: auto;
+        }
+        .notif-row {
+            display: flex;
+            gap: 10px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-soft);
+            text-decoration: none;
+            color: var(--text-main);
+            transition: background 0.15s;
+        }
+        .notif-row:hover { background: var(--bg-hover); }
+        .notif-row.unread { background: rgba(91, 70, 255, 0.06); }
+        .notif-row-title { font-size: 0.82rem; font-weight: 700; margin-bottom: 2px; }
+        .notif-row-body { font-size: 0.76rem; color: var(--text-muted); line-height: 1.4; }
+        .notif-row-time { font-size: 0.7rem; color: var(--text-muted); margin-top: 3px; }
+
+        .pop-user-card {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-soft);
+            margin-bottom: 6px;
+        }
+        .pop-user-name { font-size: 0.88rem; font-weight: 800; }
+        .pop-user-email { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; word-break: break-all; }
+        .pop-user-role {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .pop-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            width: 100%;
+            padding: 9px 11px;
+            border-radius: 10px;
+            border: none;
+            background: transparent;
+            color: var(--text-main);
+            font-size: 0.83rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            text-align: left;
+            font-family: inherit;
+        }
+        .pop-menu-item:hover { background: var(--bg-subtle); color: var(--primary); }
+        .pop-menu-item.danger { color: var(--danger); }
+        .pop-menu-item.danger:hover { background: var(--danger-soft); }
+
+        .theme-switch-pill {
+            margin-left: auto;
+            width: 34px;
+            height: 19px;
+            border-radius: 999px;
+            background: #cbd5e1;
+            position: relative;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+        [data-theme="dark"] .theme-switch-pill { background: var(--primary); }
+        .theme-switch-knob {
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            background: #ffffff;
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            transition: transform 0.2s;
+        }
+        [data-theme="dark"] .theme-switch-knob { transform: translateX(15px); }
+
+        .content-canvas {
+            padding: 34px 40px 60px;
+            max-width: 1320px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+            animation: liquidCanvasIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        /* Thanh chuyển mục con theo cấu trúc Mục lớn -> Mục nhỏ */
+        .subtab-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px;
+            border-radius: 999px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            box-shadow: var(--glass-shadow), inset 0 1px 1px var(--glass-highlight);
+            width: fit-content;
+            max-width: 100%;
+            flex-wrap: wrap;
+        }
+        .subtab-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 18px;
+            border-radius: 999px;
+            text-decoration: none;
+            color: var(--text-muted);
+            font-size: 0.83rem;
+            font-weight: 700;
+            transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .subtab-item:hover {
+            color: var(--primary);
+            background: rgba(91, 70, 255, 0.08);
+        }
+        .subtab-item.active {
+            background: linear-gradient(135deg, #5b46ff, #6d5dfc);
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(91, 70, 255, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+        }
+        .subtab-badge {
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            background: rgba(100, 116, 139, 0.14);
+            color: inherit;
+        }
+        .subtab-item.active .subtab-badge {
+            background: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+        }
+
+        .flash-banner {
+            padding: 12px 18px;
+            border-radius: 12px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            border: 1px solid transparent;
+            backdrop-filter: blur(8px);
+        }
+        .flash-banner.success { background: var(--success-soft); color: var(--success); border-color: rgba(16, 185, 129, 0.25); }
+        .flash-banner.warning { background: var(--warn-soft); color: var(--warn); border-color: rgba(245, 158, 11, 0.25); }
+        .flash-banner.danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(239, 68, 68, 0.25); }
+        .flash-banner.info { background: var(--primary-soft); color: var(--primary); border-color: rgba(91, 70, 255, 0.25); }
+
+        .readonly-banner {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 18px;
+            border-radius: 14px;
+            background: var(--warn-soft);
+            color: var(--warn);
+            border: 1px solid rgba(245, 158, 11, 0.28);
+            font-size: 0.84rem;
+            font-weight: 600;
+        }
+
+        @media (max-width: 960px) {
+            .admin-sidebar {
+                position: fixed;
+                left: -285px;
+                transition: left 0.22s ease;
+            }
+            .admin-sidebar.open { left: 0; }
+            .mobile-menu-btn { display: inline-flex; }
+            .admin-topbar { padding: 0 16px; }
+            .content-canvas { padding: 22px 16px 36px; gap: 18px; }
+            .breadcrumb-capsule { padding: 7px 14px; font-size: 0.8rem; }
+        }
+    </style>
+    {% block extra_styles %}{% endblock %}
+</head>
+<body>
+
+{% macro eye_icon() -%}
+<span class="sb-eye-ico" title="Chỉ xem">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+        <circle cx="12" cy="12" r="3"/>
+    </svg>
+</span>
+{%- endmacro %}
+
+{% set mod_group_active = active_nav in ('queue', 'auto', 'sanctions', 'home_content') %}
+
+<!-- ================= SIDEBAR ĐỒNG BỘ THEO VAI TRÒ ================= -->
+<aside class="admin-sidebar" id="adminSidebar">
+    <div class="sb-scroll">
+        <a href="{{ url_for('admin.dashboard') }}" class="sb-brand">
+            <div class="sb-brand-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff">
+                    <rect x="3" y="10" width="2" height="4" rx="1"/>
+                    <rect x="7" y="6" width="2" height="12" rx="1"/>
+                    <rect x="11" y="3" width="2" height="18" rx="1"/>
+                    <rect x="15" y="7" width="2" height="10" rx="1"/>
+                    <rect x="19" y="9" width="2" height="6" rx="1"/>
+                </svg>
+            </div>
+            <span class="sb-brand-text">LEATAL</span>
+            <span class="sb-admin-chip">ADMIN</span>
+        </a>
+
+        <div class="sb-group-title">HỆ THỐNG QUẢN TRỊ</div>
+        <nav class="sb-nav-list">
+            <a href="{{ url_for('admin.dashboard', tab='accounts') }}" class="sb-link {% if active_nav == 'accounts' %}active{% endif %}">
+                <span class="sb-link-left">
+                    <span class="sb-ico">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                    </span>
+                    <span>Tài khoản &amp; Phân quyền</span>
+                </span>
+                {% if perm_for('accounts') == 'view' %}{{ eye_icon() }}{% endif %}
+            </a>
+
+            <a href="{{ url_for('admin.dashboard', tab='catalog') }}" class="sb-link {% if active_nav == 'catalog' %}active{% endif %}">
+                <span class="sb-link-left">
+                    <span class="sb-ico">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                    </span>
+                    <span>Danh mục &amp; Cấu hình</span>
+                </span>
+                {% if perm_for('catalog') == 'view' %}{{ eye_icon() }}{% endif %}
+            </a>
+
+            <a href="{{ url_for('admin.dashboard', tab='audit') }}" class="sb-link {% if active_nav == 'audit' %}active{% endif %}">
+                <span class="sb-link-left">
+                    <span class="sb-ico">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
+                    </span>
+                    <span>Nhật ký kiểm toán</span>
+                </span>
+                {{ eye_icon() }}
+            </a>
+
+            <!-- Kiểm duyệt vi phạm: có nút mở 2 phần con (Báo cáo vi phạm & Nội dung Trang chủ) -->
+            <div class="sb-group-wrap {% if mod_group_active %}open{% endif %}" id="sbModGroup">
+                <button type="button"
+                        class="sb-link sb-parent-btn {% if mod_group_active %}has-active-child{% endif %}"
+                        id="sbModToggleBtn"
+                        aria-expanded="{{ 'true' if mod_group_active else 'false' }}">
+                    <span class="sb-link-left">
+                        <span class="sb-ico">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        </span>
+                        <span>Kiểm duyệt vi phạm</span>
+                    </span>
+                    <span class="sb-parent-right">
+                        {% if perm_for('queue') == 'view' and perm_for('home_content') == 'view' %}
+                            {{ eye_icon() }}
+                        {% else %}
+                            <span class="sb-count-pill">{{ sb_counts.mod_total }}</span>
+                        {% endif %}
+                        <span class="sb-chevron">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </span>
+                    </span>
+                </button>
+
+                <div class="sb-submenu" id="sbModSubmenu">
+                    <a href="{{ url_for('admin.dashboard', tab='queue') }}" class="sb-link sb-link-sub {% if active_nav in ('queue', 'auto', 'sanctions') %}active{% endif %}">
+                        <span class="sb-link-left">
+                            <span>Báo cáo vi phạm</span>
+                        </span>
+                        {% if perm_for('queue') == 'view' %}
+                            {{ eye_icon() }}
+                        {% else %}
+                            <span class="sb-count-pill">{{ sb_counts.queue }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="{{ url_for('admin.home_content') }}" class="sb-link sb-link-sub {% if active_nav == 'home_content' %}active{% endif %}">
+                        <span class="sb-link-left">
+                            <span>Nội dung Trang chủ</span>
+                        </span>
+                        {% if perm_for('home_content') == 'view' %}
+                            {{ eye_icon() }}
+                        {% else %}
+                            <span class="sb-count-pill">{{ sb_counts.home_pending }}</span>
+                        {% endif %}
+                    </a>
+                </div>
+            </div>
+
+            <a href="{{ url_for('admin.dashboard', tab='appeals') }}" class="sb-link {% if active_nav == 'appeals' %}active{% endif %}">
+                <span class="sb-link-left">
+                    <span class="sb-ico">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M3 14l2-7 2 7a2.5 2.5 0 0 1-4 0z"/><path d="M17 14l2-7 2 7a2.5 2.5 0 0 1-4 0z"/><path d="M8 21h8"/></svg>
+                    </span>
+                    <span>Xử lý khiếu nại</span>
+                </span>
+                {% if perm_for('appeals') == 'view' %}
+                    {{ eye_icon() }}
+                {% else %}
+                    <span class="sb-count-pill">{{ sb_counts.appeals }}</span>
+                {% endif %}
+            </a>
+
+            <a href="{{ url_for('admin.dashboard', tab='stats') }}" class="sb-link {% if active_nav == 'stats' %}active{% endif %}">
+                <span class="sb-link-left">
+                    <span class="sb-ico">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 16v-5"/><path d="M12 16V8"/><path d="M16 16v-3"/></svg>
+                    </span>
+                    <span>Thống kê hệ thống</span>
+                </span>
+                {% if perm_for('stats') == 'view' %}{{ eye_icon() }}{% endif %}
+            </a>
+
+            <a href="{{ url_for('admin.dashboard', tab='kb') }}" class="sb-link {% if active_nav == 'kb' %}active{% endif %}">
+                <span class="sb-link-left">
+                    <span class="sb-ico">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+                    </span>
+                    <span>Hỗ trợ &amp; Tri thức</span>
+                </span>
+                {% if perm_for('kb') == 'view' %}
+                    {{ eye_icon() }}
+                {% else %}
+                    <span class="sb-count-pill">{{ sb_counts.support }}</span>
+                {% endif %}
+            </a>
+        </nav>
+    </div>
+
+    <div class="sb-bottom-box">
+        <div class="role-pill-box">Vai trò: {{ admin_role }}</div>
+        <a href="{{ url_for('admin.logout') }}" class="sb-logout-btn">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Đăng xuất</span>
+        </a>
+    </div>
+</aside>
+
+<!-- ================= KHU VỰC NỘI DUNG CHÍNH ================= -->
+<div class="admin-main">
+    <header class="admin-topbar">
+        <div class="topbar-left">
+            <button type="button" class="mobile-menu-btn" onclick="document.getElementById('adminSidebar').classList.toggle('open')" aria-label="Mở menu">☰</button>
+            <div class="breadcrumb-capsule">
+                <span class="capsule-glow-dot"></span>
+                <span>{{ breadcrumb_section }}</span>
+                <span>/</span>
+                <strong>{{ breadcrumb_page }}</strong>
+            </div>
+        </div>
+
+        <div class="topbar-right-tools">
+            <div class="session-countdown-pill" id="sessionTimerPill">Phiên: 27:15</div>
+
+            <div class="menu-anchor">
+                <button type="button" class="top-circle-btn" id="adminNotifBtn" title="Thông báo quản trị" aria-label="Thông báo">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                    </svg>
+                    <span class="notif-red-dot" id="adminNotifDot"></span>
+                </button>
+
+                <div class="top-popover notif-popover" id="adminNotifPopover">
+                    <div class="notif-pop-head">
+                        <h4>Thông báo quản trị</h4>
+                        <button type="button" class="notif-mark-btn" id="adminMarkReadBtn">Đã đọc tất cả</button>
+                    </div>
+                    <div class="notif-list" id="adminNotifList">
+                        <div style="padding:20px; text-align:center; font-size:0.8rem; color:var(--text-muted);">Đang tải thông báo...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="menu-anchor">
+                <button type="button" class="admin-avatar-pill" id="adminAvatarBtn" title="{{ admin_name }} ({{ admin_role }})">
+                    <div class="admin-avatar-circle">
+                        {% if admin_avatar %}
+                            <img src="{{ admin_avatar }}" alt="{{ admin_name }}">
+                        {% else %}
+                            {{ (admin_name or 'A')[0]|upper }}
+                        {% endif %}
+                    </div>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </button>
+
+                <div class="top-popover avatar-popover" id="adminAvatarMenu">
+                    <div class="pop-user-card">
+                        <div class="pop-user-name">{{ admin_name }}</div>
+                        <div class="pop-user-email">{{ admin_email }}</div>
+                        <span class="pop-user-role">{{ admin_role }}</span>
+                    </div>
+                    <a href="{{ url_for('admin.profile') }}" class="pop-menu-item">
+                        <span>👤</span>
+                        <span>Thông tin cá nhân &amp; Avatar</span>
+                    </a>
+                    <button type="button" class="pop-menu-item" id="adminMenuThemeBtn">
+                        <span id="adminMenuThemeIcon">🌙</span>
+                        <span id="adminMenuThemeText">Chế độ tối (Dark Mode)</span>
+                        <span class="theme-switch-pill"><span class="theme-switch-knob"></span></span>
+                    </button>
+                    <a href="{{ url_for('admin.logout') }}" class="pop-menu-item danger">
+                        <span>↪</span>
+                        <span>Đăng xuất</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="content-canvas">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for cat, msg in messages %}
+              <div class="flash-banner {{ cat if cat in ('success', 'warning', 'danger', 'info') else 'info' }}">
+                {{ msg }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+<script>
+    // 1. Đếm ngược phiên làm việc 30 phút
+    let remSec = {{ remaining_sec | default(1635) }};
+    function updateSessionClock() {
+        const pill = document.getElementById('sessionTimerPill');
+        if (!pill) return;
+        if (remSec <= 0) {
+            window.location.href = "{{ url_for('admin.logout') }}";
+            return;
+        }
+        const m = String(Math.floor(remSec / 60)).padStart(2, '0');
+        const s = String(remSec % 60).padStart(2, '0');
+        pill.textContent = `Phiên: ${m}:${s}`;
+        remSec--;
+    }
+    updateSessionClock();
+    setInterval(updateSessionClock, 1000);
+
+    // 2. Mở / đóng menu con của Kiểm duyệt vi phạm (Báo cáo vi phạm & Nội dung Trang chủ)
+    (function () {
+        const group = document.getElementById('sbModGroup');
+        const btn = document.getElementById('sbModToggleBtn');
+        const isChildActive = {{ 'true' if mod_group_active else 'false' }};
+        if (!group || !btn) return;
+
+        if (!isChildActive && localStorage.getItem('leatal_admin_mod_open') === '1') {
+            group.classList.add('open');
+            btn.setAttribute('aria-expanded', 'true');
+        }
+
+        btn.addEventListener('click', () => {
+            const isOpen = group.classList.toggle('open');
+            btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            localStorage.setItem('leatal_admin_mod_open', isOpen ? '1' : '0');
+        });
+    })();
+
+    // 3. Chuyển đổi giao diện Sáng / Tối duy nhất trong menu Avatar
+    function syncAdminThemeUI() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const mIco = document.getElementById('adminMenuThemeIcon');
+        const mTxt = document.getElementById('adminMenuThemeText');
+        if (mIco) mIco.textContent = isDark ? '☀️' : '🌙';
+        if (mTxt) mTxt.textContent = isDark ? 'Chế độ sáng (Light Mode)' : 'Chế độ tối (Dark Mode)';
+    }
+    function toggleAdminTheme() {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('leatal_theme', next);
+        syncAdminThemeUI();
+    }
+    syncAdminThemeUI();
+    document.getElementById('adminMenuThemeBtn')?.addEventListener('click', toggleAdminTheme);
+
+    // 4. Popover Thông báo & Avatar Admin
+    const notifBtn = document.getElementById('adminNotifBtn');
+    const notifPop = document.getElementById('adminNotifPopover');
+    const avatarBtn = document.getElementById('adminAvatarBtn');
+    const avatarMenu = document.getElementById('adminAvatarMenu');
+
+    function renderAdminNotifs(items) {
+        const box = document.getElementById('adminNotifList');
+        if (!box) return;
+        box.replaceChildren();
+        if (!items || !items.length) {
+            const empty = document.createElement('div');
+            empty.style.cssText = 'padding:22px 16px; text-align:center; font-size:0.8rem; color:var(--text-muted);';
+            empty.textContent = 'Không có thông báo mới.';
+            box.appendChild(empty);
+            return;
+        }
+        items.forEach(item => {
+            const a = document.createElement('a');
+            a.className = 'notif-row' + (item.is_read ? '' : ' unread');
+            a.href = item.link || '#';
+
+            const icon = document.createElement('span');
+            icon.style.fontSize = '1.05rem';
+            icon.textContent = item.type === 'report' ? '🛡️' : item.type === 'content' ? '📝' : item.type === 'appeal' ? '⚖️' : '🎧';
+
+            const content = document.createElement('div');
+            const title = document.createElement('div');
+            title.className = 'notif-row-title';
+            title.textContent = item.title;
+            const body = document.createElement('div');
+            body.className = 'notif-row-body';
+            body.textContent = item.body;
+            content.appendChild(title);
+            content.appendChild(body);
+            if (item.time) {
+                const tm = document.createElement('div');
+                tm.className = 'notif-row-time';
+                tm.textContent = item.time;
+                content.appendChild(tm);
+            }
+
+            a.appendChild(icon);
+            a.appendChild(content);
+            box.appendChild(a);
+        });
+    }
+
+    function loadAdminNotifs() {
+        fetch("{{ url_for('admin.api_notifications') }}")
+            .then(r => r.json())
+            .then(res => {
+                if (!res.ok) return;
+                document.getElementById('adminNotifDot')?.classList.toggle('show', (res.unread_count || 0) > 0);
+                renderAdminNotifs(res.items || []);
+            })
+            .catch(() => {});
+    }
+
+    notifBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        avatarMenu?.classList.remove('open');
+        const opening = !notifPop.classList.contains('open');
+        notifPop.classList.toggle('open', opening);
+        notifBtn.classList.toggle('active', opening);
+        if (opening) loadAdminNotifs();
+    });
+    notifPop?.addEventListener('click', e => e.stopPropagation());
+
+    avatarBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        notifPop?.classList.remove('open');
+        notifBtn?.classList.remove('active');
+        avatarMenu?.classList.toggle('open');
+    });
+    avatarMenu?.addEventListener('click', e => e.stopPropagation());
+
+    document.getElementById('adminMarkReadBtn')?.addEventListener('click', () => {
+        fetch("{{ url_for('admin.api_notifications_read') }}", { method: 'POST' })
+            .then(() => loadAdminNotifs())
+            .catch(() => {});
+    });
+
+    document.addEventListener('click', (e) => {
+        notifPop?.classList.remove('open');
+        notifBtn?.classList.remove('active');
+        avatarMenu?.classList.remove('open');
+        const sb = document.getElementById('adminSidebar');
+        if (sb && sb.classList.contains('open') && !sb.contains(e.target) && !e.target.closest('.mobile-menu-btn')) {
+            sb.classList.remove('open');
+        }
+    });
+
+    loadAdminNotifs();
+    setInterval(loadAdminNotifs, 20000);
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

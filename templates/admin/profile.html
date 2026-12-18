@@ -1,0 +1,323 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Thông tin cá nhân · LEATAL Admin{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .profile-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 22px;
+        flex-wrap: wrap;
+    }
+    .profile-head h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
+    .profile-head p { font-size: 0.86rem; color: var(--text-muted); }
+
+    .profile-grid {
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        gap: 20px;
+        align-items: start;
+    }
+    @media (max-width: 960px) {
+        .profile-grid { grid-template-columns: 1fr; }
+    }
+
+    .adm-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-radius: 18px;
+        padding: 22px 24px;
+        box-shadow: var(--shadow-card);
+        margin-bottom: 20px;
+    }
+    .adm-card h2 {
+        font-size: 1.05rem;
+        font-weight: 800;
+        margin-bottom: 4px;
+    }
+    .adm-card-sub {
+        font-size: 0.82rem;
+        color: var(--text-muted);
+        margin-bottom: 18px;
+    }
+
+    .avatar-editor-row {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 16px;
+        border-radius: 14px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-color);
+        margin-bottom: 18px;
+        flex-wrap: wrap;
+    }
+    .avatar-preview-lg {
+        width: 76px;
+        height: 76px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #5b46ff, #8b5cf6);
+        color: #ffffff;
+        font-size: 1.75rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        flex-shrink: 0;
+        border: 3px solid var(--bg-surface);
+        box-shadow: 0 6px 18px rgba(91, 70, 255, 0.24);
+    }
+    .avatar-preview-lg img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .avatar-meta-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+    }
+    .avatar-btn-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .form-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+    }
+    @media (max-width: 640px) {
+        .form-grid-2 { grid-template-columns: 1fr; }
+    }
+    .form-grid-2 .full { grid-column: 1 / -1; }
+
+    .f-group label {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+    }
+    .f-input, .f-textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-surface);
+        color: var(--text-main);
+        font-size: 0.87rem;
+        font-family: inherit;
+    }
+    .f-input:focus, .f-textarea:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    .f-input[readonly] {
+        background: var(--bg-subtle);
+        color: var(--text-muted);
+        cursor: not-allowed;
+    }
+    .f-textarea { min-height: 82px; resize: vertical; }
+
+    .btn-adm {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 9px 16px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        font-size: 0.84rem;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        transition: opacity 0.15s, background-color 0.15s;
+    }
+    .btn-adm-primary {
+        background: linear-gradient(135deg, #5b46ff, #6d5dfc);
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(91, 70, 255, 0.25);
+    }
+    .btn-adm-primary:hover { opacity: 0.92; }
+    .btn-adm-outline {
+        background: var(--bg-surface);
+        color: var(--text-main);
+        border-color: var(--border-color);
+    }
+    .btn-adm-outline:hover { background: var(--bg-subtle); }
+    .btn-adm-danger {
+        background: var(--danger-soft);
+        color: var(--danger);
+        border-color: rgba(239, 68, 68, 0.25);
+    }
+
+    .role-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 11px;
+        border-radius: 999px;
+        background: var(--primary-soft);
+        color: var(--primary);
+        font-size: 0.76rem;
+        font-weight: 700;
+    }
+
+    .remove-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.8rem;
+        color: var(--danger);
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .theme-switch-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-color);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-head">
+    <div>
+        <h1>Cài đặt thông tin cá nhân</h1>
+        <p>Quản lý hồ sơ quản trị viên, cập nhật ảnh đại diện, mật khẩu và giao diện làm việc.</p>
+    </div>
+    <span class="role-chip">Vai trò hiện tại: {{ admin_role }}</span>
+</div>
+
+<div class="profile-grid">
+    <!-- Cột trái: Thông tin & Avatar -->
+    <div class="adm-card">
+        <h2>Hồ sơ &amp; Ảnh đại diện</h2>
+        <p class="adm-card-sub">Thông tin này hiển thị ở thanh trên cùng và trong nhật ký xử lý công việc.</p>
+
+        <form method="POST" action="{{ url_for('admin.profile') }}" enctype="multipart/form-data">
+            <input type="hidden" name="action" value="update_profile">
+
+            <div class="avatar-editor-row">
+                <div class="avatar-preview-lg" id="avatarPreviewBox">
+                    {% if admin_avatar %}
+                        <img src="{{ admin_avatar }}" alt="{{ admin_name }}" id="avatarPreviewImg">
+                    {% else %}
+                        <span id="avatarInitial">{{ (admin_name or 'A')[0]|upper }}</span>
+                    {% endif %}
+                </div>
+                <div class="avatar-meta-actions">
+                    <div style="font-weight: 700; font-size: 0.94rem;">{{ admin_name }}</div>
+                    <div style="font-size: 0.78rem; color: var(--text-muted);">Hỗ trợ định dạng PNG, JPG, WEBP (tự động tối ưu kích thước).</div>
+                    <div class="avatar-btn-row">
+                        <label for="avatarFileInput" class="btn-adm btn-adm-outline" style="padding: 7px 13px; font-size: 0.8rem;">
+                            📷 Chọn ảnh đại diện mới
+                        </label>
+                        <input id="avatarFileInput" type="file" name="anh_dai_dien" accept=".png,.jpg,.jpeg,.webp" style="display:none;" onchange="previewAdminAvatar(this)">
+                        {% if admin_avatar %}
+                        <label class="remove-check">
+                            <input type="checkbox" name="remove_avatar" value="1" id="removeAvatarCheck">
+                            <span>Xóa ảnh hiện tại</span>
+                        </label>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="f-group">
+                    <label for="admName">Tên hiển thị</label>
+                    <input id="admName" class="f-input" type="text" name="ten_hien_thi" required
+                           value="{{ admin_profile.ten_hien_thi if admin_profile else admin_name }}">
+                </div>
+                <div class="f-group">
+                    <label for="admPhone">Số điện thoại liên hệ nội bộ</label>
+                    <input id="admPhone" class="f-input" type="text" name="so_dien_thoai" placeholder="09xx xxx xxx"
+                           value="{{ (admin_profile.so_dien_thoai or '') if admin_profile else '' }}">
+                </div>
+                <div class="f-group">
+                    <label for="admEmail">Email quản trị</label>
+                    <input id="admEmail" class="f-input" type="text" readonly value="{{ admin_email }}">
+                </div>
+                <div class="f-group">
+                    <label for="admRole">Vai trò được phân công</label>
+                    <input id="admRole" class="f-input" type="text" readonly value="{{ admin_role }}">
+                </div>
+                <div class="f-group full">
+                    <label for="admNote">Ghi chú nội bộ / Ca trực</label>
+                    <textarea id="admNote" class="f-textarea" name="ghi_chu_noi_bo" placeholder="Ví dụ: Phụ trách kiểm duyệt ca tối 19:00 - 23:00...">{{ (admin_profile.ghi_chu_noi_bo or '') if admin_profile else '' }}</textarea>
+                </div>
+            </div>
+
+            <div style="margin-top: 18px; display: flex; justify-content: flex-end;">
+                <button type="submit" class="btn-adm btn-adm-primary">Lưu thay đổi hồ sơ</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Cột phải: Đổi mật khẩu & Giao diện -->
+    <div>
+        <div class="adm-card">
+            <h2>Bảo mật &amp; Đổi mật khẩu</h2>
+            <p class="adm-card-sub">Nên dùng mật khẩu mạnh tối thiểu 6 ký tự cho tài khoản quản trị.</p>
+
+            <form method="POST" action="{{ url_for('admin.profile') }}">
+                <input type="hidden" name="action" value="change_password">
+                <div style="display: flex; flex-direction: column; gap: 13px;">
+                    <div class="f-group">
+                        <label for="curPw">Mật khẩu hiện tại</label>
+                        <input id="curPw" class="f-input" type="password" name="current_password" required>
+                    </div>
+                    <div class="f-group">
+                        <label for="newPw">Mật khẩu mới</label>
+                        <input id="newPw" class="f-input" type="password" name="new_password" minlength="6" required>
+                    </div>
+                    <div class="f-group">
+                        <label for="cfmPw">Xác nhận mật khẩu mới</label>
+                        <input id="cfmPw" class="f-input" type="password" name="confirm_password" minlength="6" required>
+                    </div>
+                </div>
+                <div style="margin-top: 16px; display: flex; justify-content: flex-end;">
+                    <button type="submit" class="btn-adm btn-adm-outline">Cập nhật mật khẩu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function previewAdminAvatar(input) {
+        if (!input.files || !input.files[0]) return;
+        const box = document.getElementById('avatarPreviewBox');
+        const removeCheck = document.getElementById('removeAvatarCheck');
+        if (removeCheck) removeCheck.checked = false;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            box.replaceChildren();
+            const img = document.createElement('img');
+            img.src = e.target.result;
+            img.alt = 'Avatar preview';
+            box.appendChild(img);
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+</script>
+{% endblock %}

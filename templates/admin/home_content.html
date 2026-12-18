@@ -1,134 +1,78 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kiểm duyệt nội dung Trang chủ · LEATAL Admin</title>
-  <style>
-    :root {
-      --bg: #f5f6fa;
-      --surface: #ffffff;
-      --line: #e4e7ef;
-      --text: #161822;
-      --muted: #667085;
-      --primary: #4f46e5;
-      --primary-hover: #4338ca;
-      --primary-soft: #eef2ff;
-      --success: #047857;
-      --success-soft: #ecfdf5;
-      --warn: #b45309;
-      --warn-soft: #fffbeb;
-      --danger: #b91c1c;
-      --danger-soft: #fef2f2;
-      --slate-soft: #f1f5f9;
-      --radius: 14px;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-    .topbar {
-      background: var(--surface);
-      border-bottom: 1px solid var(--line);
-      padding: 14px 28px;
+{% extends "admin/base_admin.html" %}
+{% block title %}Nội dung Trang chủ · LEATAL Admin{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .hc-page-head {
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      align-items: flex-start;
+      gap: 18px;
       flex-wrap: wrap;
     }
-    .brand {
+    .hc-page-head h1 { margin: 0; font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; }
+    .hc-page-head p { margin: 6px 0 0; color: var(--text-muted); font-size: 0.87rem; }
+
+    .hc-head-actions {
       display: flex;
       align-items: center;
       gap: 10px;
-      font-weight: 700;
-      font-size: 16px;
-    }
-    .brand-dot {
-      width: 30px;
-      height: 30px;
-      border-radius: 10px;
-      background: var(--primary);
-      color: #fff;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-    }
-    .top-links { display: flex; align-items: center; gap: 12px; font-size: 14px; }
-    .top-links a {
-      text-decoration: none;
-      color: var(--muted);
-      padding: 7px 12px;
-      border-radius: 9px;
-      font-weight: 500;
-    }
-    .top-links a:hover, .top-links a.active { background: var(--primary-soft); color: var(--primary); }
-    .container { max-width: 1220px; margin: 24px auto; padding: 0 20px 48px; }
-    .page-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 16px;
-      margin-bottom: 18px;
       flex-wrap: wrap;
     }
-    .page-head h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
-    .page-head p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
-    .alert {
-      padding: 12px 16px;
-      border-radius: 10px;
-      margin-bottom: 16px;
-      font-size: 14px;
-      border: 1px solid transparent;
+
+    .hc-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 22px 24px;
+      box-shadow: var(--shadow-card);
     }
-    .alert-success { background: var(--success-soft); color: var(--success); border-color: #a7f3d0; }
-    .alert-warning { background: var(--warn-soft); color: var(--warn); border-color: #fde68a; }
-    .alert-danger { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
-    .alert-info { background: var(--primary-soft); color: var(--primary); border-color: #c7d2fe; }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 18px 20px;
-      margin-bottom: 18px;
+    .hc-card-title {
+      font-weight: 800;
+      font-size: 0.96rem;
+      margin: 0 0 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
-    .card-title { font-weight: 700; font-size: 15px; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
     .api-bar {
       display: grid;
-      grid-template-columns: 180px 1fr 1fr auto;
-      gap: 10px;
+      grid-template-columns: 200px 1fr 1fr 110px auto;
+      gap: 12px;
       align-items: end;
     }
     .field label {
       display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 5px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
     }
-    .input, select, textarea {
+    .input, .hc-select, .hc-textarea {
       width: 100%;
-      padding: 9px 11px;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      font-size: 14px;
+      padding: 9px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      font-size: 0.86rem;
       font-family: inherit;
-      background: #fff;
-      color: var(--text);
+      background: var(--bg-surface);
+      color: var(--text-main);
     }
-    .input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
-    textarea { min-height: 76px; resize: vertical; }
+    .input:focus, .hc-select:focus, .hc-textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    .hc-textarea { min-height: 76px; resize: vertical; }
+
     .btn {
       border: 1px solid transparent;
-      border-radius: 9px;
-      padding: 9px 14px;
-      font-size: 13px;
-      font-weight: 600;
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-size: 0.82rem;
+      font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -136,32 +80,36 @@
       text-decoration: none;
       white-space: nowrap;
     }
-    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-success { background: var(--success-soft); color: var(--success); border-color: #a7f3d0; }
-    .btn-outline { background: #fff; color: var(--text); border-color: var(--line); }
-    .btn-outline:hover { background: var(--slate-soft); }
-    .btn-warn { background: var(--warn-soft); color: var(--warn); border-color: #fde68a; }
-    .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+    .btn-sm { padding: 6px 10px; font-size: 0.76rem; border-radius: 8px; }
+    .btn-primary {
+      background: linear-gradient(135deg, #5b46ff, #6d5dfc);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(91, 70, 255, 0.25);
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-success { background: var(--success-soft); color: var(--success); border-color: rgba(16, 185, 129, 0.3); }
+    .btn-outline { background: var(--bg-surface); color: var(--text-main); border-color: var(--border-color); }
+    .btn-outline:hover { background: var(--bg-subtle); }
+    .btn-warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(245, 158, 11, 0.3); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(239, 68, 68, 0.3); }
+
     .tabs-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 14px;
+      gap: 14px;
       flex-wrap: wrap;
     }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
     .tab {
       text-decoration: none;
-      padding: 8px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--muted);
-      background: var(--surface);
-      border: 1px solid var(--line);
+      padding: 8px 15px;
+      border-radius: 11px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
     }
     .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .tab .count {
@@ -169,430 +117,484 @@
       margin-left: 6px;
       padding: 1px 7px;
       border-radius: 99px;
-      font-size: 11px;
-      background: rgba(100,116,139,0.14);
+      font-size: 0.72rem;
+      background: rgba(100,116,139,0.16);
     }
-    .tab.active .count { background: rgba(255,255,255,0.22); }
-    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab.active .count { background: rgba(255,255,255,0.24); }
+    .filter-pills {
+      display: inline-flex;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      flex-wrap: wrap;
+    }
     .pill {
       text-decoration: none;
-      font-size: 12px;
-      padding: 5px 11px;
+      font-size: 0.76rem;
+      padding: 6px 12px;
       border-radius: 99px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      color: var(--muted);
-      font-weight: 500;
+      color: var(--text-muted);
+      font-weight: 700;
     }
-    .pill.active { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+    .pill.active { background: var(--bg-surface); color: var(--primary); box-shadow: 0 2px 8px rgba(91, 70, 255, 0.14); }
+
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 820px; }
-    th, td { padding: 13px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); font-size: 13.5px; }
-    th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: #fafbfe; }
-    tr:last-child td { border-bottom: none; }
+    .hc-table { width: 100%; border-collapse: collapse; min-width: 780px; }
+    .hc-table th, .hc-table td {
+      padding: 15px 16px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 0.84rem;
+    }
+    .hc-table th {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-color);
+    }
+    .hc-table tr:last-child td { border-bottom: none; }
+    .hc-table tr:hover td { background: var(--bg-hover); }
+
     .badge {
       display: inline-block;
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 99px;
-      font-size: 11px;
-      font-weight: 600;
-      background: var(--slate-soft);
-      color: var(--muted);
+      font-size: 0.71rem;
+      font-weight: 700;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
     }
-    .badge-word { background: #ede9fe; color: #6d28d9; }
-    .badge-icebreaker { background: #e0f2fe; color: #0369a1; }
-    .badge-challenge { background: #ffedd5; color: #c2410c; }
-    .badge-tip { background: #dcfce7; color: #15803d; }
+    .badge-word { background: var(--primary-soft); color: var(--primary); }
+    .badge-icebreaker { background: rgba(14, 165, 233, 0.14); color: #0284c7; }
+    .badge-challenge { background: rgba(249, 115, 22, 0.14); color: #ea580c; }
+    .badge-tip { background: var(--success-soft); color: var(--success); }
     .badge-flag { background: var(--danger-soft); color: var(--danger); margin-top: 4px; }
-    .meta-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .meta-sub { font-size: 0.77rem; color: var(--text-muted); margin-top: 4px; line-height: 1.45; }
     .actions-col { display: flex; flex-wrap: wrap; gap: 6px; }
-    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
     .form-grid .full { grid-column: 1 / -1; }
-    .editor-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+    .editor-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
     .lookup-row { display: flex; gap: 8px; align-items: center; }
-    .empty-state { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 14px; }
-    .modal-backdrop {
+    .empty-state { text-align: center; padding: 42px 20px; color: var(--text-muted); font-size: 0.88rem; }
+
+    .hc-modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.45);
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 50;
+      z-index: 200;
     }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: #fff;
+    .hc-modal-backdrop.open { display: flex; }
+    .hc-modal {
+      background: var(--bg-surface);
       width: 100%;
       max-width: 440px;
-      border-radius: var(--radius);
-      padding: 20px;
-      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 24px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
     }
-    .modal h3 { margin: 0 0 8px; font-size: 17px; }
-    .modal p { margin: 0 0 12px; color: var(--muted); font-size: 13.5px; }
-    @media (max-width: 840px) {
+    .hc-modal h3 { margin: 0 0 8px; font-size: 1.05rem; }
+    .hc-modal p { margin: 0 0 14px; color: var(--text-muted); font-size: 0.84rem; }
+
+    @media (max-width: 900px) {
       .api-bar { grid-template-columns: 1fr; }
       .form-grid { grid-template-columns: 1fr; }
     }
-  </style>
-</head>
-<body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-dot">L</span>
-      <span>LEATAL Kiểm duyệt</span>
+</style>
+{% endblock %}
+
+{% block content %}
+{% set can_edit_home = can_manage('home_content') %}
+
+<div class="hc-page-head">
+  <div>
+    <h1>Nội dung Trang chủ</h1>
+    <p>Mục con của Kiểm duyệt vi phạm: quản lý Từ vựng, Câu hỏi mở, Thử thách tuần và Mẹo giao tiếp thực chiến.</p>
+  </div>
+  {% if can_edit_home %}
+  <div class="hc-head-actions">
+    <button type="button" class="btn btn-outline" onclick="togglePanel('apiPanel')">⚡ Kéo gợi ý từ API</button>
+    <button type="button" class="btn btn-primary" onclick="toggleEditor(true)">+ Thêm nội dung thủ công</button>
+  </div>
+  {% endif %}
+</div>
+
+<div class="subtab-bar">
+  <a href="{{ url_for('admin.dashboard', tab='queue') }}" class="subtab-item">
+    <span>Báo cáo vi phạm</span>
+    <span class="subtab-badge">{{ sb_counts.queue }}</span>
+  </a>
+  <a href="{{ url_for('admin.dashboard', tab='auto') }}" class="subtab-item">
+    <span>Giám sát tự động</span>
+  </a>
+  <a href="{{ url_for('admin.dashboard', tab='sanctions') }}" class="subtab-item">
+    <span>Chế tài &amp; Mở khóa</span>
+  </a>
+  <a href="{{ url_for('admin.home_content') }}" class="subtab-item active">
+    <span>Nội dung Trang chủ</span>
+    <span class="subtab-badge">{{ counts.get('cho_duyet', 0) }}</span>
+  </a>
+</div>
+
+{% if not can_edit_home %}
+<div class="readonly-banner">
+  <span>👁️</span>
+  <span>Vai trò <strong>{{ admin_role }}</strong> chỉ có quyền xem danh sách nội dung Trang chủ. Chỉ Moderator mới có quyền kéo API, chỉnh sửa, duyệt hoặc xóa.</span>
+</div>
+{% endif %}
+
+{% if can_edit_home %}
+<!-- Panel kéo gợi ý từ API (ẩn gọn mặc định, mở khi bấm nút) -->
+<section id="apiPanel" class="hc-card" style="display:none;">
+  <div class="hc-card-title">
+    <span>Kéo bản nháp từ API (Gemini · Datamuse · Free Dictionary · Tatoeba · AdviceSlip · MyMemory)</span>
+    <button type="button" class="btn btn-outline btn-sm" onclick="togglePanel('apiPanel', false)">Thu gọn</button>
+  </div>
+  <form method="POST" action="{{ url_for('admin.home_content_fetch_api') }}" class="api-bar">
+    <div class="field">
+      <label for="api_mode">Loại nội dung gợi ý</label>
+      <select id="api_mode" name="api_mode" class="hc-select">
+        <option value="word">Từ vựng (4 API)</option>
+        <option value="icebreaker">Câu hỏi mở hôm nay (API)</option>
+        <option value="tip">Mẹo giao tiếp thực chiến (API)</option>
+      </select>
     </div>
-    <nav class="top-links">
-      <a href="{{ url_for('admin.dashboard') }}">Tổng quan</a>
-      <a href="{{ url_for('admin.home_content') }}" class="active">Nội dung Trang chủ</a>
-      <span style="color: var(--muted); font-size: 13px;">{{ admin_name }}</span>
-      <a href="{{ url_for('admin.logout') }}">Đăng xuất</a>
-    </nav>
-  </header>
-
-  <main class="container">
-    <div class="page-head">
-      <div>
-        <h1>Kiểm duyệt nội dung Trang chủ</h1>
-        <p>Mọi nội dung từ API đều vào hàng Chờ duyệt trước. Người học chỉ thấy các mục đã được duyệt đăng.</p>
-      </div>
-      <button type="button" class="btn btn-primary" onclick="toggleEditor(true)">+ Thêm nội dung thủ công</button>
+    <div class="field">
+      <label for="api_topic">Chủ đề tiếng Anh</label>
+      <input id="api_topic" class="input" type="text" name="topic" value="communication" placeholder="travel, work, daily life...">
     </div>
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        {% for category, message in messages %}
-          <div class="alert alert-{{ category }}">{{ message }}</div>
-        {% endfor %}
-      {% endif %}
-    {% endwith %}
-
-    <!-- Thanh kéo gợi ý từ 4 API (Datamuse, Free Dictionary, Tatoeba, MyMemory) -->
-    <section class="card">
-      <div class="card-title">
-        <span>Kéo bản nháp từ API (Gemini · Datamuse · Free Dictionary · Tatoeba · AdviceSlip · MyMemory)</span>
-        <span class="badge">Luôn đẩy vào Chờ duyệt</span>
-      </div>
-      <form method="POST" action="{{ url_for('admin.home_content_fetch_api') }}" class="api-bar">
-        <div class="field">
-          <label for="api_mode">Loại nội dung gợi ý</label>
-          <select id="api_mode" name="api_mode">
-            <option value="word">Từ vựng (4 API)</option>
-            <option value="icebreaker">Câu hỏi mở hôm nay (API)</option>
-            <option value="tip">Mẹo giao tiếp thực chiến (API)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="api_topic">Chủ đề tiếng Anh</label>
-          <input id="api_topic" class="input" type="text" name="topic" value="communication" placeholder="travel, work, daily life...">
-        </div>
-        <div class="field">
-          <label for="api_word">Từ khóa / từ chỉ định (tùy chọn)</label>
-          <input id="api_word" class="input" type="text" name="custom_word" placeholder="Ví dụ: nuance, small talk...">
-        </div>
-	<div class="field" style="max-width: 110px;">
-  	  <label for="batch_count">Số lượng</label>
-  	  <input id="batch_count" class="input" type="number" name="batch_count" value="10" min="1" max="20">
-	</div>
-        <button type="submit" class="btn btn-primary">Lấy gợi ý về hàng chờ</button>
-      </form>
-    </section>
-
-    <!-- Form thêm / sửa thủ công -->
-    <section id="editorPanel" class="card" style="{% if not edit_item %}display:none;{% endif %}">
-      <div class="card-title">
-        <span>{% if edit_item %}Chỉnh sửa nội dung #{{ edit_item.ma_noi_dung }}{% else %}Thêm nội dung mới{% endif %}</span>
-        {% if edit_item %}
-          <a href="{{ url_for('admin.home_content', tab=active_tab, loai=active_loai) }}" class="btn btn-outline btn-sm">Đóng sửa</a>
-        {% else %}
-          <button type="button" class="btn btn-outline btn-sm" onclick="toggleEditor(false)">Ẩn biểu mẫu</button>
-        {% endif %}
-      </div>
-
-      <form method="POST" action="{{ url_for('admin.home_content_save') }}">
-        <input type="hidden" name="ma_noi_dung" value="{{ edit_item.ma_noi_dung if edit_item else '' }}">
-        <div class="form-grid">
-          <div class="field">
-            <label for="f_loai">Loại nội dung</label>
-            <select id="f_loai" name="loai_noi_dung" onchange="updateFormFields()">
-              {% for code, label in type_labels.items() %}
-                <option value="{{ code }}" {% if edit_item and edit_item.loai_noi_dung == code %}selected{% endif %}>{{ label }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="field">
-            <label for="f_topic">Chủ đề / Nhãn phụ</label>
-            <input id="f_topic" class="input" type="text" name="topic"
-                   value="{{ edit_item.meta.get('topic', '') if edit_item else '' }}" placeholder="communication, work...">
-          </div>
-
-          <div class="field">
-            <label for="f_title_en">Tiêu đề / Từ / Câu hỏi (EN)</label>
-            <div class="lookup-row">
-              <input id="f_title_en" class="input" type="text" name="tieu_de_en"
-                     value="{{ edit_item.tieu_de_en if edit_item else '' }}" placeholder="Nhập tiếng Anh...">
-              <button type="button" id="lookupBtn" class="btn btn-outline btn-sm" onclick="lookupWord()">Tra nhanh</button>
-            </div>
-            <div id="lookupStatus" class="meta-sub"></div>
-          </div>
-          <div class="field">
-            <label for="f_title_vi">Tiêu đề / Nghĩa ngắn / Bản dịch (VI)</label>
-            <input id="f_title_vi" class="input" type="text" name="tieu_de_vi"
-                   value="{{ edit_item.tieu_de_vi if edit_item else '' }}" placeholder="Nhập tiếng Việt...">
-          </div>
-
-          <div class="field">
-            <label for="f_body_en">Mô tả / Ví dụ (EN)</label>
-            <textarea id="f_body_en" name="noi_dung_en" placeholder="Câu ví dụ hoặc nội dung tiếng Anh...">{{ edit_item.noi_dung_en if edit_item else '' }}</textarea>
-          </div>
-          <div class="field">
-            <label for="f_body_vi">Mô tả / Bản dịch ví dụ (VI)</label>
-            <textarea id="f_body_vi" name="noi_dung_vi" placeholder="Bản dịch tiếng Việt tương ứng...">{{ edit_item.noi_dung_vi if edit_item else '' }}</textarea>
-          </div>
-
-          <!-- Trường riêng cho Từ vựng -->
-          <div class="field type-field type-word">
-            <label for="f_ipa">Phiên âm IPA</label>
-            <input id="f_ipa" class="input" type="text" name="ipa"
-                   value="{{ edit_item.meta.get('ipa', '') if edit_item else '' }}" placeholder="/ˈnjuː.ɑːns/">
-          </div>
-          <div class="field type-field type-word">
-            <label for="f_pos">Từ loại</label>
-            <input id="f_pos" class="input" type="text" name="part_of_speech"
-                   value="{{ edit_item.meta.get('part_of_speech', '') if edit_item else '' }}" placeholder="noun, verb, adj...">
-          </div>
-          <div class="field type-field type-word">
-            <label for="f_audio">URL Audio phát âm (tùy chọn)</label>
-            <input id="f_audio" class="input" type="text" name="audio_url"
-                   value="{{ edit_item.meta.get('audio_url', '') if edit_item else '' }}" placeholder="Để trống sẽ dùng giọng đọc trình duyệt">
-          </div>
-          <div class="field type-field type-word">
-            <label for="f_def_en">Định nghĩa gốc (EN)</label>
-            <input id="f_def_en" class="input" type="text" name="definition_en"
-                   value="{{ edit_item.meta.get('definition_en', '') if edit_item else '' }}" placeholder="A subtle difference...">
-          </div>
-
-          <!-- Trường riêng cho Câu hỏi mở -->
-          <div class="field full type-field type-icebreaker">
-            <label for="f_hints">Gợi ý mở lời nhanh (mỗi dòng 1 câu, tối đa 4)</label>
-            <textarea id="f_hints" name="hints_text" placeholder="I've always dreamed of...&#10;What I love most about it is...">{{ (edit_item.meta.get('hints', []) | join('\n')) if edit_item else '' }}</textarea>
-          </div>
-
-          <!-- Trường riêng cho Thử thách tuần -->
-          <div class="field type-field type-challenge">
-            <label for="f_badge">Nhãn trên banner</label>
-            <input id="f_badge" class="input" type="text" name="badge"
-                   value="{{ edit_item.meta.get('badge', 'Thử thách tuần này') if edit_item else 'Thử thách tuần này' }}">
-          </div>
-
-          <!-- Trường riêng cho Mẹo giao tiếp -->
-          <div class="field type-field type-tip">
-            <label for="f_read_mins">Số phút đọc</label>
-            <input id="f_read_mins" class="input" type="number" min="1" max="30" name="read_minutes"
-                   value="{{ edit_item.meta.get('read_minutes', '2') if edit_item else '2' }}">
-          </div>
-          <div class="field type-field type-tip">
-            <label for="f_icon">Biểu tượng (emoji)</label>
-            <input id="f_icon" class="input" type="text" name="icon"
-                   value="{{ edit_item.meta.get('icon', '💡') if edit_item else '💡' }}">
-          </div>
-          <div class="field type-field type-tip">
-            <label for="f_det_en">Chi tiết Đọc nhanh (EN - mỗi dòng 1 ý)</label>
-            <textarea id="f_det_en" name="details_en_text" placeholder='"In my view, ..."&#10;"From my perspective, ..."'>{{ (edit_item.meta.get('details_en', []) | join('\n')) if edit_item else '' }}</textarea>
-          </div>
-          <div class="field type-field type-tip">
-            <label for="f_det_vi">Chi tiết Đọc nhanh (VI - mỗi dòng 1 ý)</label>
-            <textarea id="f_det_vi" name="details_vi_text" placeholder='"In my view, ..." — Theo quan điểm của mình...'>{{ (edit_item.meta.get('details_vi', []) | join('\n')) if edit_item else '' }}</textarea>
-          </div>
-
-          <!-- Lịch hiển thị -->
-          <div class="field">
-            <label for="f_start">Ngày bắt đầu hiển thị (tùy chọn)</label>
-            <input id="f_start" class="input" type="date" name="ngay_bat_dau"
-                   value="{{ edit_item.ngay_bat_dau if edit_item else '' }}">
-          </div>
-          <div class="field">
-            <label for="f_end">Ngày kết thúc hiển thị (tùy chọn)</label>
-            <input id="f_end" class="input" type="date" name="ngay_ket_thuc"
-                   value="{{ edit_item.ngay_ket_thuc if edit_item else '' }}">
-          </div>
-        </div>
-
-        <div class="editor-actions">
-          <button type="submit" name="submit_action" value="save" class="btn btn-outline">
-            {% if edit_item %}Lưu thay đổi{% else %}Lưu vào Chờ duyệt{% endif %}
-          </button>
-          <button type="submit" name="submit_action" value="save_and_publish" class="btn btn-primary">
-            Lưu &amp; Duyệt đăng ngay
-          </button>
-        </div>
-      </form>
-    </section>
-
-    <!-- Tabs & lọc loại nội dung -->
-    <div class="tabs-row">
-      <div class="tabs">
-        {% for st_code, st_label in status_labels.items() %}
-          <a href="{{ url_for('admin.home_content', tab=st_code, loai=active_loai) }}"
-             class="tab {% if active_tab == st_code %}active{% endif %}">
-            {{ st_label }}<span class="count">{{ counts.get(st_code, 0) }}</span>
-          </a>
-        {% endfor %}
-      </div>
-      <div class="filter-pills">
-        <a href="{{ url_for('admin.home_content', tab=active_tab, loai='all') }}"
-           class="pill {% if active_loai == 'all' %}active{% endif %}">Tất cả</a>
-        {% for code, label in type_labels.items() %}
-          <a href="{{ url_for('admin.home_content', tab=active_tab, loai=code) }}"
-             class="pill {% if active_loai == code %}active{% endif %}">{{ label }}</a>
-        {% endfor %}
-      </div>
+    <div class="field">
+      <label for="api_word">Từ khóa / từ chỉ định (tùy chọn)</label>
+      <input id="api_word" class="input" type="text" name="custom_word" placeholder="Ví dụ: nuance, small talk...">
     </div>
-
-    <!-- Danh sách nội dung -->
-    <section class="card" style="padding: 0; overflow: hidden;">
-      {% if items %}
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th style="width: 130px;">Loại &amp; Nguồn</th>
-                <th>Nội dung tiếng Anh (EN)</th>
-                <th>Nội dung tiếng Việt (VI)</th>
-                <th style="width: 150px;">Lịch / Lưu trữ</th>
-                <th style="width: 240px;">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for item in items %}
-                <tr>
-                  <td>
-                    <span class="badge badge-{{ item.loai_noi_dung }}">{{ type_labels.get(item.loai_noi_dung, item.loai_noi_dung) }}</span>
-                    <div class="meta-sub">
-                      {% if item.nguon == 'api_goi_y' %}Gợi ý API{% elif item.nguon == 'mac_dinh' %}Mặc định{% else %}Thủ công{% endif %}
-                    </div>
-                    {% if item.meta.get('canh_bao') %}
-                      <div class="badge badge-flag">Cảnh báo: {{ item.meta.get('canh_bao') | join(', ') }}</div>
-                    {% endif %}
-                  </td>
-                  <td>
-                    <strong>{{ item.tieu_de_en or '(Trống)' }}</strong>
-                    {% if item.meta.get('ipa') %}
-                      <span class="meta-sub" style="margin-left:6px;">{{ item.meta.get('ipa') }}</span>
-                    {% endif %}
-                    {% if item.meta.get('part_of_speech') %}
-                      <span class="badge" style="margin-left:4px;">{{ item.meta.get('part_of_speech') }}</span>
-                    {% endif %}
-                    {% if item.noi_dung_en %}
-                      <div class="meta-sub">{{ item.noi_dung_en }}</div>
-                    {% endif %}
-                    {% if item.loai_noi_dung == 'word' and item.tieu_de_en %}
-                      <div style="margin-top:6px;">
-                        <button type="button" class="btn btn-outline btn-sm"
-                                data-word="{{ item.tieu_de_en }}"
-                                data-audio="{{ item.meta.get('audio_url', '') }}"
-                                onclick="playAudioFromBtn(this)">
-                          Nghe thử
-                        </button>
-                      </div>
-                    {% endif %}
-                  </td>
-                  <td>
-                    <div><strong>{{ item.tieu_de_vi or '(Chưa có bản dịch)' }}</strong></div>
-                    {% if item.noi_dung_vi %}
-                      <div class="meta-sub">{{ item.noi_dung_vi }}</div>
-                    {% endif %}
-                    {% if item.meta.get('hints') %}
-                      <div class="meta-sub">Gợi ý: {{ item.meta.get('hints') | length }} câu</div>
-                    {% endif %}
-                    {% if item.loai_noi_dung == 'tip' %}
-                      <div class="meta-sub">
-                        {{ item.meta.get('icon', '💡') }} · {{ item.meta.get('read_minutes', '2') }} phút đọc
-                        {% if item.meta.get('details_vi') or item.meta.get('details_en') %}
-                          · {{ (item.meta.get('details_vi') or item.meta.get('details_en')) | length }} ý đọc nhanh
-                        {% endif %}
-                      </div>
-                    {% endif %}
-                  </td>
-                  <td>
-                    {% if item.ngay_bat_dau or item.ngay_ket_thuc %}
-                      <div class="meta-sub">{{ item.ngay_bat_dau or '...' }} → {{ item.ngay_ket_thuc or '...' }}</div>
-                    {% else %}
-                      <div class="meta-sub">Xoay vòng tự động</div>
-                    {% endif %}
-                    {% if item.ly_do_luu_tru %}
-                      <div class="meta-sub" style="color: var(--warn);">Lý do: {{ item.ly_do_luu_tru }}</div>
-                    {% endif %}
-                    <div class="meta-sub">ID #{{ item.ma_noi_dung }}</div>
-                  </td>
-                  <td>
-                    <div class="actions-col">
-                      <a href="{{ url_for('admin.home_content', tab=active_tab, loai=active_loai, edit=item.ma_noi_dung) }}"
-                         class="btn btn-outline btn-sm">Sửa</a>
-
-                      {% if active_tab != 'da_duyet' %}
-                        <form method="POST" action="{{ url_for('admin.home_content_status', item_id=item.ma_noi_dung) }}">
-                          <input type="hidden" name="trang_thai" value="da_duyet">
-                          <button type="submit" class="btn btn-success btn-sm">
-                            {% if active_tab == 'luu_tru' %}Khôi phục đăng{% else %}Duyệt đăng{% endif %}
-                          </button>
-                        </form>
-                      {% endif %}
-
-                      {% if active_tab != 'luu_tru' %}
-                        <button type="button" class="btn btn-warn btn-sm"
-                                data-url="{{ url_for('admin.home_content_status', item_id=item.ma_noi_dung) }}"
-                                data-title="{{ item.tieu_de_en }}"
-                                onclick="openArchiveModal(this)">
-                          Lưu trữ
-                        </button>
-                      {% endif %}
-
-                      <form method="POST" action="{{ url_for('admin.home_content_delete', item_id=item.ma_noi_dung) }}"
-                            onsubmit="return confirm('Xóa vĩnh viễn nội dung này? Không thể hoàn tác.');">
-                        <input type="hidden" name="return_tab" value="{{ active_tab }}">
-                        <button type="submit" class="btn btn-danger btn-sm">Xóa</button>
-                      </form>
-                    </div>
-                  </td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      {% else %}
-        <div class="empty-state">
-          Chưa có nội dung nào trong mục <strong>{{ status_labels.get(active_tab) }}</strong>.
-          Hãy kéo gợi ý từ API ở trên hoặc bấm <strong>+ Thêm nội dung thủ công</strong>.
-        </div>
-      {% endif %}
-    </section>
-  </main>
-
-  <!-- Hộp thoại nhập lý do khi đưa vào Kho lưu trữ -->
-  <div id="archiveModal" class="modal-backdrop" onclick="if (event.target === this) closeArchiveModal();">
-    <div class="modal">
-      <h3>Đưa vào Kho lưu trữ</h3>
-      <p id="archiveLabel">Nội dung sẽ được gỡ khỏi Trang chủ nhưng vẫn giữ lại để dùng sau.</p>
-      <form id="archiveForm" method="POST">
-        <input type="hidden" name="trang_thai" value="luu_tru">
-        <div class="field" style="margin-bottom: 14px;">
-          <label for="archiveReason">Lý do lưu trữ (tùy chọn)</label>
-          <input id="archiveReason" class="input" type="text" name="ly_do_luu_tru" placeholder="VD: Hết tuần, cần sửa lại nghĩa, nhạy cảm...">
-        </div>
-        <div style="display:flex; justify-content:flex-end; gap:8px;">
-          <button type="button" class="btn btn-outline" onclick="closeArchiveModal()">Hủy</button>
-          <button type="submit" class="btn btn-warn">Chuyển vào lưu trữ</button>
-        </div>
-      </form>
+    <div class="field">
+      <label for="batch_count">Số lượng</label>
+      <input id="batch_count" class="input" type="number" name="batch_count" value="10" min="1" max="20">
     </div>
+    <button type="submit" class="btn btn-primary">Lấy gợi ý về hàng chờ</button>
+  </form>
+</section>
+
+<!-- Form thêm / sửa thủ công (chỉ mở khi đang sửa hoặc bấm + Thêm) -->
+<section id="editorPanel" class="hc-card" style="{% if not edit_item %}display:none;{% endif %}">
+  <div class="hc-card-title">
+    <span>{% if edit_item %}Chỉnh sửa nội dung #{{ edit_item.ma_noi_dung }}{% else %}Thêm nội dung mới{% endif %}</span>
+    {% if edit_item %}
+      <a href="{{ url_for('admin.home_content', tab=active_tab, loai=active_loai) }}" class="btn btn-outline btn-sm">Đóng sửa</a>
+    {% else %}
+      <button type="button" class="btn btn-outline btn-sm" onclick="toggleEditor(false)">Ẩn biểu mẫu</button>
+    {% endif %}
   </div>
 
-  <script>
+  <form method="POST" action="{{ url_for('admin.home_content_save') }}">
+    <input type="hidden" name="ma_noi_dung" value="{{ edit_item.ma_noi_dung if edit_item else '' }}">
+    <div class="form-grid">
+      <div class="field">
+        <label for="f_loai">Loại nội dung</label>
+        <select id="f_loai" name="loai_noi_dung" class="hc-select" onchange="updateFormFields()">
+          {% for code, label in type_labels.items() %}
+            <option value="{{ code }}" {% if edit_item and edit_item.loai_noi_dung == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="f_topic">Chủ đề / Nhãn phụ</label>
+        <input id="f_topic" class="input" type="text" name="topic"
+               value="{{ edit_item.meta.get('topic', '') if edit_item else '' }}" placeholder="communication, work...">
+      </div>
+
+      <div class="field">
+        <label for="f_title_en">Tiêu đề / Từ / Câu hỏi (EN)</label>
+        <div class="lookup-row">
+          <input id="f_title_en" class="input" type="text" name="tieu_de_en"
+                 value="{{ edit_item.tieu_de_en if edit_item else '' }}" placeholder="Nhập tiếng Anh...">
+          <button type="button" id="lookupBtn" class="btn btn-outline btn-sm" onclick="lookupWord()">Tra nhanh</button>
+        </div>
+        <div id="lookupStatus" class="meta-sub"></div>
+      </div>
+      <div class="field">
+        <label for="f_title_vi">Tiêu đề / Nghĩa ngắn / Bản dịch (VI)</label>
+        <input id="f_title_vi" class="input" type="text" name="tieu_de_vi"
+               value="{{ edit_item.tieu_de_vi if edit_item else '' }}" placeholder="Nhập tiếng Việt...">
+      </div>
+
+      <div class="field">
+        <label for="f_body_en">Mô tả / Ví dụ (EN)</label>
+        <textarea id="f_body_en" class="hc-textarea" name="noi_dung_en" placeholder="Câu ví dụ hoặc nội dung tiếng Anh...">{{ edit_item.noi_dung_en if edit_item else '' }}</textarea>
+      </div>
+      <div class="field">
+        <label for="f_body_vi">Mô tả / Bản dịch ví dụ (VI)</label>
+        <textarea id="f_body_vi" class="hc-textarea" name="noi_dung_vi" placeholder="Bản dịch tiếng Việt tương ứng...">{{ edit_item.noi_dung_vi if edit_item else '' }}</textarea>
+      </div>
+
+      <!-- Trường riêng cho Từ vựng -->
+      <div class="field type-field type-word">
+        <label for="f_ipa">Phiên âm IPA</label>
+        <input id="f_ipa" class="input" type="text" name="ipa"
+               value="{{ edit_item.meta.get('ipa', '') if edit_item else '' }}" placeholder="/ˈnjuː.ɑːns/">
+      </div>
+      <div class="field type-field type-word">
+        <label for="f_pos">Từ loại</label>
+        <input id="f_pos" class="input" type="text" name="part_of_speech"
+               value="{{ edit_item.meta.get('part_of_speech', '') if edit_item else '' }}" placeholder="noun, verb, adj...">
+      </div>
+      <div class="field type-field type-word">
+        <label for="f_audio">URL Audio phát âm (tùy chọn)</label>
+        <input id="f_audio" class="input" type="text" name="audio_url"
+               value="{{ edit_item.meta.get('audio_url', '') if edit_item else '' }}" placeholder="Để trống sẽ dùng giọng đọc trình duyệt">
+      </div>
+      <div class="field type-field type-word">
+        <label for="f_def_en">Định nghĩa gốc (EN)</label>
+        <input id="f_def_en" class="input" type="text" name="definition_en"
+               value="{{ edit_item.meta.get('definition_en', '') if edit_item else '' }}" placeholder="A subtle difference...">
+      </div>
+
+      <!-- Trường riêng cho Câu hỏi mở -->
+      <div class="field full type-field type-icebreaker">
+        <label for="f_hints">Gợi ý mở lời nhanh (mỗi dòng 1 câu, tối đa 4)</label>
+        <textarea id="f_hints" class="hc-textarea" name="hints_text" placeholder="I've always dreamed of...&#10;What I love most about it is...">{{ (edit_item.meta.get('hints', []) | join('\n')) if edit_item else '' }}</textarea>
+      </div>
+
+      <!-- Trường riêng cho Thử thách tuần -->
+      <div class="field type-field type-challenge">
+        <label for="f_badge">Nhãn trên banner</label>
+        <input id="f_badge" class="input" type="text" name="badge"
+               value="{{ edit_item.meta.get('badge', 'Thử thách tuần này') if edit_item else 'Thử thách tuần này' }}">
+      </div>
+
+      <!-- Trường riêng cho Mẹo giao tiếp -->
+      <div class="field type-field type-tip">
+        <label for="f_read_mins">Số phút đọc</label>
+        <input id="f_read_mins" class="input" type="number" min="1" max="30" name="read_minutes"
+               value="{{ edit_item.meta.get('read_minutes', '2') if edit_item else '2' }}">
+      </div>
+      <div class="field type-field type-tip">
+        <label for="f_icon">Biểu tượng (emoji)</label>
+        <input id="f_icon" class="input" type="text" name="icon"
+               value="{{ edit_item.meta.get('icon', '💡') if edit_item else '💡' }}">
+      </div>
+      <div class="field type-field type-tip">
+        <label for="f_det_en">Chi tiết Đọc nhanh (EN - mỗi dòng 1 ý)</label>
+        <textarea id="f_det_en" class="hc-textarea" name="details_en_text" placeholder='"In my view, ..."&#10;"From my perspective, ..."'>{{ (edit_item.meta.get('details_en', []) | join('\n')) if edit_item else '' }}</textarea>
+      </div>
+      <div class="field type-field type-tip">
+        <label for="f_det_vi">Chi tiết Đọc nhanh (VI - mỗi dòng 1 ý)</label>
+        <textarea id="f_det_vi" class="hc-textarea" name="details_vi_text" placeholder='"In my view, ..." — Theo quan điểm của mình...'>{{ (edit_item.meta.get('details_vi', []) | join('\n')) if edit_item else '' }}</textarea>
+      </div>
+
+      <!-- Lịch hiển thị -->
+      <div class="field">
+        <label for="f_start">Ngày bắt đầu hiển thị (tùy chọn)</label>
+        <input id="f_start" class="input" type="date" name="ngay_bat_dau"
+               value="{{ edit_item.ngay_bat_dau if edit_item else '' }}">
+      </div>
+      <div class="field">
+        <label for="f_end">Ngày kết thúc hiển thị (tùy chọn)</label>
+        <input id="f_end" class="input" type="date" name="ngay_ket_thuc"
+               value="{{ edit_item.ngay_ket_thuc if edit_item else '' }}">
+      </div>
+    </div>
+
+    <div class="editor-actions">
+      <button type="submit" name="submit_action" value="save" class="btn btn-outline">
+        {% if edit_item %}Lưu thay đổi{% else %}Lưu vào Chờ duyệt{% endif %}
+      </button>
+      <button type="submit" name="submit_action" value="save_and_publish" class="btn btn-primary">
+        Lưu &amp; Duyệt đăng ngay
+      </button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+<!-- Tabs & lọc loại nội dung -->
+<div class="tabs-row">
+  <div class="tabs">
+    {% for st_code, st_label in status_labels.items() %}
+      <a href="{{ url_for('admin.home_content', tab=st_code, loai=active_loai) }}"
+         class="tab {% if active_tab == st_code %}active{% endif %}">
+        {{ st_label }}<span class="count">{{ counts.get(st_code, 0) }}</span>
+      </a>
+    {% endfor %}
+  </div>
+  <div class="filter-pills">
+    <a href="{{ url_for('admin.home_content', tab=active_tab, loai='all') }}"
+       class="pill {% if active_loai == 'all' %}active{% endif %}">Tất cả</a>
+    {% for code, label in type_labels.items() %}
+      <a href="{{ url_for('admin.home_content', tab=active_tab, loai=code) }}"
+         class="pill {% if active_loai == code %}active{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Danh sách nội dung -->
+<section class="hc-card" style="padding: 0; overflow: hidden;">
+  {% if items %}
+    <div class="table-wrap">
+      <table class="hc-table">
+        <thead>
+          <tr>
+            <th style="width: 130px;">Loại &amp; Nguồn</th>
+            <th>Nội dung tiếng Anh (EN)</th>
+            <th>Nội dung tiếng Việt (VI)</th>
+            <th style="width: 150px;">Lịch / Lưu trữ</th>
+            {% if can_edit_home %}
+            <th style="width: 240px;">Thao tác</th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td>
+                <span class="badge badge-{{ item.loai_noi_dung }}">{{ type_labels.get(item.loai_noi_dung, item.loai_noi_dung) }}</span>
+                <div class="meta-sub">
+                  {% if item.nguon == 'api_goi_y' %}Gợi ý API{% elif item.nguon == 'mac_dinh' %}Mặc định{% else %}Thủ công{% endif %}
+                </div>
+                {% if item.meta.get('canh_bao') %}
+                  <div class="badge badge-flag">Cảnh báo: {{ item.meta.get('canh_bao') | join(', ') }}</div>
+                {% endif %}
+              </td>
+              <td>
+                <strong>{{ item.tieu_de_en or '(Trống)' }}</strong>
+                {% if item.meta.get('ipa') %}
+                  <span class="meta-sub" style="margin-left:6px;">{{ item.meta.get('ipa') }}</span>
+                {% endif %}
+                {% if item.meta.get('part_of_speech') %}
+                  <span class="badge" style="margin-left:4px;">{{ item.meta.get('part_of_speech') }}</span>
+                {% endif %}
+                {% if item.noi_dung_en %}
+                  <div class="meta-sub">{{ item.noi_dung_en }}</div>
+                {% endif %}
+                {% if item.loai_noi_dung == 'word' and item.tieu_de_en %}
+                  <div style="margin-top:6px;">
+                    <button type="button" class="btn btn-outline btn-sm"
+                            data-word="{{ item.tieu_de_en }}"
+                            data-audio="{{ item.meta.get('audio_url', '') }}"
+                            onclick="playAudioFromBtn(this)">
+                      Nghe thử
+                    </button>
+                  </div>
+                {% endif %}
+              </td>
+              <td>
+                <div><strong>{{ item.tieu_de_vi or '(Chưa có bản dịch)' }}</strong></div>
+                {% if item.noi_dung_vi %}
+                  <div class="meta-sub">{{ item.noi_dung_vi }}</div>
+                {% endif %}
+                {% if item.meta.get('hints') %}
+                  <div class="meta-sub">Gợi ý: {{ item.meta.get('hints') | length }} câu</div>
+                {% endif %}
+                {% if item.loai_noi_dung == 'tip' %}
+                  <div class="meta-sub">
+                    {{ item.meta.get('icon', '💡') }} · {{ item.meta.get('read_minutes', '2') }} phút đọc
+                    {% if item.meta.get('details_vi') or item.meta.get('details_en') %}
+                      · {{ (item.meta.get('details_vi') or item.meta.get('details_en')) | length }} ý đọc nhanh
+                    {% endif %}
+                  </div>
+                {% endif %}
+              </td>
+              <td>
+                {% if item.ngay_bat_dau or item.ngay_ket_thuc %}
+                  <div class="meta-sub">{{ item.ngay_bat_dau or '...' }} → {{ item.ngay_ket_thuc or '...' }}</div>
+                {% else %}
+                  <div class="meta-sub">Xoay vòng tự động</div>
+                {% endif %}
+                {% if item.ly_do_luu_tru %}
+                  <div class="meta-sub" style="color: var(--warn);">Lý do: {{ item.ly_do_luu_tru }}</div>
+                {% endif %}
+                <div class="meta-sub">ID #{{ item.ma_noi_dung }}</div>
+              </td>
+              {% if can_edit_home %}
+              <td>
+                <div class="actions-col">
+                  <a href="{{ url_for('admin.home_content', tab=active_tab, loai=active_loai, edit=item.ma_noi_dung) }}"
+                     class="btn btn-outline btn-sm">Sửa</a>
+
+                  {% if active_tab != 'da_duyet' %}
+                    <form method="POST" action="{{ url_for('admin.home_content_status', item_id=item.ma_noi_dung) }}">
+                      <input type="hidden" name="trang_thai" value="da_duyet">
+                      <button type="submit" class="btn btn-success btn-sm">
+                        {% if active_tab == 'luu_tru' %}Khôi phục đăng{% else %}Duyệt đăng{% endif %}
+                      </button>
+                    </form>
+                  {% endif %}
+
+                  {% if active_tab != 'luu_tru' %}
+                    <button type="button" class="btn btn-warn btn-sm"
+                            data-url="{{ url_for('admin.home_content_status', item_id=item.ma_noi_dung) }}"
+                            data-title="{{ item.tieu_de_en }}"
+                            onclick="openArchiveModal(this)">
+                      Lưu trữ
+                    </button>
+                  {% endif %}
+
+                  <form method="POST" action="{{ url_for('admin.home_content_delete', item_id=item.ma_noi_dung) }}"
+                        onsubmit="return confirm('Xóa vĩnh viễn nội dung này? Không thể hoàn tác.');">
+                    <input type="hidden" name="return_tab" value="{{ active_tab }}">
+                    <button type="submit" class="btn btn-danger btn-sm">Xóa</button>
+                  </form>
+                </div>
+              </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      Chưa có nội dung nào trong mục <strong>{{ status_labels.get(active_tab) }}</strong>.
+      {% if can_edit_home %}Bấm <strong>⚡ Kéo gợi ý từ API</strong> hoặc <strong>+ Thêm nội dung thủ công</strong> ở góc trên.{% endif %}
+    </div>
+  {% endif %}
+</section>
+
+{% if can_edit_home %}
+<!-- Hộp thoại nhập lý do khi đưa vào Kho lưu trữ -->
+<div id="archiveModal" class="hc-modal-backdrop" onclick="if (event.target === this) closeArchiveModal();">
+  <div class="hc-modal">
+    <h3>Đưa vào Kho lưu trữ</h3>
+    <p id="archiveLabel">Nội dung sẽ được gỡ khỏi Trang chủ nhưng vẫn giữ lại để dùng sau.</p>
+    <form id="archiveForm" method="POST">
+      <input type="hidden" name="trang_thai" value="luu_tru">
+      <div class="field" style="margin-bottom: 14px;">
+        <label for="archiveReason">Lý do lưu trữ (tùy chọn)</label>
+        <input id="archiveReason" class="input" type="text" name="ly_do_luu_tru" placeholder="VD: Hết tuần, cần sửa lại nghĩa, nhạy cảm...">
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-outline" onclick="closeArchiveModal()">Hủy</button>
+        <button type="submit" class="btn btn-warn">Chuyển vào lưu trữ</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function togglePanel(id, forceShow) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const show = typeof forceShow === 'boolean' ? forceShow : (el.style.display === 'none');
+      el.style.display = show ? 'block' : 'none';
+      if (show) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     function toggleEditor(show) {
       const panel = document.getElementById('editorPanel');
+      if (!panel) return;
       panel.style.display = show ? 'block' : 'none';
       if (show) {
         updateFormFields();
@@ -601,12 +603,14 @@
     }
 
     function updateFormFields() {
-      const selected = document.getElementById('f_loai').value;
+      const loaiEl = document.getElementById('f_loai');
+      if (!loaiEl) return;
+      const selected = loaiEl.value;
       document.querySelectorAll('.type-field').forEach(el => {
         el.style.display = el.classList.contains('type-' + selected) ? 'block' : 'none';
       });
       const lookupBtn = document.getElementById('lookupBtn');
-      lookupBtn.style.display = selected === 'word' ? 'inline-flex' : 'none';
+      if (lookupBtn) lookupBtn.style.display = selected === 'word' ? 'inline-flex' : 'none';
     }
 
     async function lookupWord() {
@@ -668,10 +672,9 @@
     }
 
     function closeArchiveModal() {
-      document.getElementById('archiveModal').classList.remove('open');
+      document.getElementById('archiveModal')?.classList.remove('open');
     }
 
     updateFormFields();
-  </script>
-</body>
-</html>
+</script>
+{% endblock %}
