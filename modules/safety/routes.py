@@ -88,22 +88,40 @@ def center():
             else:
                 cur = conn.cursor()
                 today_str = datetime.now().strftime("%d/%m/%Y")
-                cur.execute("""
-                    INSERT INTO bao_cao_vi_pham (
-                        ma_hien_thi, ma_nguoi_bao_cao, ten_doi_tac, trinh_do_doi_tac,
-                        nguon_vi_pham, tieu_de_vi_pham, mo_ta_chi_tiet,
-                        trang_thai, phan_hoi_xu_ly, ngay_gui
-                    ) VALUES ('#RP-NEW', ?, ?, ?, ?, ?, ?, 'Đang xem xét', ?, ?)
-                """, (
-                    uid, partner_name, partner_lvl, source, reason, desc,
-                    "Báo cáo đã được tiếp nhận và bảo mật danh tính. Hệ thống sẽ phản hồi trong vòng 24 giờ.",
-                    today_str
-                ))
-                new_id = cur.lastrowid
-                cur.execute(
-                    "UPDATE bao_cao_vi_pham SET ma_hien_thi = ? WHERE ma_bao_cao = ?",
-                    (f"#RP-{1042 + new_id}", new_id)
-                )
+                default_reply = "Báo cáo đã được tiếp nhận và bảo mật danh tính. Hệ thống sẽ phản hồi trong vòng 24 giờ."
+
+                if USE_POSTGRES:
+                    row = cur.execute("""
+                        INSERT INTO bao_cao_vi_pham (
+                            ma_hien_thi, ma_nguoi_bao_cao, ten_doi_tac, trinh_do_doi_tac,
+                            nguon_vi_pham, tieu_de_vi_pham, mo_ta_chi_tiet,
+                            trang_thai, phan_hoi_xu_ly, ngay_gui
+                        ) VALUES ('#RP-NEW', ?, ?, ?, ?, ?, ?, 'Đang xem xét', ?, ?)
+                        RETURNING ma_bao_cao
+                    """, (
+                        uid, partner_name, partner_lvl, source, reason, desc,
+                        default_reply, today_str
+                    )).fetchone()
+                    new_id = row[0] if row else None
+                else:
+                    cur.execute("""
+                        INSERT INTO bao_cao_vi_pham (
+                            ma_hien_thi, ma_nguoi_bao_cao, ten_doi_tac, trinh_do_doi_tac,
+                            nguon_vi_pham, tieu_de_vi_pham, mo_ta_chi_tiet,
+                            trang_thai, phan_hoi_xu_ly, ngay_gui
+                        ) VALUES ('#RP-NEW', ?, ?, ?, ?, ?, ?, 'Đang xem xét', ?, ?)
+                    """, (
+                        uid, partner_name, partner_lvl, source, reason, desc,
+                        default_reply, today_str
+                    ))
+                    new_id = cur.lastrowid
+
+                if new_id:
+                    cur.execute(
+                        "UPDATE bao_cao_vi_pham SET ma_hien_thi = ? WHERE ma_bao_cao = ?",
+                        (f"#RP-{1042 + int(new_id)}", new_id)
+                    )
+
                 conn.commit()
                 flash("Đã gửi báo cáo vi phạm thành công! Chúng tôi sẽ xử lý trong vòng 24 giờ.", "success")
             conn.close()
@@ -118,21 +136,36 @@ def center():
             else:
                 cur = conn.cursor()
                 today_str = datetime.now().strftime("%d/%m/%Y")
-                cur.execute("""
-                    INSERT INTO phieu_ho_tro (
-                        ma_hien_thi, ma_nguoi_gui, danh_muc, tieu_de,
-                        noi_dung, trang_thai, phan_hoi_ky_thuat, ngay_gui
-                    ) VALUES ('#SP-NEW', ?, ?, ?, ?, 'Đang xử lý', ?, ?)
-                """, (
-                    uid, category, title, body,
-                    "Yêu cầu của bạn đã được chuyển tới bộ phận hỗ trợ kỹ thuật LEATAL.",
-                    today_str
-                ))
-                tid = cur.lastrowid
-                cur.execute(
-                    "UPDATE phieu_ho_tro SET ma_hien_thi = ? WHERE ma_phieu = ?",
-                    (f"#SP-{208 + tid}", tid)
-                )
+                default_reply = "Yêu cầu của bạn đã được chuyển tới bộ phận hỗ trợ kỹ thuật LEATAL."
+
+                if USE_POSTGRES:
+                    row = cur.execute("""
+                        INSERT INTO phieu_ho_tro (
+                            ma_hien_thi, ma_nguoi_gui, danh_muc, tieu_de,
+                            noi_dung, trang_thai, phan_hoi_ky_thuat, ngay_gui
+                        ) VALUES ('#SP-NEW', ?, ?, ?, ?, 'Đang xử lý', ?, ?)
+                        RETURNING ma_phieu
+                    """, (
+                        uid, category, title, body, default_reply, today_str
+                    )).fetchone()
+                    tid = row[0] if row else None
+                else:
+                    cur.execute("""
+                        INSERT INTO phieu_ho_tro (
+                            ma_hien_thi, ma_nguoi_gui, danh_muc, tieu_de,
+                            noi_dung, trang_thai, phan_hoi_ky_thuat, ngay_gui
+                        ) VALUES ('#SP-NEW', ?, ?, ?, ?, 'Đang xử lý', ?, ?)
+                    """, (
+                        uid, category, title, body, default_reply, today_str
+                    ))
+                    tid = cur.lastrowid
+
+                if tid:
+                    cur.execute(
+                        "UPDATE phieu_ho_tro SET ma_hien_thi = ? WHERE ma_phieu = ?",
+                        (f"#SP-{208 + int(tid)}", tid)
+                    )
+
                 conn.commit()
                 flash("Đã gửi yêu cầu hỗ trợ thành công!", "success")
             conn.close()
