@@ -1207,7 +1207,6 @@ def toggle_auto_rule():
     return redirect(url_for("admin.dashboard", tab="auto"))
 
 
-
 def _resolve_target_user_id(conn, row):
     """Lấy ma_nguoi_bi_bao_cao từ hàng chờ; nếu NULL thì dò lại theo tên hiển thị hoặc username."""
     target_uid = row["ma_nguoi_bi_bao_cao"]
@@ -1245,126 +1244,137 @@ def report_action():
         return redirect(url_for("admin.dashboard", tab="queue"))
 
     ma_ho_so = (request.form.get("ma_ho_so") or "").strip()
-    decision = request.form.get("decision", "warn")
+    decision = (request.form.get("decision") or "warn").strip()
     note = (request.form.get("note") or "").strip()
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
+    print(f"[REPORT_ACTION] role={session.get('admin_role')} ma_ho_so={ma_ho_so!r} decision={decision!r}", flush=True)
+
     conn = get_db()
     ensure_admin_schema(conn)
-    row = conn.execute("SELECT * FROM hang_cho_vi_pham WHERE ma_ho_so = ?", (ma_ho_so,)).fetchone()
+    row = conn.execute(
+        "SELECT * FROM hang_cho_vi_pham WHERE TRIM(ma_ho_so) = ?",
+        (ma_ho_so,),
+    ).fetchone()
 
-    if row:
-        current_admin_id = session.get("admin_id")
-        if decision == "ban_permanent":
-            if row["trang_thai"] == "Chờ Mod thứ 2":
-                if row["mod_de_xuat_id"] and str(row["mod_de_xuat_id"]) == str(current_admin_id):
-                    conn.close()
-                    flash("Hồ sơ này đang chờ một Moderator khác xác nhận đồng thuận lần 2.", "warning")
-                    return redirect(url_for("admin.dashboard", tab="queue"))
+    if not row:
+        print(f"[REPORT_ACTION] NOT FOUND ma_ho_so={ma_ho_so!r}", flush=True)
+        flash(f"Không tìm thấy hồ sơ '{ma_ho_so}' trong cơ sở dữ liệu.", "danger")
+        conn.close()
+        return redirect(url_for("admin.dashboard", tab="queue"))
 
-                final_note = note or "Đã khóa vĩnh viễn sau đồng thuận 2 Mod"
-                conn.execute(
-                    """
-                    UPDATE hang_cho_vi_pham
-                    SET trang_thai = 'Đã xử lý', so_mod_dong_thuan = 2, ghi_chu_xu_ly = ?, ngay_xu_ly = ?
-                    WHERE ma_ho_so = ?
-                    """,
-                    (final_note, now_str, ma_ho_so),
-                )
-                target_uid = _resolve_target_user_id(conn, row)
-                if target_uid:
-                    conn.execute(
-                        "UPDATE nguoi_dung SET trang_thai_tai_khoan = 'Bị khóa' WHERE ma_nguoi_dung = ?",
-                        (target_uid,),
-                    )
-                    _notify_user(
-                        conn,
-                        target_uid,
-                        "safety",
-                        "Tài khoản đã bị khóa vĩnh viễn",
-                        final_note,
-                        "/safety/",
-                    )
-                conn.execute(
-                    "UPDATE bao_cao_vi_pham SET trang_thai = 'Đã xử lý', phan_hoi_xu_ly = ? WHERE ma_hien_thi = ?",
-                    (final_note, ma_ho_so),
-                )
-                src_rp = _safe_fetchall(conn, "SELECT ma_nguoi_bao_cao FROM bao_cao_vi_pham WHERE ma_hien_thi = ?", (ma_ho_so,))
-                for rp in src_rp:
-                    _notify_user(conn, rp["ma_nguoi_bao_cao"], "report", f"Kết quả xử lý báo cáo {ma_ho_so}", final_note)
-                write_audit_log(
-                    conn,
-                    current_admin_id,
-                    session.get("admin_email"),
-                    "Đồng thuận khóa vĩnh viễn",
-                    f"Hồ sơ {ma_ho_so} ({row['ten_doi_tuong']})",
-                )
-                flash(f"Đã xác nhận đồng thuận Mod thứ 2 và khóa vĩnh viễn đối tượng trong hồ sơ {ma_ho_so}.", "success")
-            else:
-                conn.execute(
-                    """
-                    UPDATE hang_cho_vi_pham
-                    SET trang_thai = 'Chờ Mod thứ 2', so_mod_dong_thuan = 1, mod_de_xuat_id = ?, ghi_chu_xu_ly = ?
-                    WHERE ma_ho_so = ?
-                    """,
-                    (current_admin_id, note or "Đề xuất khóa vĩnh viễn - Chờ Mod thứ 2 phê duyệt", ma_ho_so),
-                )
-                write_audit_log(
-                    conn,
-                    current_admin_id,
-                    session.get("admin_email"),
-                    "Đề xuất khóa vĩnh viễn",
-                    f"Hồ sơ {ma_ho_so} chuyển sang chờ Mod thứ 2",
-                )
-                flash(f"Đã ghi nhận đề xuất khóa vĩnh viễn cho {ma_ho_so}. Hồ sơ chuyển sang trạng thái 'Chờ Mod thứ 2'.", "info")
-        else:
-            label_map = {
-                "warn": "Gửi cảnh cáo vi phạm",
-                "temp_ban": "Tạm khóa tài khoản 7 ngày",
-                "dismiss": "Bác bỏ báo cáo (Không vi phạm)",
-            }
-            action_label = label_map.get(decision, "Đã xử lý")
-            final_note = note or action_label
+    current_admin_id = session.get("admin_id")
+    if decision == "ban_permanent":
+        if row["trang_thai"] == "Chờ Mod thứ 2":
+            if row["mod_de_xuat_id"] and str(row["mod_de_xuat_id"]) == str(current_admin_id):
+                conn.close()
+                flash("Hồ sơ này đang chờ một Moderator khác xác nhận đồng thuận lần 2.", "warning")
+                return redirect(url_for("admin.dashboard", tab="queue"))
+
+            final_note = note or "Đã khóa vĩnh viễn sau đồng thuận 2 Mod"
             conn.execute(
                 """
                 UPDATE hang_cho_vi_pham
-                SET trang_thai = 'Đã xử lý', ghi_chu_xu_ly = ?, ngay_xu_ly = ?
+                SET trang_thai = 'Đã xử lý', so_mod_dong_thuan = 2, ghi_chu_xu_ly = ?, ngay_xu_ly = ?
                 WHERE ma_ho_so = ?
                 """,
-                (final_note, now_str, ma_ho_so),
+                (final_note, now_str, row["ma_ho_so"]),
             )
-            if decision == "temp_ban":
-                target_uid = _resolve_target_user_id(conn, row)
-                if target_uid:
-                    conn.execute(
-                        "UPDATE nguoi_dung SET trang_thai_tai_khoan = 'Tạm khóa' WHERE ma_nguoi_dung = ?",
-                        (target_uid,),
-                    )
-                    _notify_user(
-                        conn,
-                        target_uid,
-                        "safety",
-                        "Tài khoản đã bị tạm khóa 7 ngày",
-                        final_note,
-                        "/safety/",
-                    )
+            target_uid = _resolve_target_user_id(conn, row)
+            if target_uid:
+                conn.execute(
+                    "UPDATE nguoi_dung SET trang_thai_tai_khoan = 'Bị khóa' WHERE ma_nguoi_dung = ?",
+                    (target_uid,),
+                )
+                _notify_user(
+                    conn,
+                    target_uid,
+                    "safety",
+                    "Tài khoản đã bị khóa vĩnh viễn",
+                    final_note,
+                    "/safety/",
+                )
             conn.execute(
                 "UPDATE bao_cao_vi_pham SET trang_thai = 'Đã xử lý', phan_hoi_xu_ly = ? WHERE ma_hien_thi = ?",
-                (final_note, ma_ho_so),
+                (final_note, row["ma_ho_so"]),
             )
-            src_rp = _safe_fetchall(conn, "SELECT ma_nguoi_bao_cao FROM bao_cao_vi_pham WHERE ma_hien_thi = ?", (ma_ho_so,))
+            src_rp = _safe_fetchall(conn, "SELECT ma_nguoi_bao_cao FROM bao_cao_vi_pham WHERE ma_hien_thi = ?", (row["ma_ho_so"],))
             for rp in src_rp:
-                _notify_user(conn, rp["ma_nguoi_bao_cao"], "report", f"Kết quả xử lý báo cáo {ma_ho_so}", final_note)
+                _notify_user(conn, rp["ma_nguoi_bao_cao"], "report", f"Kết quả xử lý báo cáo {row['ma_ho_so']}", final_note)
             write_audit_log(
                 conn,
                 current_admin_id,
                 session.get("admin_email"),
-                action_label,
-                f"Hồ sơ {ma_ho_so} ({row['ten_doi_tuong']})",
+                "Đồng thuận khóa vĩnh viễn",
+                f"Hồ sơ {row['ma_ho_so']} ({row['ten_doi_tuong']})",
             )
-            flash(f"Đã xử lý hồ sơ {ma_ho_so}: {action_label}.", "success")
+            flash(f"Đã xác nhận đồng thuận Mod thứ 2 và khóa vĩnh viễn đối tượng trong hồ sơ {row['ma_ho_so']}.", "success")
+        else:
+            conn.execute(
+                """
+                UPDATE hang_cho_vi_pham
+                SET trang_thai = 'Chờ Mod thứ 2', so_mod_dong_thuan = 1, mod_de_xuat_id = ?, ghi_chu_xu_ly = ?
+                WHERE ma_ho_so = ?
+                """,
+                (current_admin_id, note or "Đề xuất khóa vĩnh viễn - Chờ Mod thứ 2 phê duyệt", row["ma_ho_so"]),
+            )
+            write_audit_log(
+                conn,
+                current_admin_id,
+                session.get("admin_email"),
+                "Đề xuất khóa vĩnh viễn",
+                f"Hồ sơ {row['ma_ho_so']} chuyển sang chờ Mod thứ 2",
+            )
+            flash(f"Đã ghi nhận đề xuất khóa vĩnh viễn cho {row['ma_ho_so']}. Hồ sơ chuyển sang trạng thái 'Chờ Mod thứ 2'.", "info")
+    else:
+        label_map = {
+            "warn": "Gửi cảnh cáo vi phạm",
+            "temp_ban": "Tạm khóa tài khoản 7 ngày",
+            "dismiss": "Bác bỏ báo cáo (Không vi phạm)",
+        }
+        action_label = label_map.get(decision, "Đã xử lý")
+        final_note = note or action_label
+        conn.execute(
+            """
+            UPDATE hang_cho_vi_pham
+            SET trang_thai = 'Đã xử lý', ghi_chu_xu_ly = ?, ngay_xu_ly = ?
+            WHERE ma_ho_so = ?
+            """,
+            (final_note, now_str, row["ma_ho_so"]),
+        )
+        if decision == "temp_ban":
+            target_uid = _resolve_target_user_id(conn, row)
+            print(f"[REPORT_ACTION] temp_ban target_uid={target_uid!r} ma_ho_so={row['ma_ho_so']!r}", flush=True)
+            if target_uid:
+                conn.execute(
+                    "UPDATE nguoi_dung SET trang_thai_tai_khoan = 'Tạm khóa' WHERE ma_nguoi_dung = ?",
+                    (target_uid,),
+                )
+                _notify_user(
+                    conn,
+                    target_uid,
+                    "safety",
+                    "Tài khoản đã bị tạm khóa 7 ngày",
+                    final_note,
+                    "/safety/",
+                )
+        conn.execute(
+            "UPDATE bao_cao_vi_pham SET trang_thai = 'Đã xử lý', phan_hoi_xu_ly = ? WHERE ma_hien_thi = ?",
+            (final_note, row["ma_ho_so"]),
+        )
+        src_rp = _safe_fetchall(conn, "SELECT ma_nguoi_bao_cao FROM bao_cao_vi_pham WHERE ma_hien_thi = ?", (row["ma_ho_so"],))
+        for rp in src_rp:
+            _notify_user(conn, rp["ma_nguoi_bao_cao"], "report", f"Kết quả xử lý báo cáo {row['ma_ho_so']}", final_note)
+        write_audit_log(
+            conn,
+            current_admin_id,
+            session.get("admin_email"),
+            action_label,
+            f"Hồ sơ {row['ma_ho_so']} ({row['ten_doi_tuong']})",
+        )
+        flash(f"Đã xử lý hồ sơ {row['ma_ho_so']}: {action_label}.", "success")
 
-        conn.commit()
+    conn.commit()
     conn.close()
     return redirect(url_for("admin.dashboard", tab="queue"))
 
