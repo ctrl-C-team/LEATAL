@@ -1,7 +1,7 @@
 import os
 import re
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import datetime
 from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash
 
@@ -35,7 +35,9 @@ PK_MAP = {
     "quan_tri_vien": "ma_qtv",
     "nhat_ky_kiem_toan": "ma_nhat_ky",
     "bao_cao_vi_pham": "ma_bao_cao",
-    "yeu_cau_ho_tro": "ma_yeu_cau",
+    "phieu_ho_tro": "ma_phieu",
+    "khieu_nai_quan_tri": "ma_khieu_nai",
+    "bai_tri_thuc": "ma_bai",
     "thong_bao": "ma_thong_bao",
 }
 
@@ -409,20 +411,138 @@ def init_db():
         ma_chan INTEGER PRIMARY KEY AUTOINCREMENT,
         ma_nguoi_chan INTEGER NOT NULL,
         ma_nguoi_bi_chan INTEGER NOT NULL,
+        nguon_chan TEXT DEFAULT 'Từ phiên gọi 1-1',
         ngay_chan TEXT NOT NULL,
         ngay_bo_chan TEXT
+    );
+
+    -- ================= HỆ THỐNG QUẢN TRỊ & AN TOÀN =================
+    CREATE TABLE IF NOT EXISTS quan_tri_vien (
+        ma_qtv INTEGER PRIMARY KEY AUTOINCREMENT,
+        email TEXT NOT NULL UNIQUE,
+        ten_hien_thi TEXT NOT NULL,
+        mat_khau_da_bam TEXT NOT NULL,
+        vai_tro TEXT DEFAULT 'Moderator',
+        anh_dai_dien TEXT DEFAULT '',
+        so_dien_thoai TEXT DEFAULT '',
+        ghi_chu_noi_bo TEXT DEFAULT '',
+        notif_seen_at TEXT DEFAULT '',
+        so_lan_sai INTEGER DEFAULT 0,
+        khoa_den TEXT,
+        trang_thai TEXT DEFAULT 'Hoạt động',
+        ngay_tao TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS nhat_ky_kiem_toan (
+        ma_nhat_ky INTEGER PRIMARY KEY AUTOINCREMENT,
+        ma_qtv INTEGER,
+        email_thuc_hien TEXT,
+        hanh_dong TEXT NOT NULL,
+        chi_tiet TEXT,
+        ip_address TEXT,
+        thoi_diem TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS bao_cao_vi_pham (
+        ma_bao_cao INTEGER PRIMARY KEY AUTOINCREMENT,
+        ma_hien_thi TEXT NOT NULL,
+        ma_nguoi_bao_cao INTEGER NOT NULL,
+        ma_nguoi_bi_bao_cao INTEGER,
+        ten_doi_tac TEXT NOT NULL,
+        trinh_do_doi_tac TEXT DEFAULT 'B1',
+        nguon_vi_pham TEXT NOT NULL,
+        tieu_de_vi_pham TEXT NOT NULL,
+        mo_ta_chi_tiet TEXT,
+        trang_thai TEXT NOT NULL DEFAULT 'Đang xem xét',
+        phan_hoi_xu_ly TEXT,
+        ngay_gui TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS hang_cho_vi_pham (
+        ma_ho_so TEXT PRIMARY KEY,
+        nguon_phat_sinh TEXT NOT NULL,
+        ma_nguoi_bi_bao_cao INTEGER,
+        ten_doi_tuong TEXT NOT NULL,
+        trinh_do TEXT DEFAULT 'B1',
+        tien_su TEXT DEFAULT 'Chưa có',
+        ly_do TEXT NOT NULL,
+        so_bao_cao_gop INTEGER DEFAULT 1,
+        han_sla_phut INTEGER DEFAULT 60,
+        trang_thai TEXT DEFAULT 'Chờ xử lý',
+        so_mod_dong_thuan INTEGER DEFAULT 0,
+        mod_de_xuat_id INTEGER,
+        sha256_bang_chung TEXT,
+        ghi_chu_xu_ly TEXT,
+        ngay_tao TEXT,
+        ngay_xu_ly TEXT DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS phieu_ho_tro (
+        ma_phieu INTEGER PRIMARY KEY AUTOINCREMENT,
+        ma_hien_thi TEXT NOT NULL,
+        ma_nguoi_gui INTEGER NOT NULL,
+        danh_muc TEXT NOT NULL,
+        tieu_de TEXT NOT NULL,
+        noi_dung TEXT NOT NULL,
+        trang_thai TEXT NOT NULL DEFAULT 'Đang xử lý',
+        phan_hoi_ky_thuat TEXT,
+        ngay_gui TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS khieu_nai_quan_tri (
+        ma_khieu_nai INTEGER PRIMARY KEY AUTOINCREMENT,
+        ma_hien_thi TEXT NOT NULL UNIQUE,
+        ma_phieu_goc INTEGER,
+        ma_nguoi_gui INTEGER,
+        ten_nguoi_gui TEXT NOT NULL,
+        email_nguoi_gui TEXT DEFAULT '',
+        loai_khieu_nai TEXT NOT NULL,
+        noi_dung TEXT NOT NULL,
+        trang_thai TEXT NOT NULL DEFAULT 'Chờ xử lý',
+        phan_hoi TEXT DEFAULT '',
+        nguoi_xu_ly TEXT DEFAULT '',
+        ngay_tao TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS bai_tri_thuc (
+        ma_bai INTEGER PRIMARY KEY AUTOINCREMENT,
+        tieu_de TEXT NOT NULL,
+        danh_muc TEXT NOT NULL DEFAULT 'Hướng dẫn',
+        noi_dung TEXT NOT NULL,
+        trang_thai TEXT NOT NULL DEFAULT 'Đang hiển thị',
+        nguoi_tao TEXT DEFAULT '',
+        ngay_cap_nhat TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS quy_tac_kiem_duyet (
+        ma_quy_tac TEXT PRIMARY KEY,
+        ten_quy_tac TEXT NOT NULL,
+        dieu_kien TEXT NOT NULL,
+        hanh_dong TEXT NOT NULL,
+        muc_do TEXT NOT NULL DEFAULT 'Tự động',
+        dang_bat INTEGER NOT NULL DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS thong_bao (
+        ma_thong_bao INTEGER PRIMARY KEY AUTOINCREMENT,
+        ma_nguoi_dung INTEGER NOT NULL,
+        loai_thong_bao TEXT NOT NULL DEFAULT 'system',
+        tieu_de TEXT NOT NULL,
+        noi_dung TEXT,
+        duong_dan TEXT DEFAULT '/',
+        da_doc INTEGER NOT NULL DEFAULT 0,
+        ngay_tao TEXT NOT NULL
     );
     """)
 
     # Bổ sung cột mở rộng nếu bảng đã tồn tại từ phiên bản trước
     existing_cols = _get_table_columns(cur, "nguoi_dung")
-    extra_cols = {
+    for col_name, col_type in {
         "username": "TEXT",
         "so_dien_thoai": "TEXT",
         "ma_trinh_do_muc_tieu": "TEXT",
-        "anh_bia": "TEXT"
-    }
-    for col_name, col_type in extra_cols.items():
+        "anh_bia": "TEXT",
+    }.items():
         if col_name not in existing_cols:
             cur.execute(f"ALTER TABLE nguoi_dung ADD COLUMN {col_name} {col_type}")
 
@@ -442,6 +562,41 @@ def init_db():
     if "thoi_luong_giay" not in session_cols:
         cur.execute("ALTER TABLE phien_luyen_tap ADD COLUMN thoi_luong_giay INTEGER DEFAULT 0")
 
+    chan_cols = _get_table_columns(cur, "chan")
+    if "nguon_chan" not in chan_cols:
+        cur.execute("ALTER TABLE chan ADD COLUMN nguon_chan TEXT DEFAULT 'Từ phiên gọi 1-1'")
+
+    bc_cols = _get_table_columns(cur, "bao_cao_vi_pham")
+    if "ma_nguoi_bi_bao_cao" not in bc_cols:
+        cur.execute("ALTER TABLE bao_cao_vi_pham ADD COLUMN ma_nguoi_bi_bao_cao INTEGER")
+
+    hc_cols = _get_table_columns(cur, "hang_cho_vi_pham")
+    for col_name, col_def in (
+        ("mod_de_xuat_id", "INTEGER"),
+        ("ngay_xu_ly", "TEXT DEFAULT ''"),
+    ):
+        if col_name not in hc_cols:
+            cur.execute(f"ALTER TABLE hang_cho_vi_pham ADD COLUMN {col_name} {col_def}")
+
+    qtv_cols = _get_table_columns(cur, "quan_tri_vien")
+    for col_name, col_def in (
+        ("anh_dai_dien", "TEXT DEFAULT ''"),
+        ("so_dien_thoai", "TEXT DEFAULT ''"),
+        ("ghi_chu_noi_bo", "TEXT DEFAULT ''"),
+        ("notif_seen_at", "TEXT DEFAULT ''"),
+    ):
+        if col_name not in qtv_cols:
+            cur.execute(f"ALTER TABLE quan_tri_vien ADD COLUMN {col_name} {col_def}")
+
+    kn_cols = _get_table_columns(cur, "khieu_nai_quan_tri")
+    for col_name, col_def in (
+        ("ma_phieu_goc", "INTEGER"),
+        ("ma_nguoi_gui", "INTEGER"),
+    ):
+        if col_name not in kn_cols:
+            cur.execute(f"ALTER TABLE khieu_nai_quan_tri ADD COLUMN {col_name} {col_def}")
+
+    # Seed dữ liệu danh mục nền tảng
     levels = [
         ('A1', 'A1 - Sơ cấp', 1),
         ('A2', 'A2 - Tiền trung cấp', 2),
@@ -478,6 +633,50 @@ def init_db():
         ('AGE-35', '35+ tuổi', 35, None),
     ]
     cur.executemany("INSERT OR IGNORE INTO nhom_tuoi VALUES (?, ?, ?, ?, 'Hiện')", age_groups)
+
+    # Seed 4 tài khoản quản trị mặc định
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    default_admins = [
+        ("admin@leatal.vn", "Minh Anh (Admin)", "Admin@123", "Super Admin"),
+        ("mod@leatal.vn", "Thu Hà (Moderator)", "Mod@123", "Moderator"),
+        ("analyst@leatal.vn", "Hoàng Nam (Analyst)", "Analyst@123", "Data Analyst"),
+        ("supporter@leatal.vn", "Lan Phương (Supporter)", "Supporter@123", "Supporter"),
+    ]
+    for email, name, raw_pw, role in default_admins:
+        exists = cur.execute(
+            "SELECT 1 FROM quan_tri_vien WHERE LOWER(email) = ?",
+            (email,),
+        ).fetchone()
+        if not exists:
+            cur.execute(
+                """
+                INSERT INTO quan_tri_vien (email, ten_hien_thi, mat_khau_da_bam, vai_tro, trang_thai, ngay_tao)
+                VALUES (?, ?, ?, ?, 'Hoạt động', ?)
+                """,
+                (email, name, generate_password_hash(raw_pw), role, now_str),
+            )
+
+    # Seed 4 quy tắc kiểm duyệt tự động R1-R4
+    rules_seed = [
+        ("R1", "Cảnh báo từ khóa nhạy cảm nội dung Trang chủ",
+         "Phát hiện từ khóa nhạy cảm (SENSITIVE_KEYWORDS) khi nạp từ API hoặc nhập thủ công",
+         "Gắn thẻ cảnh báo đỏ trước khi Kiểm duyệt viên duyệt đăng", "Tự động", 1),
+        ("R2", "Gom nhóm báo cáo trùng đối tượng",
+         "Phát hiện nhiều báo cáo cùng nhắm vào một đối tượng đang chờ xử lý",
+         "Tăng so_bao_cao_gop và rút ngắn hạn SLA xuống mức ưu tiên", "Tự động", 1),
+        ("R3", "Ưu tiên hồ sơ vi phạm khẩn cấp (SLA ≤ 60 phút)",
+         "Báo cáo xuất phát từ cuộc gọi 1-1 hoặc có tiền sử vi phạm",
+         "Đánh dấu nhãn Khẩn cấp SLA và xếp đầu hàng chờ xử lý", "Tự động", 1),
+        ("R4", "Đồng thuận 2 Kiểm duyệt viên khi khóa vĩnh viễn",
+         "Moderator đề xuất quyết định khóa vĩnh viễn tài khoản người dùng",
+         "Chuyển trạng thái sang 'Chờ Mod thứ 2' để kiểm duyệt chéo trước khi khóa", "Bắt buộc", 1),
+    ]
+    for r in rules_seed:
+        if not cur.execute("SELECT 1 FROM quy_tac_kiem_duyet WHERE ma_quy_tac = ?", (r[0],)).fetchone():
+            cur.execute(
+                "INSERT INTO quy_tac_kiem_duyet (ma_quy_tac, ten_quy_tac, dieu_kien, hanh_dong, muc_do, dang_bat) VALUES (?, ?, ?, ?, ?, ?)",
+                r,
+            )
 
     conn.commit()
     conn.close()
