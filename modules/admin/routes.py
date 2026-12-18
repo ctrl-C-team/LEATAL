@@ -1,6 +1,7 @@
 import csv
 import hashlib
 import io
+import os
 from datetime import datetime, timedelta
 from functools import wraps
 from flask import Blueprint, Response, flash, jsonify, redirect, render_template, request, session, url_for
@@ -11,6 +12,17 @@ from core.home_content_service import _is_pg, count_by_status, ensure_home_conte
 from core.image_utils import image_file_to_data_url
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
+
+
+@admin_bp.after_request
+def _add_admin_security_headers(response):
+    """Ngăn crawler lập chỉ mục, chặn nhúng iframe và không lưu cache cho toàn bộ cổng quản trị nội bộ."""
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 ADMIN_ROLES = ("Super Admin", "Moderator", "Data Analyst", "Supporter")
 
@@ -303,24 +315,18 @@ def ensure_admin_schema(conn):
     """)
 
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    default_admins = [
-        ("admin@leatal.vn", "Minh Anh (Admin)", "Admin@123", "Super Admin"),
-        ("mod@leatal.vn", "Thu Hà (Moderator)", "Mod@123", "Moderator"),
-        ("analyst@leatal.vn", "Hoàng Nam (Analyst)", "Analyst@123", "Data Analyst"),
-        ("supporter@leatal.vn", "Lan Phương (Supporter)", "Supporter@123", "Supporter"),
-    ]
-    for email, name, raw_pw, role in default_admins:
-        exists = conn.execute(
-            "SELECT 1 FROM quan_tri_vien WHERE LOWER(email) = ?",
-            (email,),
-        ).fetchone()
-        if not exists:
+    # Chỉ khởi tạo tài khoản Super Admin đầu tiên từ biến môi trường (.env, không đẩy lên Git) khi bảng còn trống
+    if not conn.execute("SELECT 1 FROM quan_tri_vien LIMIT 1").fetchone():
+        boot_email = (os.getenv("ADMIN_BOOTSTRAP_EMAIL") or "").strip().lower()
+        boot_pw = (os.getenv("ADMIN_BOOTSTRAP_PASSWORD") or "").strip()
+        boot_name = (os.getenv("ADMIN_BOOTSTRAP_NAME") or "Super Admin").strip()
+        if boot_email and len(boot_pw) >= 6:
             conn.execute(
                 """
                 INSERT INTO quan_tri_vien (email, ten_hien_thi, mat_khau_da_bam, vai_tro, ngay_tao)
-                VALUES (?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, 'Super Admin', ?)
                 """,
-                (email, name, generate_password_hash(raw_pw), role, now_str),
+                (boot_email, boot_name, generate_password_hash(boot_pw), now_str),
             )
 
     # Quy tắc nghiệp vụ thực tế R1-R4 cho hệ thống kiểm duyệt tự động
