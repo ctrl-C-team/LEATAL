@@ -938,6 +938,7 @@
         roomLive: isEnRoom ? '1-1 Speaking Room • Live' : 'Phòng luyện nói 1-1 • Trực tiếp',
         roomDisconnected: isEnRoom ? 'Partner disconnected' : 'Đối phương đã ngắt kết nối',
         partnerLeftMsg: isEnRoom ? 'Your partner left the room or lost connection.' : 'Đối phương đã rời phòng hoặc bị mất kết nối.',
+        partnerCamOff: isEnRoom ? 'Partner connected (camera is off).' : 'Đối phương đã kết nối (chưa bật camera).',
         speakerTitle: isEnRoom ? 'Mute/Unmute partner' : 'Bật/Tắt tiếng đối tác',
         moreOptionsTitle: isEnRoom ? 'Room options' : 'Tùy chọn phòng',
         signalTitle: isEnRoom ? 'Stable connection' : 'Kết nối ổn định',
@@ -1077,12 +1078,6 @@
         const overlay = document.getElementById('connectingOverlay');
         if (overlay) overlay.classList.add('hidden');
 
-        const remoteVid = document.getElementById('remotePartnerVideo');
-        remoteVid.srcObject = remoteStream;
-        remoteVid.style.display = 'block';
-        remoteVid.play().catch(() => {});
-
-        document.getElementById('partnerStageVisual').style.display = 'none';
         const frame = document.getElementById('mainVideoFrame');
         if (frame) frame.classList.remove('partner-disconnected');
 
@@ -1090,6 +1085,21 @@
         dot.classList.remove('disconnected');
         dot.classList.add('p2p-live');
         document.getElementById('roomStatusText').textContent = i18nRoom.roomLive;
+
+        const remoteVid = document.getElementById('remotePartnerVideo');
+        remoteVid.srcObject = remoteStream;
+        remoteVid.play().catch((err) => console.warn('[Remote Video Play Error]', err));
+
+        // Chỉ ẩn avatar khi đối tác thực sự gửi video track
+        const hasVideo = remoteStream && remoteStream.getVideoTracks().length > 0;
+        if (hasVideo) {
+            remoteVid.style.display = 'block';
+            document.getElementById('partnerStageVisual').style.display = 'none';
+        } else {
+            remoteVid.style.display = 'none';
+            document.getElementById('partnerStageVisual').style.display = 'flex';
+            document.getElementById('partnerSubtitle').textContent = i18nRoom.partnerCamOff;
+        }
     }
 
     // Gắn các sự kiện theo dõi cuộc gọi (close, error, connectionState)
@@ -1102,6 +1112,7 @@
         const pc = call.peerConnection;
         if (pc) {
             pc.onconnectionstatechange = () => {
+                console.log('[WebRTC State]', pc.connectionState);
                 if (['disconnected', 'failed', 'closed'].includes(pc.connectionState)) {
                     handlePartnerDisconnected();
                 }
@@ -1135,44 +1146,64 @@
         if (typeof Peer === 'undefined') return;
 
         peerInstance = new Peer({
+            debug: 2,
             config: {
                 iceServers: [
-                    { urls: 'stun:stun.l.google.com:19302' },
-                    { urls: 'stun:stun1.l.google.com:19302' },
+                    { urls: "stun:stun.l.google.com:19302" },
+                    { urls: "stun:stun.relay.metered.ca:80" },
                     {
-                        urls: 'turn:openrelay.metered.ca:80',
-                        username: 'openrelayproject',
-                        credential: 'openrelayproject'
+                        urls: "turn:global.relay.metered.ca:80",
+                        username: "758b03d988504769a7f3a224",
+                        credential: "ra+bbNDDnNoFUxDq"
                     },
                     {
-                        urls: 'turn:openrelay.metered.ca:443',
-                        username: 'openrelayproject',
-                        credential: 'openrelayproject'
+                        urls: "turn:global.relay.metered.ca:80?transport=tcp",
+                        username: "758b03d988504769a7f3a224",
+                        credential: "ra+bbNDDnNoFUxDq"
+                    },
+                    {
+                        urls: "turn:global.relay.metered.ca:443",
+                        username: "758b03d988504769a7f3a224",
+                        credential: "ra+bbNDDnNoFUxDq"
+                    },
+                    {
+                        urls: "turns:global.relay.metered.ca:443?transport=tcp",
+                        username: "758b03d988504769a7f3a224",
+                        credential: "ra+bbNDDnNoFUxDq"
                     }
-                ]
+                ],
+                iceCandidatePoolSize: 10
+            }
+        });
+        
+        peerInstance.on('error', (err) => {
+            console.error('[PeerJS Error]', err.type, err);
+            if (err.type === 'peer-unavailable' || err.type === 'network') {
+                activeMediaConn = null;
             }
         });
 
         peerInstance.on('open', (myPeerId) => {
+            console.log('[PeerJS] My peer ID:', myPeerId);
             fetch("{{ url_for('practice.api_peer_register') }}", {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ session_id: sessionId, peer_id: myPeerId })
-            }).catch(() => {});
+            }).catch((e) => console.error('[Register Peer Error]', e));
 
             peerPollTimer = setInterval(() => {
-                if (activeMediaConn) return;
+                if (isRemoteLive || activeMediaConn) return;
                 fetch(`/practice/api/peer/partner/${sessionId}`)
                     .then(r => r.json())
                     .then(res => {
+                        console.log('[Poll Partner]', res);
                         if (res.ok && res.ready && res.partner_peer_id) {
-                            if (!isRemoteLive) {
-                                const ct = document.getElementById('connectingTitle');
-                                if (ct) ct.textContent = i18nRoom.connectingPartner(res.partner_name);
-                            }
+                            const ct = document.getElementById('connectingTitle');
+                            if (ct) ct.textContent = i18nRoom.connectingPartner(res.partner_name);
 
                             // Chỉ bên có user_id lớn hơn chủ động gọi để tránh gọi trùng 2 chiều
                             if (myUserId > partnerId) {
+                                console.log('[PeerJS] Calling partner:', res.partner_peer_id);
                                 const call = peerInstance.call(res.partner_peer_id, localStream || new MediaStream());
                                 if (call) bindCallEvents(call);
 
@@ -1181,11 +1212,12 @@
                             }
                         }
                     })
-                    .catch(() => {});
+                    .catch((e) => console.error('[Poll Error]', e));
             }, 2500);
         });
 
         peerInstance.on('call', (incomingCall) => {
+            console.log('[PeerJS] Incoming call from:', incomingCall.peer);
             bindCallEvents(incomingCall);
             incomingCall.answer(localStream || new MediaStream());
         });
