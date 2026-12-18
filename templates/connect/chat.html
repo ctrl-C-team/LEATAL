@@ -434,6 +434,30 @@
     margin-top: 3px;
     padding: 0 2px;
   }
+  .msg-date-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 6px 0 2px;
+    color: var(--ch-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+  .msg-date-divider::before,
+  .msg-date-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--ch-border);
+  }
+  .msg-date-divider span {
+    padding: 3px 11px;
+    border-radius: 999px;
+    background: var(--ch-surface-alt);
+    border: 1px solid var(--ch-border);
+    white-space: nowrap;
+  }
 
   /* Thanh chip gợi ý & ô nhập tin nhắn */
   .cm-footer {
@@ -621,6 +645,7 @@
         {% set _c_src = (_c_ava if (_c_ava.startswith('http') or _c_ava.startswith('data:')) else url_for('static', filename=_c_ava)) if _c_ava else '' %}
         <a href="{{ url_for('connect.chat', friend_id=c['ma_nguoi_dung']) }}"
            class="cs-item {% if active_conv and active_conv['ma_nguoi_dung'] == c['ma_nguoi_dung'] %}active{% endif %}"
+           data-conv-id="{{ c['ma_cuoc_tro_chuyen'] }}"
            data-online="{{ 1 if c['is_online'] else 0 }}"
            data-search="{{ (c['ten_hien_thi'] or '')|lower }} {{ (c['username'] or '')|lower }}">
           <div class="ava-circle">
@@ -640,7 +665,7 @@
                 <span class="cs-name">{{ c['ten_hien_thi'] }}</span>
                 <span class="lvl-badge">{{ c['ma_trinh_do'] or 'B1' }}</span>
               </div>
-              <span class="cs-time">{{ c['last_time'] }}</span>
+              <span class="cs-time" data-sent-at="{{ c['last_sent_at_iso'] or '' }}">{{ c['last_time'] }}</span>
             </div>
             <div class="cs-preview">{{ c['last_msg'] }}</div>
           </div>
@@ -694,9 +719,14 @@
 
     <!-- Dòng tin nhắn -->
     <div class="cm-messages" id="chatMessages">
+      {% set ns = namespace(last_date='') %}
       {% for m in messages %}
+      {% if m['date_key'] and m['date_key'] != ns.last_date %}
+      <div class="msg-date-divider" data-date-key="{{ m['date_key'] }}"><span>{{ m['date_label'] }}</span></div>
+      {% set ns.last_date = m['date_key'] %}
+      {% endif %}
       {% set is_me = (m['ma_nguoi_gui'] == user['ma_nguoi_dung']) %}
-      <div class="msg-row {{ 'out' if is_me else 'in' }}" data-msg-id="{{ m['ma_tin_nhan'] }}">
+      <div class="msg-row {{ 'out' if is_me else 'in' }}" data-msg-id="{{ m['ma_tin_nhan'] }}" data-sent-at="{{ m['sent_at_iso'] or '' }}">
         <div class="msg-bubble-wrap">
           <div class="msg-bubble {% if m['trang_thai'] == 'Đã thu hồi' %}recalled{% endif %}">
             {{ 'Tin nhắn đã bị thu hồi' if m['trang_thai'] == 'Đã thu hồi' else m['noi_dung'] }}
@@ -716,7 +746,7 @@
           <span class="react-chip">{{ r['bieu_tuong'] }} {{ r['cnt'] }}</span>
           {% endfor %}
         </div>
-        <div class="msg-meta">
+        <div class="msg-meta" data-sent-at="{{ m['sent_at_iso'] or '' }}" data-status="{{ m['trang_thai'] if is_me else '' }}" title="{{ m['full_label'] or '' }}">
           {{ m['time_hm'] }}{% if is_me %} • {{ m['trang_thai'] }}{% endif %}
         </div>
       </div>
@@ -879,6 +909,114 @@
     return (str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   }
 
+  function isChatEnglish() {
+    const srvLang = "{{ (user['ngon_ngu_giao_dien'] if user is defined and user and user['ngon_ngu_giao_dien'] else '') }}";
+    return (srvLang || localStorage.getItem('leatal_lang') || document.documentElement.lang || 'vi').toLowerCase().startsWith('en');
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function formatLocalChatTime(isoStr, fallbackHm = '') {
+    if (!isoStr) return { dateKey: '', dateLabel: '', timeHm: fallbackHm, fullLabel: '', convLabel: fallbackHm };
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) {
+      return { dateKey: '', dateLabel: '', timeHm: fallbackHm, fullLabel: '', convLabel: fallbackHm };
+    }
+    const en = isChatEnglish();
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const msgStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const diffDays = Math.round((todayStart - msgStart) / 86400000);
+
+    const yyyy = d.getFullYear();
+    const mm = pad2(d.getMonth() + 1);
+    const dd = pad2(d.getDate());
+    const hh = pad2(d.getHours());
+    const mi = pad2(d.getMinutes());
+    const timeHm = `${hh}:${mi}`;
+    const ddmmyyyy = `${dd}/${mm}/${yyyy}`;
+
+    let dateLabel = ddmmyyyy;
+    let convLabel = `${dd}/${mm}`;
+    if (diffDays === 0) {
+      dateLabel = en ? 'Today' : 'Hôm nay';
+      convLabel = timeHm;
+    } else if (diffDays === 1) {
+      dateLabel = en ? 'Yesterday' : 'Hôm qua';
+      convLabel = dateLabel;
+    }
+
+    return {
+      dateKey: `${yyyy}-${mm}-${dd}`,
+      dateLabel,
+      timeHm,
+      fullLabel: `${ddmmyyyy} ${timeHm}`,
+      convLabel,
+    };
+  }
+
+  function hydrateLocalChatTimestamps() {
+    document.querySelectorAll('.cs-time[data-sent-at]').forEach(el => {
+      const iso = el.getAttribute('data-sent-at');
+      if (!iso) return;
+      const info = formatLocalChatTime(iso, el.textContent.trim());
+      if (info.convLabel) {
+        el.textContent = info.convLabel;
+        el.title = info.fullLabel;
+      }
+    });
+
+    if (!msgBox) return;
+    msgBox.querySelectorAll('.msg-date-divider').forEach(el => el.remove());
+    let prevDateKey = '';
+    msgBox.querySelectorAll('.msg-row').forEach(row => {
+      const iso = row.getAttribute('data-sent-at');
+      if (!iso) return;
+      const info = formatLocalChatTime(iso);
+      if (info.dateKey && info.dateKey !== prevDateKey) {
+        const div = document.createElement('div');
+        div.className = 'msg-date-divider';
+        div.setAttribute('data-date-key', info.dateKey);
+        const span = document.createElement('span');
+        span.textContent = info.dateLabel;
+        div.appendChild(span);
+        msgBox.insertBefore(div, row);
+        prevDateKey = info.dateKey;
+      }
+      const meta = row.querySelector('.msg-meta');
+      if (meta && info.timeHm) {
+        const st = meta.getAttribute('data-status') || '';
+        meta.textContent = info.timeHm + (st ? ' • ' + st : '');
+        if (info.fullLabel) meta.title = info.fullLabel;
+      }
+    });
+  }
+
+  function updateSidebarConvPreview(latestMsg) {
+    if (!CONV_ID || !latestMsg) return;
+    const item = document.querySelector(`.cs-item[data-conv-id="${CONV_ID}"]`);
+    if (!item) return;
+    const previewEl = item.querySelector('.cs-preview');
+    const timeEl = item.querySelector('.cs-time');
+    if (previewEl) {
+      previewEl.textContent = latestMsg.trang_thai === 'Đã thu hồi'
+        ? 'Tin nhắn đã bị thu hồi'
+        : (latestMsg.noi_dung || '');
+    }
+    if (timeEl) {
+      const iso = latestMsg.sent_at_iso || '';
+      timeEl.setAttribute('data-sent-at', iso);
+      const info = formatLocalChatTime(iso, latestMsg.conv_time_label || latestMsg.time_hm || '');
+      timeEl.textContent = info.convLabel || '';
+      if (info.fullLabel) timeEl.title = info.fullLabel;
+    }
+  }
+
+  hydrateLocalChatTimestamps();
+  if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
+
   function pollMessages() {
     if (!CONV_ID || !msgBox) return;
     const atBottom = msgBox.scrollHeight - msgBox.scrollTop - msgBox.clientHeight < 60;
@@ -886,27 +1024,43 @@
       .then(r => r.json())
       .then(res => {
         if (!res.ok || !Array.isArray(res.messages)) return;
+        let lastDateKey = '';
         msgBox.innerHTML = res.messages.map(m => {
           const isMe = m.ma_nguoi_gui === MY_ID;
           const recalled = m.trang_thai === 'Đã thu hồi';
           const text = recalled ? 'Tin nhắn đã bị thu hồi' : escapeHtml(m.noi_dung);
+          const info = formatLocalChatTime(m.sent_at_iso || '', m.time_hm || '');
+          const dividerKey = info.dateKey || m.date_key || '';
+          const dividerLabel = info.dateLabel || m.date_label || '';
+          let dividerHtml = '';
+          if (dividerKey && dividerKey !== lastDateKey) {
+            dividerHtml = `<div class="msg-date-divider" data-date-key="${escapeHtml(dividerKey)}"><span>${escapeHtml(dividerLabel)}</span></div>`;
+            lastDateKey = dividerKey;
+          }
           const tools = recalled ? '' : `
             <div class="msg-tools">
               <button type="button" class="msg-tool-btn" onclick="reactMsg(${m.ma_tin_nhan}, '👍')">👍</button>
               <button type="button" class="msg-tool-btn" onclick="reactMsg(${m.ma_tin_nhan}, '❤️')">❤️</button>
               ${isMe ? `<button type="button" class="msg-tool-btn" onclick="recallMsg(${m.ma_tin_nhan})" title="Thu hồi">↩</button>` : ''}
             </div>`;
-          const reacts = (m.reactions || []).map(r => `<span class="react-chip">${r.bieu_tuong} ${r.cnt}</span>`).join('');
+          const reacts = (m.reactions || []).map(r => `<span class="react-chip">${escapeHtml(r.bieu_tuong)} ${r.cnt}</span>`).join('');
+          const timeText = escapeHtml(info.timeHm || m.time_hm || '');
+          const statusText = isMe ? ' • ' + escapeHtml(m.trang_thai) : '';
+          const titleAttr = escapeHtml(info.fullLabel || m.full_label || '');
           return `
-            <div class="msg-row ${isMe ? 'out' : 'in'}" data-msg-id="${m.ma_tin_nhan}">
+            ${dividerHtml}
+            <div class="msg-row ${isMe ? 'out' : 'in'}" data-msg-id="${m.ma_tin_nhan}" data-sent-at="${escapeHtml(m.sent_at_iso || '')}">
               <div class="msg-bubble-wrap">
                 <div class="msg-bubble ${recalled ? 'recalled' : ''}">${text}</div>
                 ${tools}
               </div>
               <div class="msg-reactions" id="reacts-${m.ma_tin_nhan}">${reacts}</div>
-              <div class="msg-meta">${m.time_hm}${isMe ? ' • ' + m.trang_thai : ''}</div>
+              <div class="msg-meta" data-sent-at="${escapeHtml(m.sent_at_iso || '')}" data-status="${isMe ? escapeHtml(m.trang_thai) : ''}" title="${titleAttr}">${timeText}${statusText}</div>
             </div>`;
         }).join('');
+        if (res.messages.length) {
+          updateSidebarConvPreview(res.messages[res.messages.length - 1]);
+        }
         if (atBottom) msgBox.scrollTop = msgBox.scrollHeight;
       });
   }

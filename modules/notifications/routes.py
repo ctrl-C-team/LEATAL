@@ -2,6 +2,7 @@ from datetime import datetime
 from functools import wraps
 from flask import Blueprint, render_template, request, redirect, url_for, session, jsonify
 from core.database import get_db
+from core.time_utils import format_relative_time_compat
 
 notifications_bp = Blueprint("notifications", __name__, url_prefix="/notifications")
 
@@ -63,32 +64,7 @@ def ensure_notification_schema(conn, uid=None):
 
 
 def format_relative_time(dt_str):
-    if not dt_str:
-        return ""
-    s = str(dt_str).strip()
-    dt = None
-    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M"):
-        try:
-            dt = datetime.strptime(s[:19], fmt)
-            break
-        except ValueError:
-            continue
-    if dt is None:
-        return s
-
-    secs = int((datetime.now() - dt).total_seconds())
-    if secs < 0:
-        return "Vừa xong"
-    if secs < 60:
-        return "Vừa xong"
-    if secs < 3600:
-        return f"{secs // 60} phút trước"
-    if secs < 86400:
-        return f"{secs // 3600} giờ trước"
-    days = secs // 86400
-    if days == 1:
-        return "Hôm qua"
-    return f"{days} ngày trước"
+    return format_relative_time_compat(dt_str)
 
 
 @notifications_bp.route("/")
