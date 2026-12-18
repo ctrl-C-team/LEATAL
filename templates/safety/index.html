@@ -908,14 +908,20 @@
 
     <form method="POST">
       <input type="hidden" name="action" value="create_report">
+      <input type="hidden" name="ma_nguoi_bi_bao_cao" id="reportTargetUid">
       <div class="form-group">
-        <label class="form-label">Tên đối tác vi phạm</label>
-        <input type="text" name="ten_doi_tac" class="form-input" placeholder="Nhập tên hiển thị đối tác..." list="recentPartnersList" required>
-        <datalist id="recentPartnersList">
+        <label class="form-label">Đối tác vi phạm (chọn từ lịch sử gần đây hoặc nhập tên)</label>
+        <select id="recentPartnerSelect" class="form-select" style="margin-bottom:8px;">
+          <option value="">-- Chọn từ đối tác gần đây (khuyến nghị) --</option>
           {% for rp in recent_partners %}
-          <option value="{{ rp['ten_hien_thi'] }}">
+          <option value="{{ rp['ma_nguoi_dung'] }}"
+                  data-name="{{ rp['ten_hien_thi'] or rp['username'] }}"
+                  data-level="{{ rp['ma_trinh_do'] or 'B1' }}">
+            {{ rp['ten_hien_thi'] or rp['username'] }} (@{{ rp['username'] }}) • {{ rp['ma_trinh_do'] or 'B1' }}
+          </option>
           {% endfor %}
-        </datalist>
+        </select>
+        <input type="text" name="ten_doi_tac" id="reportTargetName" class="form-input" placeholder="Hoặc nhập tên hiển thị đối tác..." required>
       </div>
 
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
@@ -928,7 +934,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">Trình độ đối tác</label>
-          <select name="trinh_do_doi_tac" class="form-select">
+          <select name="trinh_do_doi_tac" id="reportTargetLevel" class="form-select">
             <option value="A1">A1</option>
             <option value="A2">A2</option>
             <option value="B1" selected>B1</option>
@@ -1039,7 +1045,7 @@
       'Tìm kiếm theo mã báo cáo...': 'Search by report ID...',
       'Tìm kiếm người dùng đã chặn...': 'Search blocked users...',
       'Tìm kiếm câu hỏi, hướng dẫn (ví dụ: micro, báo cáo, mở khóa)...': 'Search questions, guides (e.g., mic, report, unlock)...',
-      'Nhập tên hiển thị đối tác...': 'Enter partner display name...',
+      'Hoặc nhập tên hiển thị đối tác...': 'Or enter partner display name...',
       'Mô tả ngắn gọn thời điểm và hành vi vi phạm...': 'Briefly describe when and what happened...',
       'Ví dụ: Không bật được micro trong phòng 1-1': 'E.g., Cannot turn on microphone in 1-1 room'
     };
@@ -1089,6 +1095,25 @@
       if (textMap[t]) node.nodeValue = node.nodeValue.replace(t, textMap[t]);
     }
   })();
+
+  // Tự động đồng bộ ID thật (@username) khi chọn đối tác gần đây
+  const rpSelect = document.getElementById('recentPartnerSelect');
+  const rpUid = document.getElementById('reportTargetUid');
+  const rpName = document.getElementById('reportTargetName');
+  const rpLevel = document.getElementById('reportTargetLevel');
+
+  if (rpSelect) {
+    rpSelect.addEventListener('change', () => {
+      const opt = rpSelect.options[rpSelect.selectedIndex];
+      rpUid.value = rpSelect.value || '';
+      if (opt && opt.dataset.name) {
+        rpName.value = opt.dataset.name;
+      }
+      if (opt && opt.dataset.level && rpLevel) {
+        rpLevel.value = opt.dataset.level;
+      }
+    });
+  }
 
   function openReportDetail(btn) {
     document.getElementById('detCode').textContent = btn.dataset.code;
